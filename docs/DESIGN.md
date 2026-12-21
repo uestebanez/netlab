@@ -132,6 +132,10 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
   group is highlighted; a ✓ precedes the label when every level of the group is solved. Clicking an open tab
   starts the first unsolved level of that group (or its first level if all are solved); clicking the active tab
   does nothing.
+- **Order inside a group**: a level is playable only when every earlier level of its group is solved
+  (`isLevelUnlocked`). Locked location dots are dashed and faded, with the tooltip "Supera el reto N para
+  desbloquearlo", and do nothing when clicked; starting a locked level (e.g. the last one played, from older
+  progress) falls back to the first unsolved level of its group.
 - **Unlock rule**: "Academia" (group 0, optional, never gates anything) and "Nivel 1" are always open. Any
   later group opens only when the previous group has at least one level and all of them are solved. A group with
   no levels is "Próximamente" (never playable). Locked and "soon" tabs are greyed out (dashed border, 🔒), keep

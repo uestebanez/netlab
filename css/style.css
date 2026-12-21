@@ -139,6 +139,16 @@ body {
   border-color: #3bc9db;
 }
 
+.location-dot.locked {
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.location-dot.locked:hover {
+  border-color: #9fb1b8;
+}
+
 .location-dot.current {
   border-color: #e8efe9;
   box-shadow: 0 0 0 2px #1c262d, 0 0 0 3.5px #e8efe9;

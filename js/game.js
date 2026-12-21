@@ -117,7 +117,7 @@ export function evaluateGoal(network, goal, ranCommands = []) {
 /**
  * Creates the game controller.
  * @param {GameOptions} [options] - Optional storage and loader overrides (useful outside the browser).
- * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getProgress, isGroupUnlocked, groupState, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
+ * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
  */
 export function createGame(options = {}) {
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
@@ -359,6 +359,25 @@ export function createGame(options = {}) {
     isGroupUnlocked,
 
     groupState,
+
+    /**
+     * Tells whether a level can be played: its group is open and every earlier level of the group is solved
+     * (levels inside a group are played in order).
+     * @param {string} levelId - Level id.
+     * @returns {boolean} True when the level is playable.
+     */
+    isLevelUnlocked(levelId) {
+      if (index === null) {
+        return false;
+      }
+      const group = index.groups.find((g) => g.levels.some((l) => l.id === levelId));
+      if (group === undefined || groupState(group.id) !== 'open') {
+        return false;
+      }
+      const done = getProgress().solved;
+      const position = group.levels.findIndex((l) => l.id === levelId);
+      return group.levels.slice(0, position).every((entry) => done[entry.id] !== undefined);
+    },
 
     /**
      * Picks the level to play when a group is chosen: the first unsolved one, else the first one.

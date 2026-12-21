@@ -139,12 +139,17 @@ function renderLocation(index) {
     if (i === position) {
       classes.push('current');
     }
+    const locked = !game.isLevelUnlocked(entry.id);
+    if (locked) {
+      classes.push('locked');
+      dot.setAttribute('aria-disabled', 'true');
+    }
     dot.className = classes.join(' ');
-    dot.title = entry.title;
-    dot.setAttribute('aria-label', `${unit} ${i + 1}: ${entry.title}`);
+    dot.title = locked ? `Supera el ${unit.toLowerCase()} ${i} para desbloquearlo` : entry.title;
+    dot.setAttribute('aria-label', locked ? `${unit} ${i + 1}: bloqueado` : `${unit} ${i + 1}: ${entry.title}`);
     dot.addEventListener('mousedown', (event) => event.preventDefault());
     dot.addEventListener('click', () => {
-      if (i !== position) {
+      if (i !== position && !locked) {
         startLevel(entry.id);
       }
     });
@@ -292,6 +297,13 @@ function showLoadError(error) {
 async function startLevel(id) {
   try {
     const index = await fetchIndexOnce();
+    if (!game.isLevelUnlocked(id)) {
+      // Levels are played in order: a locked level (e.g. the last one played, from older progress)
+      // falls back to the first unsolved level of its group, or to the very first level.
+      const group = index.groups.find((g) => g.levels.some((l) => l.id === id));
+      const fallback = group !== undefined && game.groupState(group.id) === 'open' ? game.firstUnsolvedLevelOf(group.id) : null;
+      id = fallback !== null ? fallback : index.groups[0].levels[0].id;
+    }
     const view = await game.loadLevel(id);
     currentView = view;
     topology.render(view.level);
