@@ -181,12 +181,6 @@ body {
   flex-direction: column;
 }
 
-@media (max-width: 800px) {
-  .layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: 40vh 1fr;
-  }
-}
 
 /* ---------- console ---------- */
 
@@ -656,4 +650,129 @@ body {
 
 .card-log-text {
   margin: 0;
+}
+
+/* Fold toggle of the tutor head: only shown on narrow screens (see the media query below). */
+.tutor-toggle {
+  display: none;
+}
+
+/* ---------- narrow screens (phones) ----------
+   The page scrolls instead of fitting the viewport: tutor on top (foldable to its head line),
+   console below, then the topology at a readable fixed size that scrolls sideways.
+   Keep the breakpoint in sync with the matchMedia query in js/ui/tutor.js. */
+@media (max-width: 800px) {
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  .topbar {
+    padding: 6px 10px;
+    gap: 6px 10px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .tabs {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+  }
+
+  .topbar-btn {
+    margin-left: 0;
+  }
+
+  .location {
+    font-size: 13px;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane-right {
+    display: contents;
+  }
+
+  .pane-tutor {
+    order: 1;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--paper-edge);
+  }
+
+  .pane-console {
+    order: 2;
+    height: 55dvh;
+    border-right: 0;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .pane-topology {
+    order: 3;
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow-x: auto;
+    border-bottom: 0;
+  }
+
+  .pane-topology .topo-svg {
+    width: 600px;
+    height: 316px;
+  }
+
+  .tutor-head {
+    cursor: pointer;
+    align-items: center;
+    padding: 10px 14px;
+    user-select: none;
+  }
+
+  .tutor-toggle {
+    display: inline;
+    color: var(--accent);
+    font-size: 14px;
+  }
+
+  .tutor-title {
+    flex: 1 1 auto;
+    font-size: 15px;
+  }
+
+  .tutor-body {
+    max-height: 45dvh;
+    padding: 10px 14px;
+  }
+
+  .tutor-actions {
+    padding: 8px 14px;
+  }
+
+  .tutor.collapsed .tutor-body,
+  .tutor.collapsed .tutor-actions {
+    display: none;
+  }
+
+  .story {
+    padding: 18px 18px;
+    font-size: 13px;
+  }
 }

@@ -78,12 +78,25 @@ export function createTutor(root, handlers) {
   /** Tab label of the group the "skip" button of optional levels leads to (null hides the button). */
   let skipTab = null;
 
+  /** Narrow screens (phones): the panel can fold down to its head line. Same breakpoint as the CSS. */
+  const narrowScreen = window.matchMedia('(max-width: 800px)');
+  let collapsed = false;
+
   root.classList.add('tutor');
   root.textContent = '';
   const head = el('div', 'tutor-head');
+  const toggle = el('span', 'tutor-toggle');
+  toggle.setAttribute('aria-hidden', 'true');
   const title = el('h2', 'tutor-title');
   const meta = el('span', 'tutor-meta');
-  head.append(title, meta);
+  head.append(toggle, title, meta);
+  head.addEventListener('mousedown', (event) => event.preventDefault());
+  head.addEventListener('click', () => {
+    if (narrowScreen.matches) {
+      setCollapsed(!collapsed);
+      handlers.onAfterAction();
+    }
+  });
   const body = el('div', 'tutor-body');
   const actions = el('div', 'tutor-actions');
   root.append(head, body, actions);
@@ -129,8 +142,43 @@ export function createTutor(root, handlers) {
    */
   function renderHead() {
     title.textContent = level ? level.title : '';
-    meta.textContent = '';
+    meta.textContent = goalSummary();
+    toggle.textContent = collapsed ? '▸' : '▾';
+    head.setAttribute('aria-expanded', String(!collapsed));
     undoButton.disabled = !status.canUndo;
+  }
+
+  /**
+   * Builds the short progress line shown in the head, e.g. "Objetivo 1 de 2 ✓".
+   * Constraint goals ("Sin romper esto") are left out: they hold from the start.
+   * @returns {string} Summary text (empty when no level is loaded).
+   */
+  function goalSummary() {
+    if (level === null) {
+      return '';
+    }
+    let total = 0;
+    let met = 0;
+    level.goals.forEach((goal, i) => {
+      if (!goal.constraint) {
+        total += 1;
+        if (goalStates[i]) {
+          met += 1;
+        }
+      }
+    });
+    return `Objetivo ${met} de ${total}${total > 0 && met === total ? ' ✓' : ''}`;
+  }
+
+  /**
+   * Folds or unfolds the panel (only visible on narrow screens, where the CSS hides the body when folded).
+   * @param {boolean} value - True to fold the panel down to its head line.
+   * @returns {void}
+   */
+  function setCollapsed(value) {
+    collapsed = value;
+    root.classList.toggle('collapsed', collapsed);
+    renderHead();
   }
 
   /**
@@ -284,6 +332,10 @@ export function createTutor(root, handlers) {
       hintVisible = false;
       goalStates = [];
       status = { canUndo: false };
+      if (showIntro) {
+        collapsed = false;
+        root.classList.remove('collapsed');
+      }
       render();
     },
 
@@ -308,6 +360,8 @@ export function createTutor(root, handlers) {
       }
       if (view === 'goal') {
         render();
+      } else {
+        renderHead();
       }
     },
 
@@ -329,6 +383,8 @@ export function createTutor(root, handlers) {
     showOutro(data) {
       outro = data;
       view = 'outro';
+      collapsed = false;
+      root.classList.remove('collapsed');
       render();
     },
   };
