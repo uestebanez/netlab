@@ -8,6 +8,7 @@ import { createConsole } from './ui/console.js';
 import { createTopology } from './ui/topology.js';
 import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
+import { showMap } from './ui/map.js';
 
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Whether the story already opened by itself during this visit. */
@@ -373,6 +374,43 @@ async function openStory() {
     },
   });
 }
+
+/**
+ * Opens the colony map of the current level group (or of the first group that has one, e.g. from the
+ * training academy). Loads the map file and the group's level files, which hold the logs.
+ * @returns {Promise<void>} Resolves once the overlay is on screen (or nothing could be loaded).
+ */
+async function openMap() {
+  try {
+    const index = await fetchIndexOnce();
+    const levelId = currentView === null ? '' : currentView.level.id;
+    const current = index.groups.find((g) => g.levels.some((l) => l.id === levelId));
+    const group = current !== undefined && current.map ? current : index.groups.find((g) => g.map);
+    if (group === undefined) {
+      return;
+    }
+    const load = async (path) => {
+      const response = await fetch(path);
+      if (!response.ok) {
+        throw new Error(`${path}: HTTP ${response.status}`);
+      }
+      return response.json();
+    };
+    const [map, ...levels] = await Promise.all([
+      load(`levels/${group.map}.json`),
+      ...group.levels.map((l) => load(`levels/${l.id}.json`)),
+    ]);
+    showMap({ map, levels, solved: game.getProgress().solved, onClose: () => terminal.focus() });
+  } catch {
+    // A missing map file only disables the map; the game itself keeps working.
+  }
+}
+
+const mapButton = document.getElementById('map-button');
+mapButton.addEventListener('mousedown', (event) => event.preventDefault());
+mapButton.addEventListener('click', () => {
+  openMap();
+});
 
 const storyButton = document.getElementById('story-button');
 storyButton.addEventListener('mousedown', (event) => event.preventDefault());

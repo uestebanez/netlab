@@ -1,0 +1,222 @@
+/**
+ * Colony map overlay: the network of a level group, revealed as its levels are solved, plus the
+ * diary of recovered logs. The layout comes from a hand-drawn map file (levels/map-<group>.json);
+ * the logs come from the level files themselves (`log`, `logSource`).
+ * @module ui/map
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Map file contents.
+ * @typedef {Object} ColonyMap
+ * @property {string} title - Panel title.
+ * @property {number} width - Drawing width (viewBox units).
+ * @property {number} height - Drawing height (viewBox units).
+ * @property {{name: string, kind: string, detail: string, x: number, y: number, w: number, revealedBy: string[]}[]} nodes
+ *   - Machines: kind is "console", "router" or "server"; revealedBy lists the level ids that reveal it.
+ * @property {{kind?: string, points: number[][], revealedBy: string[]}[]} lines - Cables (polylines).
+ * @property {{text: string, x: number, y: number, revealedBy: string[]}[]} labels - Free labels (subnets).
+ */
+
+/**
+ * Creates an SVG element with attributes.
+ * @param {string} tag - SVG tag name.
+ * @param {Object<string, (string|number)>} attrs - Attributes to set.
+ * @param {string} [text] - Optional text content.
+ * @returns {SVGElement} The new element.
+ */
+function svgEl(tag, attrs, text) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    node.setAttribute(key, String(value));
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/**
+ * Creates an HTML element with an optional class and text.
+ * @param {string} tag - Tag name.
+ * @param {string} [className] - CSS class.
+ * @param {string} [text] - Text content.
+ * @returns {HTMLElement} The new element.
+ */
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/**
+ * Shows the map overlay until the player closes it.
+ * @param {{map: ColonyMap, levels: Object[], solved: Object<string, *>, onClose: function(): void}} data - map: the
+ *   map file; levels: the level files of the group, in play order (used for the logs and the diary order);
+ *   solved: saved progress (level id → anything); onClose: called after the overlay is removed.
+ * @returns {void}
+ */
+export function showMap(data) {
+  const { map, levels, solved } = data;
+  const isRevealed = (item) => item.revealedBy.some((id) => solved[id] !== undefined);
+
+  /** Recovered logs by host name, and the diary in level order. */
+  const logsByHost = {};
+  const diary = [];
+  for (const level of levels) {
+    if (level.log && level.logSource) {
+      const entry = { host: level.logSource, html: level.log, recovered: solved[level.id] !== undefined };
+      diary.push(entry);
+      if (entry.recovered) {
+        logsByHost[entry.host] = entry;
+      }
+    }
+  }
+
+  const backdrop = el('div', 'map-backdrop');
+  const panel = el('div', 'map-panel');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-label', 'Mapa');
+
+  const head = el('div', 'map-head');
+  const revealedCount = map.nodes.filter(isRevealed).length;
+  head.append(el('h2', 'map-title', map.title),
+    el('span', 'map-count', `${revealedCount} de ${map.nodes.length} máquinas descubiertas`));
+  panel.append(head);
+
+  const drawing = el('div', 'map-drawing');
+  const svg = svgEl('svg', { viewBox: `0 0 ${map.width} ${map.height}`, class: 'map-svg', role: 'img', 'aria-label': map.title });
+  for (const line of map.lines) {
+    const classes = ['map-line', line.kind ? `map-line-${line.kind}` : '', isRevealed(line) ? '' : 'unknown'];
+    svg.append(svgEl('polyline', {
+      points: line.points.map((p) => p.join(',')).join(' '), class: classes.filter(Boolean).join(' '), fill: 'none',
+    }));
+  }
+  for (const label of map.labels) {
+    if (isRevealed(label)) {
+      svg.append(svgEl('text', { x: label.x, y: label.y, 'text-anchor': 'middle', class: 'map-label' }, label.text));
+    }
+  }
+
+  const logBox = el('div', 'map-log');
+  /**
+   * Shows the log of a machine in the box under the drawing.
+   * @param {string|null} host - Host name, or null for the placeholder text.
+   * @returns {void}
+   */
+  function showLog(host) {
+    logBox.textContent = '';
+    for (const node of svg.querySelectorAll('.map-node')) {
+      node.classList.toggle('selected', node.dataset.host === host);
+    }
+    if (host === null) {
+      logBox.append(el('p', 'map-log-empty', 'Pulsa una máquina marcada con «registro» para leerlo.'));
+      return;
+    }
+    const title = el('div', 'map-log-title', 'Registro recuperado · ');
+    title.append(el('span', 'map-log-source', host));
+    const text = el('p', 'map-log-text');
+    text.innerHTML = logsByHost[host].html;
+    logBox.append(title, text);
+  }
+
+  for (const node of map.nodes) {
+    const known = isRevealed(node);
+    const height = node.kind === 'server' ? 40 : 44;
+    const hasLog = known && logsByHost[node.name] !== undefined;
+    const classes = ['map-node', `map-${node.kind}`, known ? '' : 'unknown', hasLog ? 'has-log' : ''];
+    const group = svgEl('g', { class: classes.filter(Boolean).join(' ') });
+    group.dataset.host = node.name;
+    group.append(svgEl('rect', { x: node.x, y: node.y, width: node.w, height, rx: 8 }));
+    const centred = node.kind !== 'server';
+    const textX = centred ? node.x + node.w / 2 : node.x + 14;
+    const anchor = centred ? 'middle' : 'start';
+    if (known) {
+      group.append(svgEl('text', { x: textX, y: node.y + height / 2 - 7, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-name' }, node.name));
+      const detail = hasLog ? `${node.detail} · registro` : node.detail;
+      group.append(svgEl('text', { x: textX, y: node.y + height / 2 + 9, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-detail' }, detail));
+    } else {
+      group.append(svgEl('text', { x: node.x + node.w / 2, y: node.y + height / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'map-node-detail' }, '???'));
+    }
+    if (hasLog) {
+      group.setAttribute('tabindex', '0');
+      group.setAttribute('role', 'button');
+      group.setAttribute('aria-label', `Leer el registro de ${node.name}`);
+      group.addEventListener('click', () => showLog(node.name));
+      group.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          showLog(node.name);
+        }
+      });
+    }
+    svg.append(group);
+  }
+  drawing.append(svg);
+  panel.append(drawing, logBox);
+  showLog(null);
+
+  const recoveredCount = diary.filter((entry) => entry.recovered).length;
+  const diaryBox = el('div', 'map-diary');
+  diaryBox.append(el('h3', 'map-diary-title', `Diario · ${recoveredCount} de ${diary.length} registros`));
+  const list = el('ul', 'map-diary-list');
+  for (const entry of diary.filter((e) => e.recovered)) {
+    const item = el('li', 'map-diary-item');
+    item.append(el('span', 'map-diary-source', entry.host), document.createTextNode(' · '));
+    const text = el('span');
+    text.innerHTML = entry.html;
+    item.append(text);
+    list.append(item);
+  }
+  const missing = diary.length - recoveredCount;
+  if (missing > 0) {
+    list.append(el('li', 'map-diary-missing', missing === 1 ? '1 registro por recuperar' : `${missing} registros por recuperar`));
+  }
+  diaryBox.append(list);
+  panel.append(diaryBox);
+
+  const footer = el('div', 'map-footer');
+  const closeButton = el('button', 'btn', 'Cerrar');
+  closeButton.type = 'button';
+  footer.append(closeButton);
+  panel.append(footer);
+  backdrop.append(panel);
+
+  /**
+   * Removes the overlay.
+   * @returns {void}
+   */
+  function close() {
+    document.removeEventListener('keydown', onKey);
+    backdrop.remove();
+    data.onClose();
+  }
+
+  /**
+   * Closes the overlay on Escape.
+   * @param {KeyboardEvent} event - Key event.
+   * @returns {void}
+   */
+  function onKey(event) {
+    if (event.key === 'Escape') {
+      close();
+    }
+  }
+
+  closeButton.addEventListener('click', close);
+  backdrop.addEventListener('mousedown', (event) => {
+    if (event.target === backdrop) {
+      close();
+    }
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.append(backdrop);
+  closeButton.focus();
+}

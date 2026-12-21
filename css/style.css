@@ -781,3 +781,232 @@ body {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* Colony map overlay: hand-drawn group map, revealed by solved levels, plus the diary of logs. */
+.map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 12, 15, 0.72);
+}
+
+.map-panel {
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 22px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.map-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.map-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.map-count {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.map-drawing {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+
+.map-svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+}
+
+.map-line {
+  stroke: #7c8b86;
+  stroke-width: 1.2;
+}
+
+.map-line-segment {
+  stroke: #8fa0a6;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.map-line-main {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.map-line-emergency {
+  stroke: #c2410c;
+  stroke-width: 1.6;
+}
+
+.map-line.unknown {
+  stroke: #c9c2b2;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.map-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--accent-strong);
+}
+
+.map-node rect {
+  fill: #ffffff;
+  stroke: #8fa0a6;
+  stroke-width: 1;
+}
+
+.map-node.map-router rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.map-node.map-console rect {
+  fill: #e6f6ea;
+  stroke: var(--good);
+  stroke-width: 2;
+}
+
+.map-node.unknown rect {
+  fill: transparent;
+  stroke: #b9b1a0;
+  stroke-dasharray: 4 3;
+}
+
+.map-node.has-log {
+  cursor: pointer;
+}
+
+.map-node.has-log:hover rect,
+.map-node.has-log:focus rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.map-node.selected rect {
+  stroke: var(--accent-strong);
+  stroke-width: 2.5;
+}
+
+.map-node:focus {
+  outline: none;
+}
+
+.map-node-name {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.map-node-detail {
+  font-family: var(--mono);
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+
+.map-log {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.map-log-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3bc9db;
+}
+
+.map-log-source {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.map-log-text,
+.map-log-empty {
+  margin: 0;
+}
+
+.map-log-empty {
+  color: var(--term-dim);
+}
+
+.map-diary {
+  margin-top: 16px;
+}
+
+.map-diary-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.map-diary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--paper-edge);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.map-diary-item,
+.map-diary-missing {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--paper-edge);
+}
+
+.map-diary-source {
+  font-family: var(--mono);
+  color: var(--ink-soft);
+}
+
+.map-diary-missing {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.map-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+@media (max-width: 800px) {
+  .map-backdrop {
+    padding: 8px;
+  }
+
+  .map-panel {
+    padding: 14px;
+  }
+}
+
+.topbar-btn + .topbar-btn {
+  margin-left: 0;
+}

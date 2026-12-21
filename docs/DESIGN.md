@@ -182,6 +182,14 @@ broken, so it can be true from the start without looking like progress.
   goal that is currently met; outro card on win.
 - Top bar: brand and level tabs on the first row, the location (level title and clickable dots) on the second.
   See "Game rules" for the tab and unlock behaviour.
+- Colony map: a "Mapa" button in the top bar opens an overlay (`js/ui/map.js`) with the hand-drawn map of the
+  current group (`levels/map-<n>.json`, referenced by the group's `map` field in `levels/index.json`; from the
+  Academia it shows the first group that has a map). Every node, cable and label lists the level ids that reveal
+  it (`revealedBy`); a solved level reveals every machine it shows. Unrevealed machines are dashed "???" boxes and
+  unrevealed cables are dashed, with no addresses. Machines whose log was recovered are marked "registro" and show
+  it when clicked. Under the map, the diary lists the recovered logs in level order and how many are missing.
+  The logs are read from the level files (`log`, `logSource`), never duplicated in the map file. Addresses in the
+  map file are written by hand and must match the levels.
 - Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
 - Own visual style: clean, light topology area, dark console, one accent colour. Keyboard focus stays in the console.
 
