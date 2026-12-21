@@ -261,8 +261,10 @@ export function createTutor(root, handlers) {
    * @returns {void}
    */
   function renderOutro() {
+    // Training levels (the "Academia" group) are lessons, not challenges: plainer wording, no story.
+    const training = Boolean(level.optional);
     const box = el('div', 'card card-win');
-    box.append(el('h3', 'card-title', '¡Reto superado!'));
+    box.append(el('h3', 'card-title', training ? 'Paso completado' : '¡Reto superado!'));
     const text = el('div', 'card-body');
     text.innerHTML = level.outro;
     box.append(text);
@@ -278,7 +280,7 @@ export function createTutor(root, handlers) {
     // must jump to that group rather than to the next level in index order.
     const nextOpen = outro.groupComplete ? outro.nextGroupState === 'open' : outro.hasNext;
     if (outro.groupComplete) {
-      box.append(el('p', 'card-stats', `¡Has completado ${outro.groupTab}!`));
+      box.append(el('p', 'card-stats', training ? 'Entrenamiento completado.' : `¡Has completado ${outro.groupTab}!`));
       if (outro.nextGroupState === 'soon') {
         box.append(el('p', 'card-note', 'El siguiente nivel llegará pronto.'));
       }
@@ -290,7 +292,8 @@ export function createTutor(root, handlers) {
       handlers.onAfterAction();
     }));
     if (nextOpen) {
-      const label = outro.groupComplete ? `Ir al ${outro.nextGroupTab}` : 'Siguiente reto';
+      const nextLabel = training ? 'Siguiente paso' : 'Siguiente reto';
+      const label = outro.groupComplete ? `Ir al ${outro.nextGroupTab}` : nextLabel;
       const action = outro.groupComplete ? handlers.onSkipGroup : handlers.onNext;
       pager.append(button(label, 'btn btn-primary', () => run(action)));
     }

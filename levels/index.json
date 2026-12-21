@@ -2,8 +2,8 @@
   "groups": [
     {
       "id": "0",
-      "tab": "Primeros pasos",
-      "title": "Primeros pasos",
+      "tab": "Academia",
+      "title": "Academia de entrenamiento",
       "levels": [
         { "id": "0-1-ip-addr", "title": "Tus interfaces: ip addr" },
         { "id": "0-2-ip-route", "title": "Tu tabla: ip route" },

@@ -193,7 +193,7 @@ export function createGame(options = {}) {
 
   /**
    * Tells whether the progress rule unlocks a group (independent of the group having levels or not).
-   * The first two groups ("Primeros pasos" and "Nivel 1") are always unlocked; every later group needs
+   * The first two groups ("Academia" and "Nivel 1") are always unlocked; every later group needs
    * the previous one to have levels and to be fully solved.
    * @param {string} groupId - Group id.
    * @returns {boolean} True when the group is unlocked.

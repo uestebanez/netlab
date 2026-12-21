@@ -12,7 +12,7 @@ code are our own.
 | Stack | Plain HTML + CSS + JavaScript ES modules. No dependencies, no build step. |
 | Serving | `uv run python -m http.server 8000` from the project root (modules and `fetch` need http, not `file://`). |
 | Tutor | Deterministic, scripted text stored in each level file. No LLM. |
-| Challenges | Action-only: the game checks the state of the simulated network (only the optional "Primeros pasos" tutorial checks that a command was run, see `commandRun`). No multiple-choice questions in v1. |
+| Challenges | Action-only: the game checks the state of the simulated network (only the optional "Academia" tutorial checks that a command was run, see `commandRun`). No multiple-choice questions in v1. |
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
 | Language | UI and level texts in Spanish; code, identifiers and comments in English. |
 | Progress | `localStorage` (solved levels and best command count). |
@@ -128,11 +128,11 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 - **Undo** restores the snapshot before the last state-changing command. **Reset** reloads the level.
 - **Win**: show the outro card, mark solved, offer next level. (The "N changes vs optimal" score was
   dropped after play-testing: it distracted and was almost always 1. `optimal` in level files is unused.)
-- **Tabs** (top bar, one per group of `levels/index.json`): `Primeros pasos | Nivel 1 | … | Nivel 7`. The active
+- **Tabs** (top bar, one per group of `levels/index.json`): `Academia | Nivel 1 | … | Nivel 7`. The active
   group is highlighted; a ✓ precedes the label when every level of the group is solved. Clicking an open tab
   starts the first unsolved level of that group (or its first level if all are solved); clicking the active tab
   does nothing.
-- **Unlock rule**: "Primeros pasos" (group 0, optional, never gates anything) and "Nivel 1" are always open. Any
+- **Unlock rule**: "Academia" (group 0, optional, never gates anything) and "Nivel 1" are always open. Any
   later group opens only when the previous group has at least one level and all of them are solved. A group with
   no levels is "Próximamente" (never playable). Locked and "soon" tabs are greyed out (dashed border, 🔒), keep
   `aria-disabled="true"` and a tooltip ("Supera el <previous tab> para desbloquearlo" / "Próximamente"); clicking
@@ -160,7 +160,7 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 ```
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
-state (accepted exception: in the "Primeros pasos" tutorial the thing to learn is the command itself).
+state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
 `command` is one of `ip-addr`, `ip-route-show`, `ip-route-get`, `ping`; `dst` (optional) is the destination
 IP of `ip-route-get` / `ping`. It holds once a matching command has run **successfully** (no usage or parse
 error; a ping that fails to reach still counts) since the level was loaded or reset. The shell reports it
@@ -236,14 +236,16 @@ network technician sent by its owner, the Halvorsen-Kade corporation, to rebuild
 the colony logs. Ending (level 7): a corporate quarantine protocol (`hk-protocolo-7`) cut the colony off
 to hide what the prospecting team found; the player was sent to recover the data, not the colonists.
 
-- The opening transmission (`levels/story.json`: `header`, `paragraphs`, `signature`) is shown once as an
-  overlay at start-up, with a "No volver a mostrar" checkbox stored in `localStorage`
+- The training group ("Academia de entrenamiento", group 0) is outside the story: no `log`, and its wording is
+  "Paso N de M" / "Paso completado" / "Siguiente paso" instead of "Reto". The UI detects it via `"optional": true`.
+- The opening transmission (`levels/story.json`: `header`, `paragraphs`, `signature`) opens by itself as an
+  overlay on the first challenge level (non-optional) reached in each visit, with a "No volver a mostrar" checkbox stored in `localStorage`
   (`netlab.storyHidden.v1`). The "Historia" button reopens it.
-- Each level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
+- Each challenge level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
   detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
 - Rule: the concept drives each level; the story adapts to it, never the other way round.
 
-## Level group 0 — "Primeros pasos"
+## Level group 0 — "Academia"
 
 Optional tutorial that introduces the commands before the challenges. Four levels, all `optional`, console on A,
 all goals of type `commandRun`, `optimal` 0. One shared small scenario: `lan1 10.0.1.0/24` (A .10, B .20 with

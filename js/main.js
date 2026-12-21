@@ -10,6 +10,8 @@ import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
 
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
+/** Whether the story already opened by itself during this visit. */
+let storyAutoShown = false;
 
 const game = createGame();
 let currentView = null;
@@ -102,7 +104,7 @@ function applyView(view, options = {}) {
 }
 
 /**
- * Shows where the player is in the top bar: "Reto N de M", title and one clickable dot per level
+ * Shows where the player is in the top bar: "Reto N de M" ("Paso N de M" in training levels), title and one clickable dot per level
  * of the group (the group itself is shown by the active tab).
  * @param {import('./game.js').LevelIndex} index - Level index.
  * @returns {void}
@@ -121,8 +123,9 @@ function renderLocation(index) {
   const position = group.levels.findIndex((l) => l.id === levelId);
   const solved = game.getProgress().solved;
 
+  const unit = currentView.level.optional ? 'Paso' : 'Reto';
   const where = document.createElement('span');
-  where.textContent = `Reto ${position + 1} de ${group.levels.length}: ${currentView.level.title}`;
+  where.textContent = `${unit} ${position + 1} de ${group.levels.length}: ${currentView.level.title}`;
   const dots = document.createElement('span');
   dots.className = 'location-dots';
   group.levels.forEach((entry, i) => {
@@ -137,7 +140,7 @@ function renderLocation(index) {
     }
     dot.className = classes.join(' ');
     dot.title = entry.title;
-    dot.setAttribute('aria-label', `Reto ${i + 1}: ${entry.title}`);
+    dot.setAttribute('aria-label', `${unit} ${i + 1}: ${entry.title}`);
     dot.addEventListener('mousedown', (event) => event.preventDefault());
     dot.addEventListener('click', () => {
       if (i !== position) {
@@ -301,6 +304,13 @@ async function startLevel(id) {
     terminal.focus();
   } catch (error) {
     showLoadError(error);
+    return;
+  }
+  // The story belongs to the challenges, not to the training: it opens on the first challenge level
+  // reached in this visit, unless the player chose "No volver a mostrar".
+  if (!currentView.level.optional && !storyAutoShown && !isStoryHidden()) {
+    storyAutoShown = true;
+    openStory();
   }
 }
 
@@ -316,10 +326,6 @@ async function boot() {
     await startLevel(last !== null && ids.includes(last) ? last : ids[0]);
   } catch (error) {
     showLoadError(error);
-    return;
-  }
-  if (!isStoryHidden()) {
-    openStory();
   }
 }
 

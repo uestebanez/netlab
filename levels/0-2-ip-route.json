@@ -65,7 +65,6 @@
     "Escribe ip route en la consola para ver la tabla de rutas de A."
   ],
   "hint": "Escribe exactamente: ip route (también vale ip r) y pulsa Intro.",
-  "log": "Nota pegada a la consola: «Si la red vuelve a caer, no toquéis el router del anillo. Órdenes de arriba».",
   "outro": "<p>Una línea sin <code>via</code> es entrega directa dentro de tu cable; una con <code>via</code> es «dáselo a ese router».</p>",
   "optimal": 0
 }

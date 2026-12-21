@@ -63,7 +63,6 @@
     "Pregunta la ruta hacia S: ip route get 10.0.2.20"
   ],
   "hint": "Escribe cada comando por separado: ip route get 10.0.1.20 y después ip route get 10.0.2.20. Fíjate en cuál de las dos respuestas lleva via.",
-  "log": "La lanzadera de suministros del día 51 no llegó a atracar. Sin motivo registrado.",
   "outro": "<p><code>ip route get</code> te dice, sin enviar nada, si un destino se entrega directamente (sin <code>via</code>) o a través de un router (con <code>via</code>).</p>",
   "optimal": 0
 }

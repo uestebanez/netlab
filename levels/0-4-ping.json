@@ -67,7 +67,6 @@
     "Haz ping a una red sin ruta y lee el error: ping 10.0.3.5"
   ],
   "hint": "Escribe cada comando por separado: ping 10.0.2.20 y después ping 10.0.3.5. Para no esperar, también puedes usar ping -c 2 10.0.2.20.",
-  "log": "El router del hangar responde, pero no sabe llegar más allá. Como si le hubieran borrado el mapa.",
   "outro": "<p>ping te dice si hay camino de ida y vuelta, y si falla, el mensaje de error (y quién lo envía) te dice dónde mirar.</p>",
   "optimal": 0
 }

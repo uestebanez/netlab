@@ -65,7 +65,6 @@
     "Escribe ip addr en la consola para ver las interfaces de A."
   ],
   "hint": "Escribe exactamente: ip addr (con un espacio entre las dos palabras) y pulsa Intro.",
-  "log": "Terminal del muelle. Último usuario: técnica Okafor, hace 9 días. La sesión sigue abierta.",
   "outro": "<p>Cada interfaz tiene un nombre, una dirección IP con su máscara y una dirección MAC; <code>ip addr</code> te las enseña.</p>",
   "optimal": 0
 }
