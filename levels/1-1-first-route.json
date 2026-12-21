@@ -1,41 +1,98 @@
 {
   "id": "1-1-first-route",
   "title": "Tu primera ruta",
-  "console": "A",
+  "console": "muelle-term",
   "segments": [
-    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 140], "to": [230, 260] },
-    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 140], "to": [530, 260] }
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        230,
+        140
+      ],
+      "to": [
+        230,
+        260
+      ]
+    },
+    {
+      "id": "lan2",
+      "label": "10.0.2.0/24",
+      "from": [
+        530,
+        140
+      ],
+      "to": [
+        530,
+        260
+      ]
+    }
   ],
   "hosts": [
     {
-      "name": "A",
-      "pos": [90, 200],
+      "name": "muelle-term",
+      "pos": [
+        90,
+        200
+      ],
       "forward": false,
-      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
-      "routes": []
-    },
-    {
-      "name": "R1",
-      "pos": [380, 200],
-      "forward": true,
       "interfaces": [
-        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
-        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
       ],
       "routes": []
     },
     {
-      "name": "S",
-      "pos": [670, 200],
+      "name": "rt-principal",
+      "pos": [
+        380,
+        200
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.2.1/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "muelle-ctl",
+      "pos": [
+        670,
+        200
+      ],
       "forward": false,
-      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
-      "routes": [ "default via 10.0.2.1" ]
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.20/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
     }
   ],
   "intro": [
     {
+      "title": "Situación",
+      "body": "<p>Te conectas a un terminal del muelle. La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. El servidor de control del muelle está al otro lado del router principal, pero este terminal ha perdido sus rutas: no sabe llegar.</p>"
+    },
+    {
       "title": "Qué es una ruta",
-      "body": "<p>Cada equipo de la red (tu ordenador, un servidor, un router) lleva una lista de reglas llamada <b>tabla de rutas</b>. Cada regla dice: <i>«para llegar a esta red, entrega el paquete a este vecino»</i>.</p><p>Un <b>paquete</b> es cada trocito de datos que viaja por la red. Un <b>router</b> es un equipo con varias conexiones cuyo trabajo es pasar paquetes de una red a otra.</p><p><b>Analogía:</b> eres un cartero que solo conoce su barrio. Para una carta de otro barrio no sabes ir, pero tienes una nota: «las cartas para el barrio de al lado, entrégaselas al compañero de la esquina». Esa nota es una ruta.</p>"
+      "body": "<p>Cada equipo de la red (tu ordenador, un servidor, un router) lleva una lista de reglas llamada <b>tabla de rutas</b>. Cada regla dice: <i>«para llegar a esta red, entrega el paquete a este vecino»</i>.</p><p>Un <b>paquete</b> es cada trocito de datos que viaja por la red. Un <b>router</b> es un equipo con varias conexiones cuyo trabajo es pasar paquetes de una red a otra.</p><p><b>Analogía:</b> los carteles de los pasillos de la colonia: «Hangar → por la compuerta B». No te llevan hasta el final, solo te dicen el siguiente paso. Una ruta es eso: «para llegar a esa red, pásaselo a este vecino».</p>"
     },
     {
       "title": "Redes, prefijos y máscaras",
@@ -47,21 +104,26 @@
     },
     {
       "title": "Leer tu tabla de rutas",
-      "body": "<p>Al escribir <code>ip route</code> en A verás una línea como esta:</p><p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Destino: toda esta red</td></tr><tr><td><code>dev eth0</code></td><td>Sale por la interfaz <code>eth0</code></td></tr><tr><td><i>(sin <code>via</code>)</i></td><td>El destino está en tu mismo cable: se le entrega directamente, sin pasar por ningún router</td></tr><tr><td><code>proto kernel</code></td><td>La creó Linux solo, al dar la IP a la interfaz</td></tr><tr><td><code>scope link</code></td><td>Solo vale dentro de ese cable</td></tr><tr><td><code>src 10.0.1.10</code></td><td>Dirección de origen que llevarán tus paquetes</td></tr></table><p>Las rutas que tú añadas con <code>via</code> dirán, en cambio, «entrégaselo a este router».</p>"
+      "body": "<p>Al escribir <code>ip route</code> en tu terminal verás una línea como esta:</p><p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Destino: toda esta red</td></tr><tr><td><code>dev eth0</code></td><td>Sale por la interfaz <code>eth0</code></td></tr><tr><td><i>(sin <code>via</code>)</i></td><td>El destino está en tu mismo cable: se le entrega directamente, sin pasar por ningún router</td></tr><tr><td><code>proto kernel</code></td><td>La creó Linux solo, al dar la IP a la interfaz</td></tr><tr><td><code>scope link</code></td><td>Solo vale dentro de ese cable</td></tr><tr><td><code>src 10.0.1.10</code></td><td>Dirección de origen que llevarán tus paquetes</td></tr></table><p>Las rutas que tú añadas con <code>via</code> dirán, en cambio, «entrégaselo a este router».</p>"
     },
     {
       "title": "Mira el dibujo",
-      "body": "<p>En el dibujo, tu consola es <b>A</b> (resaltada). <b>R1</b> es un router: tiene una pata en la red 10.0.1.0/24 (su interfaz <code>eth0</code>; una <b>interfaz</b> es cada conexión de red de un equipo) y otra en 10.0.2.0/24 (<code>eth1</code>). <b>S</b> es el servidor al que quieres llegar.</p><p>Prueba primero <code>ip route</code> para ver lo que sabe A, y <code>ping 10.0.2.20</code> para ver el fallo. S y R1 ya saben cómo devolverte las respuestas: solo falta tu parte, la ida.</p>"
+      "body": "<p>En el dibujo, tu consola es <b>muelle-term</b> (resaltada). <b>rt-principal</b> es el router principal de la colonia: tiene una pata en la red 10.0.1.0/24 (su interfaz <code>eth0</code>; una <b>interfaz</b> es cada conexión de red de un equipo) y otra en 10.0.2.0/24 (<code>eth1</code>). <b>muelle-ctl</b> es el servidor de control del muelle al que quieres llegar.</p><p>Prueba primero <code>ip route</code> para ver lo que sabe tu terminal, y <code>ping 10.0.2.20</code> para ver el fallo. El servidor y el router ya saben cómo devolverte las respuestas: solo falta tu parte, la ida.</p>"
     }
   ],
   "goals": [
-    { "type": "ping", "from": "A", "to": "10.0.2.20" }
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.0.2.20"
+    }
   ],
   "goalText": [
-    "Haz que A llegue al servidor S (10.0.2.20) con ping."
+    "Llega con ping al servidor de control del muelle (muelle-ctl, 10.0.2.20)."
   ],
-  "hint": "A solo conoce su propia red (10.0.1.0/24). Falta una regla para la red del servidor, 10.0.2.0/24. El formato es: ip route add <red> via <gateway>. ¿Qué vecino tuyo, en tu red, sabe salir hacia la otra?",
-  "log": "Día 47: el equipo de prospección vuelve del sector norte con muestras. Kade ordena que no consten en el inventario.",
+  "hint": "Tu terminal solo conoce su propia red (10.0.1.0/24). Falta una regla para la red del servidor, 10.0.2.0/24. El formato es: ip route add <red> via <gateway>. ¿Qué vecino tuyo, en tu red, sabe salir hacia la otra?",
+  "logSource": "muelle-ctl",
+  "log": "Día 47: atraca la lanzadera de prospección con muestras del sector norte. La sede ordena que no consten en el inventario.",
   "outro": "<p>Una ruta dice «para llegar a esta red, entrega el paquete a este vecino». Y ese vecino (el gateway) tiene que estar siempre en una red a la que ya estás conectado directamente.</p>",
   "optimal": 1
 }

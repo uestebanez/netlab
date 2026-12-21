@@ -211,6 +211,9 @@ broken, so it can be true from the start without looking like progress.
 ```
 Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
 `log` (optional, basic HTML) is the story fragment shown in the outro card under "Registro recuperado".
+`logSource` (optional) names the host the fragment comes from ("Registro recuperado · <host>"): reaching a
+machine unlocks its logs. Level group 1 uses the colony host names and one address plan shared by all its levels
+(no address means two different things); each level shows only its part of the colony network.
 
 A level file may carry `"optional": true` (tutorial levels). Their intro pager then shows an extra button
 "Ir al <tab of the next group>" (e.g. "Ir al Nivel 1") that starts the first level of the next group in

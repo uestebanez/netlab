@@ -7,7 +7,7 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VIEW_WIDTH = 760;
 const VIEW_HEIGHT = 400;
-const HOST_WIDTH = 84;
+const HOST_WIDTH = 124;
 const HOST_HEIGHT = 44;
 
 /** Human-readable (Spanish) label shown at the point where a packet stops. */

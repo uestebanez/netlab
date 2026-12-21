@@ -270,7 +270,12 @@ export function createTutor(root, handlers) {
     box.append(text);
     if (level.log) {
       const log = el('div', 'card-log');
-      log.append(el('h4', 'card-log-title', 'Registro recuperado'));
+      const logTitle = el('h4', 'card-log-title', 'Registro recuperado');
+      if (level.logSource) {
+        // Host names keep their real (lower) case, unlike the upper-case title.
+        logTitle.append(document.createTextNode(' · '), el('span', 'card-log-source', level.logSource));
+      }
+      log.append(logTitle);
       const entry = el('p', 'card-log-text');
       entry.innerHTML = level.log;
       log.append(entry);

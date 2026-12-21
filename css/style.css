@@ -300,7 +300,7 @@ body {
 
 .host-name {
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   fill: var(--ink);
 }
@@ -775,4 +775,9 @@ body {
     padding: 18px 18px;
     font-size: 13px;
   }
+}
+
+.card-log-source {
+  text-transform: none;
+  letter-spacing: 0;
 }
