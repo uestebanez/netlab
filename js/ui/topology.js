@@ -331,9 +331,10 @@ export function createTopology(root) {
    * @param {import('../engine/network.js').TraceResult} traceResult - Path to play.
    * @param {string} kind - "request" or "reply" (CSS class of the dot).
    * @param {number} token - Animation token.
+   * @param {boolean} [markHit] - When true (default), the host that receives the packet is marked as reached.
    * @returns {Promise<void>} Resolves when the path has been played.
    */
-  async function playTrace(traceResult, kind, token) {
+  async function playTrace(traceResult, kind, token, markHit = true) {
     const hops = traceResult.hops;
     const start = hostPos[hops[0].host];
     const dot = svgEl('circle', { cx: start[0], cy: start[1], r: 7, class: `packet ${kind}` });
@@ -346,7 +347,9 @@ export function createTopology(root) {
     }
     const last = hops[hops.length - 1];
     if (traceResult.outcome === 'delivered') {
-      hostGroups[last.host].classList.add('hit');
+      if (markHit) {
+        hostGroups[last.host].classList.add('hit');
+      }
       await sleep(350);
       dot.remove();
     } else {
@@ -356,15 +359,17 @@ export function createTopology(root) {
   }
 
   /**
-   * Animates the packet path of a command (ping or ip route get).
+   * Animates the packet path of a command (ping, ip route get or ssh).
    * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null)}} effect - The "animate" effect.
+   * @param {{requestOnly?: boolean}} [options] - Set requestOnly to play only the way to the destination, without marking it
+   *   as reached (a successful ssh: the console highlight moves there instead).
    * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
    */
-  async function animate(effect) {
+  async function animate(effect, options = {}) {
     clearAnimation();
     const token = runToken;
-    await playTrace(effect.request, 'request', token);
-    if (token !== runToken || effect.request.outcome !== 'delivered' || !effect.reply) {
+    await playTrace(effect.request, 'request', token, !options.requestOnly);
+    if (options.requestOnly || token !== runToken || effect.request.outcome !== 'delivered' || !effect.reply) {
       return;
     }
     await sleep(200);

@@ -16,6 +16,8 @@ let storyAutoShown = false;
 
 const game = createGame();
 let currentView = null;
+/** Number of ssh animations still on their way; while any runs, the console highlight waits for it to arrive. */
+let pendingHostMoves = 0;
 
 /**
  * Returns the prompt of the host the console is on now ("root@A:~# ").
@@ -33,12 +35,22 @@ function getPrompt() {
  */
 function handleCommand(line) {
   const outcome = game.run(line);
+  // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
+  const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
   let clear = false;
   for (const effect of outcome.effects) {
     if (effect.type === 'clear') {
       clear = true;
     } else if (effect.type === 'animate') {
-      topology.animate(effect);
+      if (entering) {
+        pendingHostMoves += 1;
+        topology.animate(effect, { requestOnly: true }).then(() => {
+          pendingHostMoves -= 1;
+          topology.setConsoleHost(currentView.consoleHost);
+        });
+      } else {
+        topology.animate(effect);
+      }
     }
   }
   applyView(outcome.view);
@@ -91,7 +103,9 @@ function bannerFor(level) {
  */
 function applyView(view, options = {}) {
   currentView = view;
-  topology.setConsoleHost(view.consoleHost);
+  if (pendingHostMoves === 0) {
+    topology.setConsoleHost(view.consoleHost);
+  }
   if (options.resetTutor) {
     tutor.setLevel(view.level, false);
   }
