@@ -1,0 +1,83 @@
+{
+  "id": "1-2-default-gateway",
+  "title": "La puerta por defecto",
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 160], "to": [230, 240] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [270, 118], "to": [440, 118] },
+    { "id": "lan3", "label": "10.0.3.0/24", "from": [530, 160], "to": [530, 240] },
+    { "id": "lan4", "label": "10.0.4.0/24", "from": [270, 282], "to": [440, 282] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": []
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" },
+        { "name": "eth2", "address": "10.0.3.1/24", "segment": "lan3" },
+        { "name": "eth3", "address": "10.0.4.1/24", "segment": "lan4" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S1",
+      "pos": [320, 40],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    },
+    {
+      "name": "S2",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.3.30/24", "segment": "lan3" } ],
+      "routes": [ "default via 10.0.3.1" ]
+    },
+    {
+      "name": "S3",
+      "pos": [320, 360],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.4.40/24", "segment": "lan4" } ],
+      "routes": [ "default via 10.0.4.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Demasiadas redes",
+      "body": "<p>Ahora R1 conecta con tres servidores, cada uno en su propia red: <code>10.0.2.0/24</code>, <code>10.0.3.0/24</code> y <code>10.0.4.0/24</code>. Podrías escribir una ruta por cada red... pero ¿y si fueran miles, como en Internet?</p><p>Para eso existe la <b>ruta por defecto</b>: «si no tengo ninguna regla más concreta, mándalo por aquí».</p><p><b>El reto:</b> llegar a los tres servidores añadiendo <b>una sola ruta</b>.</p><p><b>Analogía:</b> la oficina central de correos. Si no sabes a qué reparto pertenece una carta, la dejas allí y ellos se encargan.</p>"
+    },
+    {
+      "title": "Cómo se escribe",
+      "body": "<p>Se escribe con la palabra <code>default</code> en lugar del prefijo:</p><p><code>ip route add default via 192.168.1.1</code></p><p><code>default</code> es lo mismo que <code>0.0.0.0/0</code>. Ese <code>/0</code> significa «cero bits tienen que coincidir», así que encaja con cualquier dirección del mundo. Como siempre, lo que va tras <code>via</code> es la <b>puerta de enlace</b> (<i>gateway</i>): el vecino que recibe los paquetes, y debe estar en una red a la que estés conectado.</p><p>Ojo: es la ruta de <i>último recurso</i>. Si otra ruta encaja mejor con el destino, gana la otra (lo verás en el reto 4).</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>R1 tiene cuatro interfaces (<code>eth0</code> a <code>eth3</code>): una hacia ti y una hacia cada servidor (S1, S2 y S3). Tu único vecino con salida es R1, con la dirección que tiene en tu propia red.</p><p>Para preguntarle a Linux qué ruta usaría para una dirección, sin enviar nada, escribe <code>ip route get 10.0.3.30</code>. Si no hay ninguna, dirá <code>Network is unreachable</code> (red inalcanzable). Los servidores y R1 ya saben devolver las respuestas.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "A", "to": "10.0.2.20" },
+    { "type": "ping", "from": "A", "to": "10.0.3.30" },
+    { "type": "ping", "from": "A", "to": "10.0.4.40" },
+    { "type": "maxStaticRoutes", "host": "A", "max": 1, "constraint": true }
+  ],
+  "goalText": [
+    "Que A llegue con ping al servidor S1 (10.0.2.20).",
+    "Que A llegue con ping al servidor S2 (10.0.3.30).",
+    "Que A llegue con ping al servidor S3 (10.0.4.40).",
+    "Usar una sola ruta añadida a mano (las que crea Linux al configurar la IP no cuentan)."
+  ],
+  "hint": "Hay una sola regla que sirve para las tres redes a la vez, sin escribir cada una. Usa la palabra default en lugar de un prefijo, y como gateway la dirección de R1 en tu red.",
+  "log": "Día 49: dos prospectores en la enfermería con fiebre alta. El laboratorio pide aislamiento. La sede lo deniega.",
+  "outro": "<p><code>default</code> (0.0.0.0/0) es la ruta de último recurso: encaja con todo, pero pierde contra cualquier ruta más específica. Casi todos los equipos domésticos solo tienen la ruta de su propia red y esta.</p>",
+  "optimal": 1
+}

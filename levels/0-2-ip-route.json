@@ -1,0 +1,71 @@
+{
+  "id": "0-2-ip-route",
+  "title": "Tu tabla: ip route",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 100], "to": [230, 300] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 100], "to": [530, 300] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 140],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "B",
+      "pos": [90, 270],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.20/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "La tabla de rutas",
+      "body": "<p>Un <b>paquete</b> es cada trocito de datos que viaja por la red. Antes de enviar uno, el equipo consulta su <b>tabla de rutas</b>: una lista de reglas que dicen «para llegar a esta red, sal por aquí».</p><p>El comando <code>ip route</code> (abreviado, <code>ip r</code>) la muestra. En A salen dos líneas:</p><table class=\"card-table\"><tr><td><code>default via 10.0.1.1 dev eth0</code></td></tr><tr><td><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></td></tr></table><p>Vamos a leerlas una por una, empezando por la segunda.</p>"
+    },
+    {
+      "title": "Ruta de tu propia red",
+      "body": "<p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Destino: todas las direcciones de la red 10.0.1.0/24</td></tr><tr><td><code>dev eth0</code></td><td>Salen por la interfaz <code>eth0</code> (una <b>interfaz</b> es cada conexión de red del equipo)</td></tr><tr><td><i>(sin <code>via</code>)</i></td><td>El destino está en tu mismo cable: el paquete se entrega directamente al equipo, sin pasar por ningún router</td></tr><tr><td><code>proto kernel</code></td><td>La creó Linux solo, al dar la IP a la interfaz</td></tr><tr><td><code>scope link</code></td><td>Solo vale dentro de ese cable</td></tr><tr><td><code>src 10.0.1.10</code></td><td>La dirección IP que A pondrá como remitente en esos paquetes</td></tr></table>"
+    },
+    {
+      "title": "La ruta por defecto",
+      "body": "<p><code>default via 10.0.1.1 dev eth0</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>default</code></td><td>Todo lo demás: cualquier destino que no encaje con una regla más concreta</td></tr><tr><td><code>via 10.0.1.1</code></td><td>Entrega el paquete a ese vecino, que es R1 en el dibujo. Un <b>router</b> es un equipo que pasa paquetes de una red a otra; a la dirección a la que se los entregas se la llama <b>puerta de enlace</b> (<i>gateway</i>)</td></tr><tr><td><code>dev eth0</code></td><td>Sale por la interfaz <code>eth0</code></td></tr></table><p>Aquí sí hay <code>via</code>: el destino no está en tu cable, así que se lo das a R1 para que él se encargue. Cuando encajan varias reglas, Linux prefiere la más concreta; ya lo verás más adelante en los retos.</p>"
+    },
+    {
+      "title": "Tu turno",
+      "body": "<p>Resumen: <b>sin <code>via</code></b> = el destino está en tu cable (entrega directa); <b>con <code>via</code></b> = se lo das a un router.</p><p>En el dibujo, B está en tu mismo cable (por eso se alcanza directamente) y S está al otro lado de R1 (por eso hace falta el router).</p><p>Escribe <code>ip route</code> en la consola y comprueba que ves esas dos líneas.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "commandRun", "command": "ip-route-show" }
+  ],
+  "goalText": [
+    "Escribe ip route en la consola para ver la tabla de rutas de A."
+  ],
+  "hint": "Escribe exactamente: ip route (también vale ip r) y pulsa Intro.",
+  "log": "Nota pegada a la consola: «Si la red vuelve a caer, no toquéis el router del anillo. Órdenes de arriba».",
+  "outro": "<p>Una línea sin <code>via</code> es entrega directa dentro de tu cable; una con <code>via</code> es «dáselo a ese router».</p>",
+  "optimal": 0
+}

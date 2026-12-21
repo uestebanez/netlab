@@ -1,0 +1,588 @@
+/**
+ * Network model built from a level definition: hosts, interfaces, L2 segments and
+ * routing tables, plus route table operations and the hop-by-hop packet path.
+ * This module knows nothing about the DOM or about command syntax and can be
+ * imported from Node as well as from the browser.
+ * @module engine/network
+ */
+
+import {
+  parseIp,
+  parseCidr,
+  parsePrefix,
+  formatIp,
+  networkAddress,
+  contains,
+  comparePrefix,
+} from './ip.js';
+
+/** Initial TTL of every simulated packet. */
+export const INITIAL_TTL = 64;
+
+/** Safety bound on the number of hops walked by a single trace. */
+const MAX_TRACE_STEPS = 80;
+
+/**
+ * A network interface of a host. IPs are unsigned 32-bit integers.
+ * @typedef {Object} Interface
+ * @property {string} name - Device name ("eth0").
+ * @property {string} address - Address in CIDR text ("10.0.1.10/24").
+ * @property {number} ip - Interface address.
+ * @property {number} prefixLen - Prefix length of the connected network.
+ * @property {string} segment - Id of the segment (L2 link) the interface is attached to.
+ */
+
+/**
+ * A routing table entry. Addresses are unsigned 32-bit integers.
+ * @typedef {Object} Route
+ * @property {number} dst - Network address of the destination prefix (0 for default).
+ * @property {number} prefixLen - Prefix length 0..32 (0 is the default route).
+ * @property {number|null} via - Gateway address, or null for a direct (on-link) route.
+ * @property {string} dev - Egress device name.
+ * @property {string} proto - "kernel" for connected routes, "boot" for routes added by hand.
+ * @property {string} scope - "link" for on-link routes, "global" for routes with a gateway.
+ * @property {number|null} src - Preferred source address, or null.
+ */
+
+/**
+ * A machine of the lab: an end host or a router.
+ * @typedef {Object} Host
+ * @property {string} name - Host name ("A", "R1").
+ * @property {boolean} forward - True when the host forwards packets (routers).
+ * @property {Interface[]} interfaces - Network interfaces, without the loopback.
+ * @property {Route[]} routes - Routing table, connected routes included.
+ */
+
+/**
+ * An L2 link (a LAN). Membership is explicit: it lives in the interfaces' `segment` field.
+ * @typedef {Object} Segment
+ * @property {string} id - Segment id.
+ * @property {string} label - Subnet label shown in the drawing.
+ */
+
+/**
+ * The whole simulated network. Plain data only, so it can be cloned with JSON.
+ * @typedef {Object} Network
+ * @property {Segment[]} segments - All segments.
+ * @property {Host[]} hosts - All hosts.
+ */
+
+/**
+ * One step of a packet path.
+ * @typedef {Object} Hop
+ * @property {string} host - Name of the host visited.
+ * @property {string|null} inIface - Interface the packet arrived on (null at the origin).
+ * @property {string|null} outIface - Interface the packet left on (null when it stopped here or was delivered).
+ * @property {string|null} nextHop - Next hop IP text, when a route was used.
+ * @property {number} ttl - TTL the packet had when it arrived at this host.
+ */
+
+/**
+ * Outcome of a packet trace.
+ * @typedef {Object} TraceResult
+ * @property {string} outcome - "delivered" | "net_unreachable_local" | "net_unreachable" | "host_unreachable" | "ttl_exceeded" | "dropped".
+ * @property {Hop[]} hops - Hosts visited, origin first. The last hop is where the packet stopped.
+ * @property {{host: string, ip: string}|null} reporter - Who sends the ICMP error and from which IP (null when none).
+ * @property {number} ttlLeft - TTL when the trace ended.
+ */
+
+/**
+ * Result of a simulated ping (request path plus reply path).
+ * @typedef {Object} PingResult
+ * @property {boolean} ok - True when the request was delivered and the reply came back.
+ * @property {string|null} srcIp - Source IP chosen by the origin, or null when there is no route.
+ * @property {TraceResult} request - Path of the echo request.
+ * @property {TraceResult|null} reply - Path of the echo reply, or null when the request was not delivered.
+ */
+
+/**
+ * Result of a route table change.
+ * @typedef {Object} RouteChangeResult
+ * @property {boolean} ok - True when the table was changed.
+ * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "INVALID_GATEWAY" | "NO_DEVICE" | "UNKNOWN_DEVICE" when not ok.
+ */
+
+/**
+ * Description of a route to add or delete.
+ * @typedef {Object} RouteSpec
+ * @property {number} dst - Network address of the prefix.
+ * @property {number} prefixLen - Prefix length 0..32.
+ * @property {number|null} [via] - Gateway address, if any.
+ * @property {string|null} [dev] - Device name, if any.
+ */
+
+/**
+ * A goal of a level.
+ * @typedef {Object} Goal
+ * @property {string} type - "ping", "routeExists", "maxStaticRoutes" or "commandRun".
+ * @property {string} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get" or "ping" (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
+ * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists); for commandRun, the destination IP the command must have targeted (optional).
+ * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
+ * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes).
+ * @property {string} [from] - Origin host (ping).
+ * @property {string} [to] - Destination IP text (ping).
+ * @property {string[]} [via] - Hosts that must be on the request path (ping).
+ * @property {string[]} [notVia] - Hosts that must not be on the request path (ping).
+ * @property {string} [host] - Host owning the routes (routeExists, maxStaticRoutes).
+ */
+
+/**
+ * A level definition as stored in levels/<id>.json.
+ * @typedef {Object} Level
+ * @property {string} id - Level id.
+ * @property {string} title - Level title (Spanish).
+ * @property {string} console - Name of the host whose console the player uses.
+ * @property {{id: string, label: string, from: number[], to: number[]}[]} segments - Segments with drawing coordinates.
+ * @property {{name: string, pos: number[], forward: boolean, interfaces: {name: string, address: string, segment: string}[], routes: string[]}[]} hosts - Hosts.
+ * @property {{title: string, body: string}[]} intro - Intro cards (basic HTML bodies).
+ * @property {Goal[]} goals - Goals; all must hold.
+ * @property {string[]} goalText - Spanish text of each goal.
+ * @property {string} hint - Spanish hint.
+ * @property {string} outro - Spanish closing sentence.
+ * @property {number} optimal - Minimum number of state-changing commands (unused by the game).
+ * @property {boolean} [optional] - True for tutorial levels the player may skip (the intro then offers "Ir al <next group tab>").
+ */
+
+/**
+ * Parses a static route written like the arguments of `ip route add`.
+ * @param {string} text - Text such as "default via 10.0.1.1" or "10.0.2.0/24 dev eth0".
+ * @returns {RouteSpec} Parsed specification.
+ * @throws {Error} When the text is not a valid route.
+ */
+function parseRouteText(text) {
+  const tokens = text.trim().split(/\s+/);
+  const prefix = parsePrefix(tokens[0]);
+  if (!prefix.ok) {
+    throw new Error(`invalid route "${text}"`);
+  }
+  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null };
+  for (let i = 1; i < tokens.length; i += 2) {
+    const key = tokens[i];
+    const value = tokens[i + 1];
+    if (value === undefined) {
+      throw new Error(`invalid route "${text}"`);
+    }
+    if (key === 'via') {
+      const ip = parseIp(value);
+      if (ip === null) {
+        throw new Error(`invalid gateway in route "${text}"`);
+      }
+      spec.via = ip;
+    } else if (key === 'dev') {
+      spec.dev = value;
+    } else {
+      throw new Error(`unknown keyword "${key}" in route "${text}"`);
+    }
+  }
+  return spec;
+}
+
+/**
+ * Builds the simulated network of a level: hosts, interfaces, implicit connected
+ * routes and the level's static routes.
+ * @param {Level} level - Level definition.
+ * @returns {Network} A fresh network, independent of the level object.
+ * @throws {Error} When the level data is inconsistent.
+ */
+export function createNetwork(level) {
+  const segments = level.segments.map((s) => ({ id: s.id, label: s.label }));
+  /** @type {Network} */
+  const network = { segments, hosts: [] };
+
+  for (const def of level.hosts) {
+    /** @type {Host} */
+    const host = { name: def.name, forward: Boolean(def.forward), interfaces: [], routes: [] };
+    for (const ifDef of def.interfaces) {
+      const parsed = parseCidr(ifDef.address);
+      if (parsed === null) {
+        throw new Error(`level ${level.id}: host ${def.name}: invalid address "${ifDef.address}"`);
+      }
+      if (!segments.some((s) => s.id === ifDef.segment)) {
+        throw new Error(`level ${level.id}: host ${def.name}: unknown segment "${ifDef.segment}"`);
+      }
+      host.interfaces.push({
+        name: ifDef.name,
+        address: ifDef.address,
+        ip: parsed.ip,
+        prefixLen: parsed.prefixLen,
+        segment: ifDef.segment,
+      });
+      host.routes.push({
+        dst: networkAddress(parsed.ip, parsed.prefixLen),
+        prefixLen: parsed.prefixLen,
+        via: null,
+        dev: ifDef.name,
+        proto: 'kernel',
+        scope: 'link',
+        src: parsed.ip,
+      });
+    }
+    network.hosts.push(host);
+  }
+
+  for (const def of level.hosts) {
+    for (const text of def.routes || []) {
+      const result = addRoute(network, def.name, parseRouteText(text), 'add');
+      if (!result.ok) {
+        throw new Error(`level ${level.id}: host ${def.name}: cannot add route "${text}" (${result.error})`);
+      }
+    }
+  }
+  return network;
+}
+
+/**
+ * Deep-copies a network (used for undo snapshots).
+ * @param {Network} network - Network to copy.
+ * @returns {Network} Independent copy.
+ */
+export function cloneNetwork(network) {
+  return JSON.parse(JSON.stringify(network));
+}
+
+/**
+ * Finds a host by name.
+ * @param {Network} network - The network.
+ * @param {string} name - Host name.
+ * @returns {Host} The host.
+ * @throws {Error} When no host has that name.
+ */
+export function getHost(network, name) {
+  const host = network.hosts.find((h) => h.name === name);
+  if (host === undefined) {
+    throw new Error(`unknown host "${name}"`);
+  }
+  return host;
+}
+
+/**
+ * Finds an interface of a host by device name.
+ * @param {Host} host - The host.
+ * @param {string} name - Device name ("eth0").
+ * @returns {Interface|null} The interface, or null when it does not exist.
+ */
+export function findInterface(host, name) {
+  return host.interfaces.find((i) => i.name === name) || null;
+}
+
+/**
+ * Tells whether an address belongs to the host itself (its interfaces or the loopback 127.0.0.0/8).
+ * @param {Host} host - The host.
+ * @param {number} ip - Address to test.
+ * @returns {boolean} True when packets for ip are delivered locally.
+ */
+export function isLocalAddress(host, ip) {
+  return host.interfaces.some((i) => i.ip === ip) || contains(parseIp('127.0.0.0'), 8, ip);
+}
+
+/**
+ * Finds the host and interface that own an address.
+ * @param {Network} network - The network.
+ * @param {number} ip - Address to look for.
+ * @returns {{host: Host, iface: Interface}|null} The owner, or null when nobody has that address.
+ */
+export function findHostByIp(network, ip) {
+  for (const host of network.hosts) {
+    for (const iface of host.interfaces) {
+      if (iface.ip === ip) {
+        return { host, iface };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Longest prefix match over the host's routes.
+ * @param {Host} host - The host whose table is searched.
+ * @param {number} dstIp - Destination address.
+ * @returns {Route|null} The winning route, or null when nothing matches.
+ */
+export function lookupRoute(host, dstIp) {
+  let best = null;
+  for (const route of host.routes) {
+    if (!contains(route.dst, route.prefixLen, dstIp)) {
+      continue;
+    }
+    if (best === null || route.prefixLen > best.prefixLen) {
+      best = route;
+    }
+  }
+  return best;
+}
+
+/**
+ * Returns the routes of a host in display order: default first, then by address ascending.
+ * @param {Host} host - The host.
+ * @returns {Route[]} A sorted copy of the table.
+ */
+export function sortedRoutes(host) {
+  return host.routes.slice().sort((a, b) => comparePrefix(a.dst, a.prefixLen, b.dst, b.prefixLen));
+}
+
+/**
+ * Chooses the source address a host uses to reach a destination.
+ * @param {Host} host - The sending host.
+ * @param {number} dstIp - Destination address.
+ * @returns {number|null} Source address, or null when there is no route.
+ */
+export function sourceFor(host, dstIp) {
+  if (isLocalAddress(host, dstIp)) {
+    return dstIp;
+  }
+  const route = lookupRoute(host, dstIp);
+  if (route === null) {
+    return null;
+  }
+  if (route.src !== null) {
+    return route.src;
+  }
+  const iface = findInterface(host, route.dev);
+  return iface === null ? null : iface.ip;
+}
+
+/**
+ * Validates a gateway like the kernel does: it must be reachable through an on-link
+ * route (a route without gateway), optionally restricted to one device, and must not
+ * be one of the host's own addresses.
+ * @param {Host} host - The host adding the route.
+ * @param {number} via - Gateway address.
+ * @param {string|null} dev - Device requested by the user, or null to infer it.
+ * @returns {string|null} Device the gateway is reached through, or null when invalid.
+ */
+function resolveGateway(host, via, dev) {
+  if (host.interfaces.some((i) => i.ip === via)) {
+    return null;
+  }
+  let best = null;
+  for (const route of host.routes) {
+    if (route.via !== null) {
+      continue;
+    }
+    if (dev !== null && route.dev !== dev) {
+      continue;
+    }
+    if (!contains(route.dst, route.prefixLen, via)) {
+      continue;
+    }
+    if (best === null || route.prefixLen > best.prefixLen) {
+      best = route;
+    }
+  }
+  return best === null ? null : best.dev;
+}
+
+/**
+ * Finds the index of the route with the given prefix.
+ * @param {Host} host - The host.
+ * @param {number} dst - Network address.
+ * @param {number} prefixLen - Prefix length.
+ * @returns {number} Index into host.routes, or -1.
+ */
+function findRouteIndex(host, dst, prefixLen) {
+  return host.routes.findIndex((r) => r.dst === dst && r.prefixLen === prefixLen);
+}
+
+/**
+ * Adds (or replaces) a route in a host's table, applying the kernel's validation.
+ * @param {Network} network - The network (modified in place).
+ * @param {string} hostName - Host whose table changes.
+ * @param {RouteSpec} spec - Route to add.
+ * @param {string} mode - "add" (fails if the prefix exists) or "replace" (add or overwrite).
+ * @returns {RouteChangeResult} Success, or the error code.
+ */
+export function addRoute(network, hostName, spec, mode) {
+  const host = getHost(network, hostName);
+  const via = spec.via === undefined ? null : spec.via;
+  let dev = spec.dev === undefined ? null : spec.dev;
+  if (dev !== null && findInterface(host, dev) === null) {
+    return { ok: false, error: 'UNKNOWN_DEVICE' };
+  }
+  if (via === null && dev === null) {
+    return { ok: false, error: 'NO_DEVICE' };
+  }
+  let scope = 'link';
+  if (via !== null) {
+    const gatewayDev = resolveGateway(host, via, dev);
+    if (gatewayDev === null) {
+      return { ok: false, error: 'INVALID_GATEWAY' };
+    }
+    dev = gatewayDev;
+    scope = 'global';
+  }
+  const index = findRouteIndex(host, spec.dst, spec.prefixLen);
+  if (index !== -1) {
+    if (mode !== 'replace') {
+      return { ok: false, error: 'EXISTS' };
+    }
+    host.routes.splice(index, 1);
+  }
+  host.routes.push({
+    dst: spec.dst,
+    prefixLen: spec.prefixLen,
+    via,
+    dev,
+    proto: 'boot',
+    scope,
+    src: null,
+  });
+  return { ok: true };
+}
+
+/**
+ * Deletes a route from a host's table. If spec carries a gateway or a device,
+ * they must match the stored route.
+ * @param {Network} network - The network (modified in place).
+ * @param {string} hostName - Host whose table changes.
+ * @param {RouteSpec} spec - Route to delete.
+ * @returns {RouteChangeResult} Success, or the error code.
+ */
+export function delRoute(network, hostName, spec) {
+  const host = getHost(network, hostName);
+  const dev = spec.dev === undefined ? null : spec.dev;
+  const via = spec.via === undefined ? null : spec.via;
+  if (dev !== null && findInterface(host, dev) === null) {
+    return { ok: false, error: 'UNKNOWN_DEVICE' };
+  }
+  const index = findRouteIndex(host, spec.dst, spec.prefixLen);
+  if (index === -1) {
+    return { ok: false, error: 'NOT_FOUND' };
+  }
+  const route = host.routes[index];
+  if ((via !== null && route.via !== via) || (dev !== null && route.dev !== dev)) {
+    return { ok: false, error: 'NOT_FOUND' };
+  }
+  host.routes.splice(index, 1);
+  return { ok: true };
+}
+
+/**
+ * Tells whether a host has a route with exactly the given destination prefix.
+ * @param {Network} network - The network.
+ * @param {string} hostName - Host to inspect.
+ * @param {string} prefixText - "default" or a prefix such as "10.0.2.0/24".
+ * @returns {boolean} True when such a route exists.
+ */
+export function hasRoute(network, hostName, prefixText) {
+  const prefix = parsePrefix(prefixText);
+  if (!prefix.ok) {
+    return false;
+  }
+  return findRouteIndex(getHost(network, hostName), prefix.dst, prefix.prefixLen) !== -1;
+}
+
+/**
+ * Finds the neighbour that answers ARP for an address on the segment of an interface.
+ * @param {Network} network - The network.
+ * @param {Host} sender - The host that asks.
+ * @param {Interface} egress - Interface the request leaves through.
+ * @param {number} ip - Address being resolved.
+ * @returns {{host: Host, iface: Interface}|null} The host that owns the address on that segment, or null.
+ */
+function findNeighbour(network, sender, egress, ip) {
+  for (const host of network.hosts) {
+    if (host === sender) {
+      continue;
+    }
+    for (const iface of host.interfaces) {
+      if (iface.segment === egress.segment && iface.ip === ip) {
+        return { host, iface };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Follows a packet hop by hop from a host towards a destination address.
+ * @param {Network} network - The network.
+ * @param {string} fromName - Name of the sending host.
+ * @param {number} dstIp - Destination address.
+ * @returns {TraceResult} Hops visited and how the trace ended.
+ */
+export function trace(network, fromName, dstIp) {
+  const origin = getHost(network, fromName);
+  /** @type {Hop[]} */
+  const hops = [];
+  let current = origin;
+  let inIface = null;
+  let ttl = INITIAL_TTL;
+
+  /**
+   * Builds the final result from the current state of the walk.
+   * @param {string} outcome - Outcome code.
+   * @param {{host: string, ip: string}|null} reporter - Sender of the ICMP error, if any.
+   * @returns {TraceResult} The result.
+   */
+  const finish = (outcome, reporter) => ({
+    outcome,
+    hops,
+    reporter,
+    ttlLeft: hops[hops.length - 1].ttl,
+  });
+
+  for (let step = 0; step < MAX_TRACE_STEPS; step += 1) {
+    /** @type {Hop} */
+    const hop = { host: current.name, inIface, outIface: null, nextHop: null, ttl };
+    hops.push(hop);
+
+    if (isLocalAddress(current, dstIp)) {
+      return finish('delivered', null);
+    }
+    const isFirstHop = hops.length === 1;
+    if (!isFirstHop) {
+      if (!current.forward) {
+        return finish('dropped', null);
+      }
+      ttl -= 1;
+      if (ttl <= 0) {
+        return finish('ttl_exceeded', { host: current.name, ip: formatIp(findInterface(current, inIface).ip) });
+      }
+    }
+
+    const route = lookupRoute(current, dstIp);
+    if (route === null) {
+      if (isFirstHop) {
+        return finish('net_unreachable_local', null);
+      }
+      return finish('net_unreachable', { host: current.name, ip: formatIp(findInterface(current, inIface).ip) });
+    }
+
+    const nextHopIp = route.via !== null ? route.via : dstIp;
+    const egress = findInterface(current, route.dev);
+    hop.outIface = egress.name;
+    hop.nextHop = formatIp(nextHopIp);
+
+    const neighbour = findNeighbour(network, current, egress, nextHopIp);
+    if (neighbour === null) {
+      return finish('host_unreachable', { host: current.name, ip: formatIp(egress.ip) });
+    }
+    current = neighbour.host;
+    inIface = neighbour.iface.name;
+  }
+
+  hops[hops.length - 1].ttl = 0;
+  return finish('ttl_exceeded', { host: current.name, ip: formatIp(current.interfaces[0].ip) });
+}
+
+/**
+ * Simulates one echo request and its reply. It succeeds only when the request is
+ * delivered and the reply (sent from the destination host to the request's source
+ * address) is delivered too.
+ * @param {Network} network - The network.
+ * @param {string} fromName - Name of the pinging host.
+ * @param {number} dstIp - Destination address.
+ * @returns {PingResult} Request path, reply path and overall success.
+ */
+export function ping(network, fromName, dstIp) {
+  const origin = getHost(network, fromName);
+  const src = sourceFor(origin, dstIp);
+  const request = trace(network, fromName, dstIp);
+  const srcText = src === null ? null : formatIp(src);
+  if (request.outcome !== 'delivered') {
+    return { ok: false, srcIp: srcText, request, reply: null };
+  }
+  const destinationHost = request.hops[request.hops.length - 1].host;
+  const reply = trace(network, destinationHost, src);
+  return { ok: reply.outcome === 'delivered', srcIp: srcText, request, reply };
+}

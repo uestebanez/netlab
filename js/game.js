@@ -1,0 +1,424 @@
+/**
+ * Game controller: level loading, goal checking, undo/reset, command counting and
+ * progress persistence. It owns the simulated network and talks to the UI only
+ * through small functions that return plain "view" objects.
+ * @module game
+ */
+
+import { parseIp } from './engine/ip.js';
+import { createNetwork, cloneNetwork, ping, hasRoute } from './engine/network.js';
+import { execute } from './shell/linux.js';
+
+const PROGRESS_KEY = 'netlab.progress.v1';
+const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
+
+/**
+ * Index of the levels, as stored in levels/index.json.
+ * @typedef {Object} LevelIndex
+ * @property {{id: string, tab: string, title: string, levels: {id: string, title: string}[]}[]} groups - Level groups in display order (tab = short label of the top-bar tab; an empty levels list means "coming soon").
+ */
+
+/**
+ * Availability of a level group: playable, still locked by the previous group, or not written yet.
+ * @typedef {'open'|'locked'|'soon'} GroupState
+ */
+
+/**
+ * Snapshot of the game handed to the UI after every action.
+ * @typedef {Object} GameView
+ * @property {import('./engine/network.js').Level} level - Current level definition.
+ * @property {import('./engine/network.js').Network} network - Current network (read-only for the UI).
+ * @property {boolean[]} goalStates - Whether each goal currently holds.
+ * @property {boolean} solved - True when all goals hold.
+ * @property {number} commandCount - State-changing commands applied (undo decrements it).
+ * @property {boolean} canUndo - True when there is something to undo.
+ * @property {boolean} justSolved - True only on the action that solved the level.
+ * @property {boolean} firstSolve - True only when that action solved the level for the first time ever (not a re-solve).
+ */
+
+/**
+ * Saved progress.
+ * @typedef {Object} Progress
+ * @property {Object<string, number>} solved - Best command count per solved level id.
+ */
+
+/**
+ * Options of createGame.
+ * @typedef {Object} GameOptions
+ * @property {Storage} [storage] - Storage used for progress (defaults to localStorage when available).
+ * @property {function(string): Promise<Object>} [fetchJson] - Loader for JSON files (defaults to fetch).
+ */
+
+/**
+ * Returns window.localStorage when it is usable.
+ * @returns {Storage|null} The storage, or null when unavailable.
+ */
+function defaultStorage() {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * Fetches and parses a JSON file over http.
+ * @param {string} url - Relative URL.
+ * @returns {Promise<Object>} Parsed JSON.
+ */
+async function defaultFetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`cannot load ${url} (HTTP ${response.status})`);
+  }
+  return response.json();
+}
+
+/**
+ * Evaluates one goal against a network (and, for commandRun goals, the commands run so far).
+ * @param {import('./engine/network.js').Network} network - Current network.
+ * @param {import('./engine/network.js').Goal} goal - Goal definition.
+ * @param {{command: string, dst: (string|null)}[]} [ranCommands] - "ran" effects collected in this level.
+ * @returns {boolean} True when the goal holds now.
+ */
+export function evaluateGoal(network, goal, ranCommands = []) {
+  if (goal.type === 'commandRun') {
+    return ranCommands.some((entry) => entry.command === goal.command
+      && (goal.dst === undefined || entry.dst === goal.dst));
+  }
+  if (goal.type === 'ping') {
+    const dst = parseIp(goal.to);
+    if (dst === null) {
+      return false;
+    }
+    const outcome = ping(network, goal.from, dst);
+    if (!outcome.ok) {
+      return false;
+    }
+    const path = outcome.request.hops.map((hop) => hop.host);
+    if (goal.via && !goal.via.every((name) => path.includes(name))) {
+      return false;
+    }
+    if (goal.notVia && goal.notVia.some((name) => path.includes(name))) {
+      return false;
+    }
+    return true;
+  }
+  if (goal.type === 'routeExists') {
+    return hasRoute(network, goal.host, goal.dst);
+  }
+  if (goal.type === 'maxStaticRoutes') {
+    const host = network.hosts.find((h) => h.name === goal.host);
+    return host !== undefined && host.routes.filter((r) => r.proto !== 'kernel').length <= goal.max;
+  }
+  return false;
+}
+
+/**
+ * Creates the game controller.
+ * @param {GameOptions} [options] - Optional storage and loader overrides (useful outside the browser).
+ * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getProgress, isGroupUnlocked, groupState, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
+ */
+export function createGame(options = {}) {
+  const storage = options.storage === undefined ? defaultStorage() : options.storage;
+  const fetchJson = options.fetchJson || defaultFetchJson;
+
+  /** @type {LevelIndex|null} */
+  let index = null;
+  let level = null;
+  let network = null;
+  let undoStack = [];
+  let commandCount = 0;
+  let goalStates = [];
+  let solved = false;
+  /** True when the last recorded solve was the first one for that level. */
+  let lastSolveWasFirst = false;
+  /** "ran" effects of the current level; cleared on load/reset, untouched by undo. */
+  let ranCommands = [];
+
+  /**
+   * Reads the saved progress.
+   * @returns {Progress} Saved progress (empty when nothing is stored).
+   */
+  function getProgress() {
+    try {
+      const raw = storage === null ? null : storage.getItem(PROGRESS_KEY);
+      const parsed = raw === null ? null : JSON.parse(raw);
+      if (parsed !== null && typeof parsed === 'object' && parsed.solved && typeof parsed.solved === 'object') {
+        return { solved: parsed.solved };
+      }
+    } catch (error) {
+      // Corrupted storage: start from scratch.
+    }
+    return { solved: {} };
+  }
+
+  /**
+   * Saves that the current level was solved, keeping the best command count.
+   * @returns {boolean} True when the level had never been solved before.
+   */
+  function recordSolved() {
+    if (storage === null) {
+      return false;
+    }
+    const progress = getProgress();
+    const previous = progress.solved[level.id];
+    progress.solved[level.id] = previous === undefined ? commandCount : Math.min(previous, commandCount);
+    try {
+      storage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch (error) {
+      // Storage full or blocked: progress is simply not saved.
+    }
+    return previous === undefined;
+  }
+
+  /**
+   * Tells whether every level of a group is solved.
+   * @param {{levels: {id: string}[]}} group - Group entry of the level index.
+   * @returns {boolean} True when the group has at least one level and all of them are solved.
+   */
+  function isGroupComplete(group) {
+    const done = getProgress().solved;
+    return group.levels.length > 0 && group.levels.every((entry) => done[entry.id] !== undefined);
+  }
+
+  /**
+   * Looks up a group of the loaded index.
+   * @param {string} groupId - Group id.
+   * @returns {number} Position of the group in the index order, or -1 when unknown or the index is not loaded.
+   */
+  function groupPosition(groupId) {
+    return index === null ? -1 : index.groups.findIndex((group) => group.id === groupId);
+  }
+
+  /**
+   * Tells whether the progress rule unlocks a group (independent of the group having levels or not).
+   * The first two groups ("Primeros pasos" and "Nivel 1") are always unlocked; every later group needs
+   * the previous one to have levels and to be fully solved.
+   * @param {string} groupId - Group id.
+   * @returns {boolean} True when the group is unlocked.
+   */
+  function isGroupUnlocked(groupId) {
+    const position = groupPosition(groupId);
+    if (position < 0) {
+      return false;
+    }
+    if (position < 2) {
+      return true;
+    }
+    return isGroupComplete(index.groups[position - 1]);
+  }
+
+  /**
+   * Classifies a group: empty groups are "soon", the others are "open" or "locked" by the unlock rule.
+   * @param {string} groupId - Group id.
+   * @returns {GroupState} State of the group ("soon" also for unknown ids).
+   */
+  function groupState(groupId) {
+    const position = groupPosition(groupId);
+    if (position < 0 || index.groups[position].levels.length === 0) {
+      return 'soon';
+    }
+    return isGroupUnlocked(groupId) ? 'open' : 'locked';
+  }
+
+  /**
+   * Recomputes the goal states and the solved flag.
+   * @param {boolean} record - Whether a newly solved level is saved to the progress.
+   * @returns {boolean} True when the level has just become solved.
+   */
+  function refreshGoals(record) {
+    goalStates = level.goals.map((goal) => evaluateGoal(network, goal, ranCommands));
+    const allMet = goalStates.every(Boolean);
+    if (allMet && !solved) {
+      solved = true;
+      if (record) {
+        lastSolveWasFirst = recordSolved();
+      }
+      return record;
+    }
+    if (!allMet) {
+      solved = false;
+    }
+    return false;
+  }
+
+  /**
+   * Builds the view handed to the UI.
+   * @param {boolean} justSolved - Whether this action solved the level.
+   * @returns {GameView} The view.
+   */
+  function getView(justSolved = false) {
+    return {
+      level,
+      network,
+      goalStates: goalStates.slice(),
+      solved,
+      commandCount,
+      canUndo: undoStack.length > 0,
+      justSolved,
+      firstSolve: justSolved && lastSolveWasFirst,
+    };
+  }
+
+  /**
+   * Rebuilds the network of the current level and clears undo and counters.
+   * @returns {void}
+   */
+  function startFresh() {
+    network = createNetwork(level);
+    undoStack = [];
+    commandCount = 0;
+    solved = false;
+    ranCommands = [];
+    refreshGoals(false);
+  }
+
+  return {
+    /**
+     * Loads levels/index.json.
+     * @returns {Promise<LevelIndex>} The level index.
+     */
+    async loadIndex() {
+      index = await fetchJson('levels/index.json');
+      return index;
+    },
+
+    /**
+     * Loads a level file and starts it.
+     * @param {string} id - Level id.
+     * @returns {Promise<GameView>} Initial view of the level.
+     */
+    async loadLevel(id) {
+      level = await fetchJson(`levels/${id}.json`);
+      startFresh();
+      if (storage !== null) {
+        try {
+          storage.setItem(LAST_LEVEL_KEY, id);
+        } catch (error) {
+          // Not saving the last level is harmless.
+        }
+      }
+      return getView();
+    },
+
+    /**
+     * Executes one command line and re-checks the goals.
+     * @param {string} line - Command typed by the player.
+     * @returns {{output: string, effects: import('./shell/linux.js').Effect[], view: GameView}} Shell output, effects and the new view.
+     */
+    run(line) {
+      const snapshot = cloneNetwork(network);
+      const outcome = execute(line, { network, hostName: level.console });
+      if (outcome.effects.some((effect) => effect.type === 'mutate')) {
+        undoStack.push(snapshot);
+        commandCount += 1;
+      }
+      for (const effect of outcome.effects) {
+        if (effect.type === 'ran') {
+          ranCommands.push({ command: effect.command, dst: effect.dst });
+        }
+      }
+      const justSolved = refreshGoals(true);
+      return { output: outcome.output, effects: outcome.effects, view: getView(justSolved) };
+    },
+
+    /**
+     * Restores the state before the last state-changing command.
+     * @returns {GameView} The new view.
+     */
+    undo() {
+      let justSolved = false;
+      if (undoStack.length > 0) {
+        network = undoStack.pop();
+        commandCount -= 1;
+        justSolved = refreshGoals(true);
+      }
+      return getView(justSolved);
+    },
+
+    /**
+     * Reloads the current level from its definition.
+     * @returns {GameView} The new view.
+     */
+    reset() {
+      startFresh();
+      return getView();
+    },
+
+    /**
+     * Returns the current view without changing anything.
+     * @returns {GameView} The view.
+     */
+    getView() {
+      return getView();
+    },
+
+    getProgress,
+
+    isGroupUnlocked,
+
+    groupState,
+
+    /**
+     * Picks the level to play when a group is chosen: the first unsolved one, else the first one.
+     * @param {string} groupId - Group id.
+     * @returns {string|null} Level id, or null when the group is unknown or has no levels.
+     */
+    firstUnsolvedLevelOf(groupId) {
+      const position = groupPosition(groupId);
+      if (position < 0 || index.groups[position].levels.length === 0) {
+        return null;
+      }
+      const done = getProgress().solved;
+      const levels = index.groups[position].levels;
+      const pending = levels.find((entry) => done[entry.id] === undefined);
+      return (pending === undefined ? levels[0] : pending).id;
+    },
+
+    /**
+     * Finds the level that follows the current one in the index order.
+     * @returns {string|null} Next level id, or null at the end or when the next level is in a locked group.
+     */
+    nextLevelId() {
+      if (index === null || level === null) {
+        return null;
+      }
+      const entries = index.groups.flatMap((group) => group.levels.map((l) => ({ id: l.id, groupId: group.id })));
+      const position = entries.findIndex((entry) => entry.id === level.id);
+      if (position < 0 || position + 1 >= entries.length) {
+        return null;
+      }
+      const next = entries[position + 1];
+      return groupState(next.groupId) === 'open' ? next.id : null;
+    },
+
+    /**
+     * Finds the first level of the group that follows the group of the current level.
+     * @returns {string|null} Level id, or null when the current group is the last one or the next group is locked or empty.
+     */
+    firstLevelOfNextGroup() {
+      if (index === null || level === null) {
+        return null;
+      }
+      const position = index.groups.findIndex((group) => group.levels.some((l) => l.id === level.id));
+      if (position < 0 || position + 1 >= index.groups.length) {
+        return null;
+      }
+      const next = index.groups[position + 1];
+      return groupState(next.id) === 'open' ? next.levels[0].id : null;
+    },
+
+    /**
+     * Returns the id of the level played last, if it was saved.
+     * @returns {string|null} Level id, or null.
+     */
+    lastLevelId() {
+      try {
+        return storage === null ? null : storage.getItem(LAST_LEVEL_KEY);
+      } catch (error) {
+        return null;
+      }
+    },
+  };
+}

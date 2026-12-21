@@ -1,0 +1,73 @@
+{
+  "id": "0-4-ping",
+  "title": "¿Llego? ping",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 100], "to": [230, 300] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 100], "to": [530, 300] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 140],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "B",
+      "pos": [90, 270],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.20/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Comprobar si llegas",
+      "body": "<p><code>ping</code> envía un mensaje de prueba a una dirección y espera la respuesta. Usa <b>ICMP</b>, el protocolo que usa IP para diagnósticos y avisos de error. Si llega la respuesta, el camino de ida y el de vuelta funcionan.</p><p>Ejemplo: <code>ping 10.0.2.20</code>. El ping de verdad no se detiene solo: hay que cortarlo con <code>Ctrl+C</code>. Por eso en la salida aparece <code>^C</code>. Con <code>ping -c 4 10.0.2.20</code> envía solo 4 mensajes y para sin necesidad de <code>^C</code>.</p>"
+    },
+    {
+      "title": "Leer un ping que funciona",
+      "body": "<p>Cada mensaje de respuesta es una línea, como esta:</p><p><code>64 bytes from 10.0.2.20: icmp_seq=1 ttl=63 time=0.6 ms</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>64 bytes from 10.0.2.20</code></td><td>Llegó una respuesta de esa dirección</td></tr><tr><td><code>icmp_seq=1</code></td><td>Número del mensaje (1, 2, 3…), para saber si se pierde alguno</td></tr><tr><td><code>ttl=63</code></td><td><b>TTL</b> (<i>time to live</i>, «tiempo de vida»): un contador que empieza en 64 y baja 1 al pasar por cada router. Si llegara a 0 el paquete se descartaría, y así ningún paquete da vueltas para siempre. Aquí la respuesta salió de S con 64 y llega con 63 porque en el camino de vuelta hay un router (R1)</td></tr><tr><td><code>time=0.6 ms</code></td><td>Milisegundos que tardó el viaje de ida y vuelta (el valor exacto varía)</td></tr></table>"
+    },
+    {
+      "title": "Las estadísticas del final",
+      "body": "<p>Al terminar, ping resume el resultado:</p><table class=\"card-table\"><tr><th>Línea</th><th>Significa</th></tr><tr><td><code>4 packets transmitted, 4 received, 0% packet loss</code></td><td>Se enviaron 4 mensajes, volvieron 4 y no se perdió ninguno</td></tr><tr><td><code>rtt min/avg/max/mdev = …</code></td><td>Tiempos de ida y vuelta (<i>round trip time</i>): mínimo, medio, máximo y desviación. Puedes ignorarlo por ahora</td></tr></table><p>Si no llega nada, en vez de <code>received</code> verás <code>0 received</code> y <code>100% packet loss</code>.</p>"
+    },
+    {
+      "title": "Un ping que falla",
+      "body": "<p>Prueba también <code>ping 10.0.3.5</code>. Esa red no existe en el dibujo, y verás líneas así:</p><p><code>From 10.0.1.1 icmp_seq=1 Destination Net Unreachable</code></p><p>Significa: <i>«red de destino inalcanzable»</i>. Lo dice <code>10.0.1.1</code>, es decir, R1: A le entregó el paquete (porque su ruta por defecto lo manda ahí), pero R1 no tiene ninguna ruta hacia 10.0.3.5 y avisa del error con un mensaje ICMP.</p><p>Al final verás <code>0 received, +4 errors, 100% packet loss</code>. Haz los dos pings: <code>ping 10.0.2.20</code> (funciona) y <code>ping 10.0.3.5</code> (falla). Mira cómo se anima el camino en el dibujo.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "commandRun", "command": "ping", "dst": "10.0.2.20" },
+    { "type": "commandRun", "command": "ping", "dst": "10.0.3.5" }
+  ],
+  "goalText": [
+    "Haz ping al servidor S: ping 10.0.2.20",
+    "Haz ping a una red sin ruta y lee el error: ping 10.0.3.5"
+  ],
+  "hint": "Escribe cada comando por separado: ping 10.0.2.20 y después ping 10.0.3.5. Para no esperar, también puedes usar ping -c 2 10.0.2.20.",
+  "log": "El router del hangar responde, pero no sabe llegar más allá. Como si le hubieran borrado el mapa.",
+  "outro": "<p>ping te dice si hay camino de ida y vuelta, y si falla, el mensaje de error (y quién lo envía) te dice dónde mirar.</p>",
+  "optimal": 0
+}

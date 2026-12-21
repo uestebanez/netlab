@@ -1,0 +1,82 @@
+{
+  "id": "1-4-most-specific",
+  "title": "Gana el más específico",
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [200, 140], "to": [200, 350] },
+    { "id": "lan9", "label": "10.0.9.0/24", "from": [560, 140], "to": [560, 350] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [290, 96], "to": [470, 96] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [80, 250],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 170],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.9.1/24", "segment": "lan9" },
+        { "name": "eth2", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "R2",
+      "pos": [380, 330],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.2/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.9.2/24", "segment": "lan9" }
+      ],
+      "routes": [ "default via 10.0.9.1" ]
+    },
+    {
+      "name": "S",
+      "pos": [690, 250],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.9.5/24", "segment": "lan9" } ],
+      "routes": [ "default via 10.0.9.2" ]
+    },
+    {
+      "name": "W",
+      "pos": [330, 30],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Varias rutas encajan a la vez",
+      "body": "<p>Un destino puede encajar con <b>varias rutas a la vez</b>. Una ruta «encaja» con una dirección si la dirección empieza igual que el prefijo de la ruta, en tantos bits como indica el número tras la barra.</p><p>Por ejemplo, para la dirección <code>10.0.9.5</code>:</p><table class=\"card-table\"><tr><th>Ruta</th><th>Qué exige</th><th>¿Encaja con 10.0.9.5?</th></tr><tr><td><code>default</code> (/0)</td><td>Nada: 0 bits tienen que coincidir</td><td>Sí</td></tr><tr><td><code>10.0.9.0/24</code></td><td>Que empiece por 10.0.9</td><td>Sí, y exige más</td></tr><tr><td><code>10.0.2.0/24</code></td><td>Que empiece por 10.0.2</td><td>No</td></tr></table><p>Cuando encajan varias, Linux elige la que <b>exige más</b>: la de prefijo más largo (en inglés, <i>longest prefix match</i>). No importa en qué orden se añadieron.</p>"
+    },
+    {
+      "title": "La que más exige",
+      "body": "<p><b>Analogía:</b> los prefijos de teléfono. Imagina dos reglas: «llamadas que empiezan por +34 → operador A» y «llamadas que empiezan por +34 943 → operador B». Una llamada al +34 943 123 456 encaja con las dos, y gana la que exige más dígitos: va por el operador B. Una llamada al +34 91… solo encaja con la primera.</p><p>Con las rutas pasa igual: cuanto mayor es el número tras la barra, más exige y más específica es. <code>/0</code> (default) &lt; <code>/16</code> &lt; <code>/24</code> &lt; <code>/32</code>. Un <code>/32</code> describe una única dirección; si escribes una IP sin máscara, como <code>ip route add 10.0.9.5 via ...</code>, Linux entiende <code>/32</code>.</p><p>Para ver qué ruta gana para una dirección, usa <code>ip route get 10.0.9.5</code>: te dice por qué vecino saldría el paquete.</p>"
+    },
+    {
+      "title": "El escenario",
+      "body": "<p>A tiene una ruta por defecto hacia R1, y con ella todo «funciona»: R1 también está en la red 10.0.9.0/24 y llega a S directamente. Pero imagina que R2 es el router con el cortafuegos, y todo el tráfico hacia S <b>tiene que pasar por R2</b>.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino. Y no quites la ruta por defecto: el resto del tráfico (por ejemplo, hacia W) debe seguir yendo por R1.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "A", "to": "10.0.9.5", "via": ["R2"] },
+    { "type": "ping", "from": "A", "to": "10.0.2.20" },
+    { "type": "routeExists", "host": "A", "dst": "default", "constraint": true }
+  ],
+  "goalText": [
+    "Haz que el ping de A a S (10.0.9.5) pase por R2.",
+    "Que A siga llegando con ping a W (10.0.2.20).",
+    "La ruta por defecto de A sigue existiendo."
+  ],
+  "hint": "La ruta por defecto manda todo a R1. Añade una ruta más específica solo para la red 10.0.9.0/24 (o solo para la dirección 10.0.9.5) cuyo gateway sea R2 en tu red (10.0.1.2). Ganará por tener un prefijo más largo.",
+  "log": "Última entrada de la doctora Reyes: «El tráfico médico va por el router de emergencia. El principal ya no es nuestro».",
+  "outro": "<p>Entre todas las rutas que encajan, gana la de prefijo más largo, no la primera ni la más reciente. Por eso una ruta por defecto puede convivir con excepciones más concretas.</p>",
+  "optimal": 1
+}

@@ -1,0 +1,290 @@
+# netlab — design (v1)
+
+A local web game to learn how IP packets are routed, in a network and inside a
+Linux box acting as a router. Inspired by the *concept* of Learn Git Branching
+(type real commands, watch a drawing react, reach a goal state); the look and
+code are our own.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Stack | Plain HTML + CSS + JavaScript ES modules. No dependencies, no build step. |
+| Serving | `uv run python -m http.server 8000` from the project root (modules and `fetch` need http, not `file://`). |
+| Tutor | Deterministic, scripted text stored in each level file. No LLM. |
+| Challenges | Action-only: the game checks the state of the simulated network (only the optional "Primeros pasos" tutorial checks that a command was run, see `commandRun`). No multiple-choice questions in v1. |
+| Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
+| Language | UI and level texts in Spanish; code, identifiers and comments in English. |
+| Progress | `localStorage` (solved levels and best command count). |
+| Out of v1 | Closed questions, sandbox mode, level editor, Windows syntax, levels 2-7, switching hosts in the console. |
+
+## Architecture
+
+```
+index.html
+css/style.css
+js/main.js                 bootstraps the app
+js/engine/ip.js            IPv4 / CIDR helpers (parse, format, contains, prefix compare)
+js/engine/network.js       Network model built from a level; routing table ops; packet path
+js/shell/linux.js          Linux dialect: parses a command line, calls the engine, formats output
+js/ui/topology.js          SVG drawing of the lab + packet-path animation
+js/ui/console.js           terminal widget (prompt, history with up/down, clear)
+js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
+js/ui/story.js             opening story overlay (text from levels/story.json)
+js/game.js                 level loading, goal checking, undo/reset, command counting, progress
+levels/index.json          level groups and order
+levels/<id>.json           one file per level
+docs/DESIGN.md             this file
+README.md                  how to run
+```
+
+Rules:
+- The engine (`js/engine/*`) knows nothing about the DOM or about command syntax.
+  It must be importable from Node as well as from the browser.
+- `js/shell/linux.js` is the only place with Linux syntax and output formats. A future
+  `js/shell/windows.js` would plug in the same way (`execute(line, ctx) -> { output, effects }`).
+- UI modules only talk to `game.js` / the engine through small functions; no global state soup.
+
+## Engine model
+
+- **Host**: `name`, `forward` (bool; routers true), `interfaces`, `routes`.
+- **Interface**: `name` (`eth0`…), `address` (CIDR, e.g. `10.0.1.10/24`), `segment` id. Every host also
+  has `lo` `127.0.0.1/8` (shown in `ip addr`, not drawn).
+- **Segment**: an L2 link (a LAN). Membership is explicit (which host interfaces attach to it), it is
+  **not** inferred from subnets. This matters: a wrong `dev` route makes a host look for the target on
+  the wrong segment.
+- **Route**: `dst` (prefix, `default` = `0.0.0.0/0`), optional `via` (gateway IP), `dev`, `proto`
+  (`kernel` for connected routes, `boot`/static otherwise), `scope` (`link` for connected), optional
+  `src`. Connected routes are generated automatically from interface addresses
+  (`10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10`).
+
+### Lookup
+Longest prefix match over the host's routes. Ties (same prefix) cannot exist in v1 because `add`
+rejects duplicates.
+
+### Packet path (`trace(fromHost, dstIp)`)
+Hop by hop, TTL starts at 64:
+1. If `dstIp` is one of the current host's addresses → delivered.
+2. Lookup. No route → at the origin: *Network is unreachable* (local error); at a router: the router
+   answers *Destination Net Unreachable* (ICMP), reported `From <router ingress IP>`.
+3. Next hop = `via` if present, else `dstIp` itself (direct delivery). Egress = route `dev`.
+4. Find a host interface on the egress interface's segment whose address IP equals the next hop. None →
+   ARP fails → *Destination Host Unreachable*, reported `From <sending host's egress IP>`.
+5. Move to that host. If it is not the destination and `forward` is false → dropped silently.
+   Decrement TTL at each forwarding router; TTL 0 → *Time to live exceeded* from that router.
+The result is a structured list of hops (host, in-iface, out-iface, next-hop IP) plus an outcome:
+`delivered | net_unreachable_local | net_unreachable | host_unreachable | ttl_exceeded | dropped`.
+
+### Ping
+Ping succeeds only if the request path is delivered **and** the reply path (`trace(dstHost, srcIp)`,
+source IP = origin's egress `src`) is delivered too. The reply TTL shown is `64 - routers on the reply path`.
+
+## Linux dialect (v1 commands)
+
+Prompt: `root@A:~# ` (host name from the level's `console` field).
+
+| Command | Notes |
+|---|---|
+| `ip addr` / `ip a` / `ip addr show` / `ip address` | iproute2-style output incl. `lo`. |
+| `ip route` / `ip r` / `ip route show` / `ip route list` | Order: default first, then by address ascending. |
+| `ip route add <prefix> [via <ip>] [dev <if>]` | No mask → `/32`. `dev` inferred from the gateway's connected route. |
+| `ip route del <prefix> [via …] [dev …]` | |
+| `ip route replace <prefix> …` | Add or overwrite. |
+| `ip route get <ip>` (`ip r g`) | `10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0` + newline + `    cache`. |
+| `ping [-c N] <ip>` | Without `-c`, simulate 4 echoes then print `^C` before the statistics (real ping never stops). |
+| `clear` | Clears the console. |
+| `help` | Lists the commands available in this lab (small, accepted deviation from bash). |
+
+Linux error messages to reproduce (exact text):
+- Duplicate route: `RTNETLINK answers: File exists`
+- Deleting a missing route: `RTNETLINK answers: No such process`
+- Gateway not on a connected subnet: `Error: Nexthop has invalid gateway.`
+- Prefix with host bits set (`10.0.2.5/24`): `Error: Invalid prefix for given prefix length.`
+- Garbage prefix: `Error: any valid prefix is expected rather than "<arg>".`
+- Unknown device: `Cannot find device "<dev>"`
+- `ip route get` with no route: `RTNETLINK answers: Network is unreachable`
+- `ping` with no route: `ping: connect: Network is unreachable`
+- Unknown command: `bash: <cmd>: command not found`
+- Bad `ip` object: `Object "<x>" is unknown, try "ip help".`
+
+Ping output (success):
+```
+PING 10.0.2.20 (10.0.2.20) 56(84) bytes of data.
+64 bytes from 10.0.2.20: icmp_seq=1 ttl=63 time=0.412 ms
+...
+--- 10.0.2.20 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3004ms
+rtt min/avg/max/mdev = 0.398/0.421/0.447/0.018 ms
+```
+Failures: `From 10.0.1.10 icmp_seq=1 Destination Host Unreachable` (one line per packet), and
+`4 packets transmitted, 0 received, +4 errors, 100% packet loss, time 3050ms`. Same pattern for
+`Destination Net Unreachable` and `Time to live exceeded`. A silently dropped packet prints nothing per
+packet: `4 packets transmitted, 0 received, 100% packet loss, time 3070ms`.
+Times can be pseudo-random but deterministic (seeded) so output is stable.
+
+## Game rules
+
+- **Goal check** runs after every command against the current state (not against what was typed).
+- **Undo** restores the snapshot before the last state-changing command. **Reset** reloads the level.
+- **Win**: show the outro card, mark solved, offer next level. (The "N changes vs optimal" score was
+  dropped after play-testing: it distracted and was almost always 1. `optimal` in level files is unused.)
+- **Tabs** (top bar, one per group of `levels/index.json`): `Primeros pasos | Nivel 1 | … | Nivel 7`. The active
+  group is highlighted; a ✓ precedes the label when every level of the group is solved. Clicking an open tab
+  starts the first unsolved level of that group (or its first level if all are solved); clicking the active tab
+  does nothing.
+- **Unlock rule**: "Primeros pasos" (group 0, optional, never gates anything) and "Nivel 1" are always open. Any
+  later group opens only when the previous group has at least one level and all of them are solved. A group with
+  no levels is "Próximamente" (never playable). Locked and "soon" tabs are greyed out (dashed border, 🔒), keep
+  `aria-disabled="true"` and a tooltip ("Supera el <previous tab> para desbloquearlo" / "Próximamente"); clicking
+  them does nothing. The game exposes this as `groupState(id)` = `open | locked | soon` and `isGroupUnlocked(id)`;
+  `nextLevelId()` and `firstLevelOfNextGroup()` never return a level of a locked or empty group.
+- **Location**: second row of the top bar: "Reto N de M: <title>" and one dot per level of the active group
+  (filled = solved, ring = current). The dots are buttons: clicking one starts that level.
+- Buttons in the tutor panel: *Pista*, *Deshacer*, *Reiniciar*, *Objetivo* (re-show the goal),
+  *Introducción* (re-open the intro cards). There is no level menu: navigation is the tabs and the dots.
+- **Outro**: when the solve was the first one of the last unsolved level of its group, the card adds
+  "¡Has completado <tab>!". If the next group is open, the primary button reads "Ir al <next tab>"; if it is
+  "soon" the card says "El siguiente nivel llegará pronto." and shows no next button. Otherwise the primary
+  button is "Siguiente reto".
+
+### Goal types (v1)
+```json
+{ "type": "ping", "from": "A", "to": "10.0.2.20", "via": ["R2"], "notVia": ["R1"] }
+{ "type": "routeExists", "host": "A", "dst": "default" }
+```
+```json
+{ "type": "maxStaticRoutes", "host": "A", "max": 1, "constraint": true }
+```
+```json
+{ "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
+```
+`via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
+`proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
+state (accepted exception: in the "Primeros pasos" tutorial the thing to learn is the command itself).
+`command` is one of `ip-addr`, `ip-route-show`, `ip-route-get`, `ping`; `dst` (optional) is the destination
+IP of `ip-route-get` / `ping`. It holds once a matching command has run **successfully** (no usage or parse
+error; a ping that fails to reach still counts) since the level was loaded or reset. The shell reports it
+with an effect `{ type: 'ran', command, dst }`; the game keeps them per level (cleared on load and reset,
+not affected by undo). All goals in the list must hold. A goal with `"constraint": true` is a condition that must
+not be broken: the tutor lists it apart under "Sin romper esto", ticked (✓) while it holds and red (✗) when
+broken, so it can be true from the start without looking like progress.
+
+## UI
+
+- Layout: console on the left (~40% width); on the right, topology on top and tutor below.
+- Topology: SVG. Segments are horizontal or vertical bars labelled with the subnet; hosts are rounded boxes
+  connected to their segments, each link labelled with interface name and IP. Positions come from the level
+  file (`pos`, segment `from`/`to` coordinates) — no auto-layout in v1. The console host is highlighted.
+- Packet animation after `ping` and `ip route get`: a dot travels hop by hop along the request path
+  (and back along the reply path for a successful ping). On failure it stops at the failing hop with a red
+  mark and a short label (e.g. "ARP sin respuesta", "sin ruta").
+- Tutor: intro shown as paged cards (Anterior / Siguiente / ¡A jugar!), then the goal list with a tick per
+  goal that is currently met; outro card on win.
+- Top bar: brand and level tabs on the first row, the location (level title and clickable dots) on the second.
+  See "Game rules" for the tab and unlock behaviour.
+- Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
+- Own visual style: clean, light topology area, dark console, one accent colour. Keyboard focus stays in the console.
+
+## Level file format
+
+```json
+{
+  "id": "1-1-first-route",
+  "title": "Tu primera ruta",
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [80, 120], "to": [380, 120] }
+  ],
+  "hosts": [
+    { "name": "A", "pos": [120, 60], "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ] }
+  ],
+  "intro": [ { "title": "…", "body": "… (basic HTML: <p>, <code>, <b>, <ul>)" } ],
+  "goals": [ { "type": "ping", "from": "A", "to": "10.0.2.20" } ],
+  "goalText": [ "Haz que A llegue a 10.0.2.20 con ping." ],
+  "hint": "…",
+  "log": "…",
+  "outro": "…",
+  "optimal": 1
+}
+```
+Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
+`log` (optional, basic HTML) is the story fragment shown in the outro card under "Registro recuperado".
+
+A level file may carry `"optional": true` (tutorial levels). Their intro pager then shows an extra button
+"Ir al <tab of the next group>" (e.g. "Ir al Nivel 1") that starts the first level of the next group in
+`levels/index.json` order, when that group is open. On first boot the game still starts at the first level of the index.
+
+### Level index format (`levels/index.json`)
+
+```json
+{ "groups": [
+  { "id": "1", "tab": "Nivel 1", "title": "Nivel 1: La tabla de rutas",
+    "levels": [ { "id": "1-1-first-route", "title": "Tu primera ruta" } ] },
+  { "id": "2", "tab": "Nivel 2", "title": "Nivel 2", "levels": [] }
+] }
+```
+`tab` is the short label shown in the top bar. A group with `"levels": []` is a placeholder shown as
+"Próximamente"; levels 2-7 are listed this way until they are written.
+
+## Story
+
+The campaign has an original backdrop (atmosphere inspired by isolated-colony sci-fi, no borrowed names):
+colony Thule-9, a terraforming base on a stormy moon, has been silent for nine days. The player is a
+network technician sent by its owner, the Halvorsen-Kade corporation, to rebuild the network and recover
+the colony logs. Ending (level 7): a corporate quarantine protocol (`hk-protocolo-7`) cut the colony off
+to hide what the prospecting team found; the player was sent to recover the data, not the colonists.
+
+- The opening transmission (`levels/story.json`: `header`, `paragraphs`, `signature`) is shown once as an
+  overlay at start-up, with a "No volver a mostrar" checkbox stored in `localStorage`
+  (`netlab.storyHidden.v1`). The "Historia" button reopens it.
+- Each level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
+  detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
+- Rule: the concept drives each level; the story adapts to it, never the other way round.
+
+## Level group 0 — "Primeros pasos"
+
+Optional tutorial that introduces the commands before the challenges. Four levels, all `optional`, console on A,
+all goals of type `commandRun`, `optimal` 0. One shared small scenario: `lan1 10.0.1.0/24` (A .10, B .20 with
+`default via 10.0.1.1`, R1 eth0 .1), `lan2 10.0.2.0/24` (R1 eth1 .1, S .20 with `default via 10.0.2.1`).
+A starts with `default via 10.0.1.1`. R1 forwards and has only its connected routes (10.0.3.x is unreachable from R1).
+
+1. **Tus interfaces: ip addr** — read `lo`, `eth0`, `state UP`, `link/ether`, `inet …/24`, `brd`. Goal: `ip-addr`.
+2. **Tu tabla: ip route** — the connected route (no `via`) and the default route. Goal: `ip-route-show`.
+3. **Preguntar sin enviar: ip route get** — direct (B) vs through R1 (S). Goals: `ip-route-get` to 10.0.1.20 and to 10.0.2.20.
+4. **¿Llego? ping** — success output line by line (`ttl=63`), and failure `ping 10.0.3.5` →
+   `From 10.0.1.1 icmp_seq=1 Destination Net Unreachable`. Goals: `ping` to 10.0.2.20 and to 10.0.3.5.
+
+## Level group 1 — "La tabla de rutas"
+
+All levels: console on A; routers forward and already know how to return traffic (that is level 2's topic).
+
+1. **Tu primera ruta** — `lan1 10.0.1.0/24` (A .10, R1 eth0 .1), `lan2 10.0.2.0/24` (R1 eth1 .1, S .20).
+   A has only its connected route. S: `default via 10.0.2.1`. Goal: ping A→10.0.2.20. Solution:
+   `ip route add 10.0.2.0/24 via 10.0.1.1`. Concept: a route says "to reach that network, hand the packet
+   to this neighbour"; `via` = the gateway must be on a network you are directly connected to.
+2. **La puerta por defecto** — A, R1 as above; R1 also has `eth1 10.0.2.1` (S1 .20), `eth2 10.0.3.1`
+   (S2 .30), `eth3 10.0.4.1` (S3 .40); servers default via their R1 address. Goal: ping all three.
+   Solution: `ip route add default via 10.0.1.1` (optimal 1; three specific routes also win, with 3).
+   Concept: `default` = `0.0.0.0/0`, the shortest prefix, matches everything, used when nothing more specific does.
+3. **¿Directo o por router?** — topology of level 1, but A starts with `10.0.2.0/24 dev eth0`.
+   Ping gives *Destination Host Unreachable*. Solution: `ip route replace 10.0.2.0/24 via 10.0.1.1`.
+   Concept: a route without `via` means "the destination is on this cable, ask for it directly (ARP)";
+   with `via`, A asks for the router instead. ARP explained in one plain sentence.
+4. **Gana el más específico** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. `lan9 10.0.9.0/24`: R1 eth1 .1,
+   R2 eth1 .2, S .5 (S `default via 10.0.9.2`). `lan2 10.0.2.0/24`: R1 eth2 .1, W .20 (W `default via 10.0.2.1`).
+   R2 has `default via 10.0.9.1`. A starts with `default via 10.0.1.1`. Goals: ping 10.0.9.5 via R2;
+   ping 10.0.2.20; `routeExists default` on A. Solution: `ip route add 10.0.9.0/24 via 10.0.1.2`
+   (or `10.0.9.5/32`). Concept: longest prefix match.
+5. **El desvío misterioso** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. R1 eth1 `10.20.1.1/24` with S1 .10;
+   R2 eth1 `10.20.2.1/24` with S2 .10. S1/S2 default via their router. R1 and R2 have no route to each
+   other's server LAN (only connected + nothing else). A starts with `default via 10.0.1.1`,
+   `10.20.0.0/16 via 10.0.1.2`, `10.20.2.0/24 via 10.0.1.2`. Ping S1 fails with
+   `From 10.0.1.2 … Destination Net Unreachable`. Goals: ping 10.20.1.10 and ping 10.20.2.10.
+   Solution: `ip route del 10.20.0.0/16` (optimal 1). Concept: diagnose with `ip route get`, then remove
+   the route that hijacks traffic.
+
+Intro cards for each level (2-4 cards, Spanish): concept in plain words, an analogy, a tiny example of the
+command, and what to look at in the drawing. Explain every technical term the first time it appears
+(prefix, mask, gateway, ARP, ICMP…). Outro: one sentence of "what you just learned".

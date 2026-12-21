@@ -1,0 +1,71 @@
+{
+  "id": "0-1-ip-addr",
+  "title": "Tus interfaces: ip addr",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 100], "to": [230, 300] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 100], "to": [530, 300] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 140],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "B",
+      "pos": [90, 270],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.20/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Interfaces y direcciones IP",
+      "body": "<p>Un equipo se conecta a la red a través de una o varias <b>interfaces</b>. Cada interfaz es una conexión de red (por ejemplo, la toma del cable). En Linux se llaman <code>eth0</code>, <code>eth1</code>…</p><p>Cada interfaz tiene una <b>dirección IP</b>: cuatro números como <code>10.0.1.10</code> que identifican al equipo en esa red, igual que el número del portal identifica una casa dentro de su calle.</p><p>El comando <code>ip addr</code> (o su abreviatura <code>ip a</code>) enseña todas las interfaces del equipo y sus direcciones.</p>"
+    },
+    {
+      "title": "Leer la interfaz eth0",
+      "body": "<p>Estas son las líneas importantes de <code>eth0</code> en A:</p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>2: eth0:</code></td><td>Nombre de la interfaz. Es la conexión de A con la red 10.0.1.0/24 del dibujo</td></tr><tr><td><code>state UP</code></td><td>La interfaz está activada y funcionando (si pusiera DOWN, no serviría)</td></tr><tr><td><code>link/ether 02:00:00:00:01:01</code></td><td>La <b>dirección MAC</b>: un identificador único de la interfaz, como su número de serie, que usan los equipos de un mismo cable para hablarse directamente</td></tr><tr><td><code>inet 10.0.1.10/24</code></td><td>Su dirección IP (<code>10.0.1.10</code>) seguida de la <b>máscara</b> (<code>/24</code>): los tres primeros números, 10.0.1, son la red; el último identifica al equipo dentro de ella</td></tr><tr><td><code>brd 10.0.1.255</code></td><td>Dirección de <b>difusión</b> (<i>broadcast</i> en inglés): un mensaje enviado a ella llega a todos los equipos de la red a la vez</td></tr></table><p>El resto de la salida puedes ignorarlo por ahora.</p>"
+    },
+    {
+      "title": "La interfaz lo (loopback)",
+      "body": "<p>Además de <code>eth0</code>, verás otra interfaz llamada <code>lo</code>, con la dirección <code>127.0.0.1</code>. Es la <b>interfaz de bucle</b> (en inglés, <i>loopback</i>): no sale a ningún cable, sirve para que el equipo se hable a sí mismo.</p><p>Por eso <code>127.0.0.1</code> significa siempre «yo mismo». No aparece en el dibujo porque no conecta con nadie más.</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>Tu consola es <b>A</b>, resaltada en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ip addr</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (un <b>router</b>: un equipo con varias conexiones que pasa paquetes de una red a otra) y a S (un servidor). Escribe <code>ip addr</code> en la consola.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "commandRun", "command": "ip-addr" }
+  ],
+  "goalText": [
+    "Escribe ip addr en la consola para ver las interfaces de A."
+  ],
+  "hint": "Escribe exactamente: ip addr (con un espacio entre las dos palabras) y pulsa Intro.",
+  "log": "Terminal del muelle. Último usuario: técnica Okafor, hace 9 días. La sesión sigue abierta.",
+  "outro": "<p>Cada interfaz tiene un nombre, una dirección IP con su máscara y una dirección MAC; <code>ip addr</code> te las enseña.</p>",
+  "optimal": 0
+}

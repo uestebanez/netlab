@@ -1,0 +1,69 @@
+{
+  "id": "0-3-ip-route-get",
+  "title": "Preguntar sin enviar: ip route get",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 100], "to": [230, 300] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 100], "to": [530, 300] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 140],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "B",
+      "pos": [90, 270],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.20/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Preguntar qué ruta se usaría",
+      "body": "<p>La tabla de rutas puede tener muchas líneas y no siempre es obvio cuál se aplica a un destino concreto. El comando <code>ip route get</code> (abreviado, <code>ip r g</code>) se lo pregunta a Linux: «si enviara un paquete a esta dirección, ¿qué ruta usarías?».</p><p>Es solo una pregunta: <b>no envía nada</b> a la red. Por ejemplo: <code>ip route get 10.0.1.20</code>.</p>"
+    },
+    {
+      "title": "Dos respuestas distintas",
+      "body": "<p>Pregunta por B (<code>10.0.1.20</code>, en tu mismo cable) y por S (<code>10.0.2.20</code>, al otro lado de R1). Verás esto:</p><table class=\"card-table\"><tr><th>Destino</th><th>Respuesta</th></tr><tr><td>B</td><td><code>10.0.1.20 dev eth0 src 10.0.1.10 uid 0</code></td></tr><tr><td>S</td><td><code>10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0</code></td></tr></table><ul><li><b>B, sin <code>via</code></b>: está en tu cable, A le entrega el paquete directamente.</li><li><b>S, con <code>via 10.0.1.1</code></b>: no está en tu cable, A se lo da a R1 para que lo reenvíe.</li><li><code>dev eth0</code> es la interfaz de salida y <code>src 10.0.1.10</code> la dirección que A usará como remitente.</li></ul><p>Los detalles <code>uid 0</code> y <code>cache</code> (la segunda línea) son internos de Linux: ignóralos.</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>Cada vez que usas este comando, el dibujo anima el camino que seguiría el paquete: hacia B va directo por el cable, y hacia S pasa por R1. (El juego lo dibuja para ayudarte; el comando real solo imprime texto.)</p><p>Haz la pregunta para las dos direcciones: <code>ip route get 10.0.1.20</code> y <code>ip route get 10.0.2.20</code>, y compara las respuestas.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.1.20" },
+    { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
+  ],
+  "goalText": [
+    "Pregunta la ruta hacia B: ip route get 10.0.1.20",
+    "Pregunta la ruta hacia S: ip route get 10.0.2.20"
+  ],
+  "hint": "Escribe cada comando por separado: ip route get 10.0.1.20 y después ip route get 10.0.2.20. Fíjate en cuál de las dos respuestas lleva via.",
+  "log": "La lanzadera de suministros del día 51 no llegó a atracar. Sin motivo registrado.",
+  "outro": "<p><code>ip route get</code> te dice, sin enviar nada, si un destino se entrega directamente (sin <code>via</code>) o a través de un router (con <code>via</code>).</p>",
+  "optimal": 0
+}

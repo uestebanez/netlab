@@ -1,0 +1,7 @@
+{
+  "name": "netlab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local web game to learn IP routing on Linux.",
+  "type": "module"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "1-5-mystery-detour",
+  "title": "El desvío misterioso",
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [200, 90], "to": [200, 320] },
+    { "id": "lanS1", "label": "10.20.1.0/24", "from": [530, 90], "to": [530, 150] },
+    { "id": "lanS2", "label": "10.20.2.0/24", "from": [530, 260], "to": [530, 320] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [80, 205],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [
+        "default via 10.0.1.1",
+        "10.20.0.0/16 via 10.0.1.2",
+        "10.20.2.0/24 via 10.0.1.2"
+      ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 120],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.20.1.1/24", "segment": "lanS1" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "R2",
+      "pos": [380, 290],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.2/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.20.2.1/24", "segment": "lanS2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S1",
+      "pos": [680, 120],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.20.1.10/24", "segment": "lanS1" } ],
+      "routes": [ "default via 10.20.1.1" ]
+    },
+    {
+      "name": "S2",
+      "pos": [680, 290],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.20.2.10/24", "segment": "lanS2" } ],
+      "routes": [ "default via 10.20.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Detective de rutas",
+      "body": "<p>Cuando algo no funciona, no adivines: <b>pregunta</b>. Un método sencillo con tres herramientas:</p><ul><li><code>ping</code>: ¿falla, y cómo? Fíjate en quién avisa (la línea que empieza por <code>From</code>).</li><li><code>ip route get &lt;ip&gt;</code>: ¿qué ruta usa Linux para esa dirección?</li><li><code>ip route</code>: ¿qué regla de la tabla es la responsable?</li></ul><p><b>Analogía:</b> un médico. Síntomas (ping), pruebas (ip route get), diagnóstico (ip route).</p>"
+    },
+    {
+      "title": "Qué significa «Net Unreachable»",
+      "body": "<p>Cuando un router no sabe cómo seguir, te devuelve un aviso ICMP (el protocolo que usan los equipos para mandarse avisos de error): <code>Destination Net Unreachable</code>, «red de destino inalcanzable».</p><p>La dirección que sale tras <code>From</code> es la del router que protesta: él es quien no tiene ruta. Así sabes hasta dónde llegó tu paquete.</p><p>Una ruta ancha puede causar esto sin que lo notes: <code>10.20.0.0/16</code> (el <code>/16</code> fija solo los dos primeros números: 65 536 direcciones) cubre muchas redes pequeñas a la vez, incluidas algunas a las que no debería mandar el tráfico.</p>"
+    },
+    {
+      "title": "Arreglarlo borrando",
+      "body": "<p>A veces la solución no es añadir otra ruta para tapar el problema, sino <b>borrar</b> la que sobra: <code>ip route del &lt;prefijo&gt;</code>, escribiendo el prefijo tal como lo muestra <code>ip route</code>.</p><p>En el dibujo, cada router (R1 y R2) solo conoce las redes a las que está conectado: no sabe llegar al servidor del otro. A tiene tres rutas hacia ellos. Averigua cuál de las tres hace el daño.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "A", "to": "10.20.1.10" },
+    { "type": "ping", "from": "A", "to": "10.20.2.10" }
+  ],
+  "goalText": [
+    "Haz ping desde A al servidor S1 (10.20.1.10).",
+    "Haz ping desde A al servidor S2 (10.20.2.10)."
+  ],
+  "hint": "Haz ping a 10.20.1.10 y fíjate en quién responde 'Destination Net Unreachable' (From ...). Después usa ip route get 10.20.1.10: ¿qué ruta de A manda ese tráfico a R2, que no conoce esa red? Esa es la que sobra.",
+  "log": "Ruta creada por <code>hk-protocolo-7</code>. Autorización: sede central. Motivo: «contención». Las llamadas de socorro llevaban nueve días saliendo… hacia ninguna parte.",
+  "outro": "<p>Diagnostica antes de tocar: ping para ver el síntoma, <code>ip route get</code> para ver qué ruta se usa y <code>ip route</code> para encontrar la culpable. Borrar la ruta que sobra suele ser mejor que añadir otra para esquivarla.</p>",
+  "optimal": 1
+}

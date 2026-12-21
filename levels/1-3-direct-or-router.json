@@ -1,0 +1,59 @@
+{
+  "id": "1-3-direct-or-router",
+  "title": "¿Directo o por router?",
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 140], "to": [230, 260] },
+    { "id": "lan2", "label": "10.0.2.0/24", "from": [530, 140], "to": [530, 260] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "10.0.2.0/24 dev eth0" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.2.1/24", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.2.20/24", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.2.1" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Dos tipos de ruta",
+      "body": "<p>Hasta ahora todas tus rutas llevaban <code>via</code>. Pero existe otro tipo, sin <code>via</code>, que termina en <code>dev eth0</code> (<i>dev</i> es «dispositivo»: la interfaz de red por la que salir).</p><ul><li><b>Con <code>via</code></b>: «el destino no está en mi cable; entrégaselo al router».</li><li><b>Sin <code>via</code></b>: «el destino está en este mismo cable; búscalo directamente».</li></ul><p>Un <b>cable</b> (o segmento) es la red local a la que está pegada una interfaz: todos los equipos que se ven entre sí sin pasar por un router.</p>"
+    },
+    {
+      "title": "Cómo se busca en el mismo cable (ARP)",
+      "body": "<p>Para entregar un paquete a alguien que está en tu mismo cable, tu equipo grita por él: <i>«¿quién tiene la IP 10.0.2.20?»</i>. Eso es <b>ARP</b>: el protocolo que averigua qué tarjeta de red tiene una IP concreta. Si nadie responde, el paquete no se puede entregar.</p><p><b>Analogía:</b> gritar en una sala llena «¿quién es Marta?». Si Marta está en otra sala, nadie contesta.</p><p>Cuando eso pasa, ping te avisa con <code>Destination Host Unreachable</code> («equipo de destino inalcanzable»).</p>"
+    },
+    {
+      "title": "Esta vez algo ya está mal",
+      "body": "<p>En este reto A ya tiene una ruta hacia 10.0.2.0/24, pero está mal escrita. Mira la tabla con <code>ip route</code> y compárala con lo que dice <code>ip route get 10.0.2.20</code>: ¿aparece un <code>via</code>? Fíjate también en el dibujo: entre A y S hay un router.</p><p>Para cambiar una ruta que ya existe sirve <code>ip route replace &lt;prefijo&gt; via &lt;gateway&gt;</code> («reemplazar»: la añade, o sustituye la que hubiera para ese prefijo). Si usas <code>add</code> con un prefijo que ya existe, Linux responde <code>RTNETLINK answers: File exists</code>. También puedes borrar con <code>ip route del &lt;prefijo&gt;</code> y volver a añadir, pero cuesta dos cambios en vez de uno.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "A", "to": "10.0.2.20" }
+  ],
+  "goalText": [
+    "Haz que A llegue al servidor S (10.0.2.20) con ping."
+  ],
+  "hint": "La ruta de A hacia 10.0.2.0/24 dice 'está en mi cable' (dev eth0), pero S está al otro lado del router R1. Cámbiala por una ruta que entregue los paquetes a R1 (10.0.1.1) con via; replace sirve para sustituirla.",
+  "log": "Día 50: los sensores del casco detectan movimiento en el sector norte. No hay nadie asignado allí.",
+  "outro": "<p>Una ruta sin <code>via</code> dice «el destino está en mi mismo cable» y lo busca con ARP; con <code>via</code>, se lo entrega al router. Un <code>dev</code> donde debería ir un <code>via</code> es un fallo clásico.</p>",
+  "optimal": 1
+}
