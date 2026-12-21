@@ -85,7 +85,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -209,28 +209,35 @@ export function createTopology(root) {
     }
 
     for (const host of level.hosts) {
-      const isConsole = host.name === level.console;
       const classes = ['host', host.forward ? 'router' : 'endpoint'];
-      if (isConsole) {
-        classes.push('console-host');
-      }
       const group = svgEl('g', { class: classes.join(' ') });
       group.append(svgEl('rect', {
         x: host.pos[0] - HOST_WIDTH / 2, y: host.pos[1] - HOST_HEIGHT / 2, width: HOST_WIDTH, height: HOST_HEIGHT, rx: 10, class: 'host-box',
       }));
       group.append(svgEl('text', { x: host.pos[0], y: host.pos[1] - 2, 'text-anchor': 'middle', class: 'host-name' }, host.name));
       group.append(svgEl('text', { x: host.pos[0], y: host.pos[1] + 13, 'text-anchor': 'middle', class: 'host-kind' }, host.forward ? 'router' : 'equipo'));
-      if (isConsole) {
-        group.append(svgEl('text', {
-          x: host.pos[0], y: host.pos[1] + HOST_HEIGHT / 2 + 14, 'text-anchor': 'middle', class: 'console-caption',
-        }, 'tu consola'));
-      }
+      // Every host carries the caption; the style only shows it on the console host.
+      group.append(svgEl('text', {
+        x: host.pos[0], y: host.pos[1] + HOST_HEIGHT / 2 + 14, 'text-anchor': 'middle', class: 'console-caption',
+      }, 'tu consola'));
       hostGroups[host.name] = group;
       hostLayer.append(group);
     }
 
     svg.append(segmentLayer, linkLayer, hostLayer, labelLayer, overlay);
     root.append(svg);
+    setConsoleHost(level.console);
+  }
+
+  /**
+   * Highlights the host the console is on and shows the "tu consola" caption under it.
+   * @param {string} name - Name of the host the console is on now.
+   * @returns {void}
+   */
+  function setConsoleHost(name) {
+    for (const [hostName, group] of Object.entries(hostGroups)) {
+      group.classList.toggle('console-host', hostName === name);
+    }
   }
 
   /**
@@ -368,5 +375,5 @@ export function createTopology(root) {
     await playTrace(effect.reply, 'reply', token);
   }
 
-  return { render, animate, clearAnimation };
+  return { render, animate, clearAnimation, setConsoleHost };
 }

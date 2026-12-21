@@ -18,11 +18,11 @@ const game = createGame();
 let currentView = null;
 
 /**
- * Returns the prompt of the console host ("root@A:~# ").
+ * Returns the prompt of the host the console is on now ("root@A:~# ").
  * @returns {string} Prompt text.
  */
 function getPrompt() {
-  const name = currentView ? currentView.level.console : 'A';
+  const name = currentView ? currentView.consoleHost : 'A';
   return `root@${name}:~# `;
 }
 
@@ -91,6 +91,7 @@ function bannerFor(level) {
  */
 function applyView(view, options = {}) {
   currentView = view;
+  topology.setConsoleHost(view.consoleHost);
   if (options.resetTutor) {
     tutor.setLevel(view.level, false);
   }

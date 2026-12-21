@@ -1,0 +1,73 @@
+{
+  "id": "2-3-hijacked-return",
+  "title": "La vuelta secuestrada",
+  "console": "muelle-term",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [220, 100], "to": [220, 200] },
+    { "id": "lan7", "label": "10.0.7.0/24", "from": [540, 100], "to": [540, 200] },
+    { "id": "lanP", "label": "10.30.2.0/24", "from": [580, 250], "to": [710, 250] }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [80, 150],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "rt-principal",
+      "pos": [380, 150],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth8", "address": "10.0.7.1/24", "segment": "lan7" }
+      ],
+      "routes": [ "10.30.0.0/16 via 10.0.7.2" ]
+    },
+    {
+      "name": "rt-norte",
+      "pos": [650, 150],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.7.2/24", "segment": "lan7" },
+        { "name": "eth2", "address": "10.30.2.1/24", "segment": "lanP" }
+      ],
+      "routes": [ "default via 10.0.7.1" ]
+    },
+    {
+      "name": "prosp-srv",
+      "pos": [650, 330],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.30.2.20/24", "segment": "lanP" } ],
+      "routes": [ "default via 10.30.2.1", "10.0.0.0/16 via 10.30.2.254" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "El puesto de prospección",
+      "body": "<p>Último tramo del norte: el puesto de prospección (<b>prosp-srv</b>, 10.30.2.20), detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
+    },
+    {
+      "title": "Pregunta a quien responde",
+      "body": "<p>Cuando una respuesta se pierde, el sitio donde preguntar es la máquina que tiene que enviarla. Entra en ella (salta desde rt-norte) y pregúntale por el camino de vuelta:</p><p><code>ip route get 10.0.1.10</code></p><p>Te dice por qué <b>gateway</b> (el vecino al que entrega el paquete) saldría la respuesta hacia tu consola. Compara ese gateway con el de su ruta por defecto y busca en <code>ip route</code> qué regla lo está causando.</p>"
+    },
+    {
+      "title": "Más específica no siempre es mejor",
+      "body": "<p>Lo viste en el nivel 1: si varias rutas encajan, gana la más específica (la de prefijo más largo), aunque esté mal. Y si apunta a un gateway que ya no existe, nadie contesta a la pregunta «¿quién tiene esta IP?» (el <b>ARP</b>) y el paquete no sale.</p><p><b>Analogía:</b> un cartero con una nota que dice «las cartas de este barrio, a la oficina de la calle X». La sigue antes que la regla general... y esa oficina cerró hace tiempo.</p><p>Como en «El desvío misterioso», la buena solución es <b>borrar</b> la ruta que sobra, no taparla con otra: el reto lo comprueba.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "muelle-term", "to": "10.30.2.20" },
+    { "type": "routeAbsent", "host": "prosp-srv", "dst": "10.0.0.0/16" }
+  ],
+  "goalText": [
+    "Haz que muelle-term, tu consola, llegue con ping a prosp-srv (10.30.2.20).",
+    "Borra en prosp-srv la ruta que secuestra las respuestas (taparla con otra no basta)."
+  ],
+  "hint": "Entra en rt-norte (ssh directo funciona esta vez) y desde allí en prosp-srv. Allí pregunta: ip route get 10.0.1.10. ¿Sale por el gateway de la ruta por defecto, o por otro? Busca en ip route la regla más específica que apunta a un gateway que nadie contesta, y bórrala escribiendo su prefijo tal como aparece.",
+  "logSource": "prosp-srv",
+  "log": "Día 55: Lo que hay bajo el hielo no es mineral. La sede ordena sellar el sector norte y no comunicarlo.",
+  "outro": "<p>En la vuelta también gana la ruta más específica. Pregunta con <code>ip route get</code> desde la máquina que responde y borra la ruta que sobra.</p>",
+  "optimal": 1
+}

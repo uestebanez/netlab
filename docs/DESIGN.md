@@ -16,7 +16,7 @@ code are our own.
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
 | Language | UI and level texts in Spanish; code, identifiers and comments in English. |
 | Progress | `localStorage` (solved levels and best command count). |
-| Out of v1 | Closed questions, sandbox mode, level editor, Windows syntax, levels 2-7, switching hosts in the console. |
+| Out of v1 | Closed questions, sandbox mode, level editor, Windows syntax. Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 5 and level group 2. |
 
 ## Architecture
 
@@ -94,6 +94,8 @@ Prompt: `root@A:~# ` (host name from the level's `console` field).
 | `ping [-c N] <ip>` | Without `-c`, simulate 4 echoes then print `^C` before the statistics (real ping never stops). |
 | `clear` | Clears the console. |
 | `help` | Lists the commands available in this lab (small, accepted deviation from bash). |
+| `ssh <host or ip>` | (Academia 0-5 and level 2 onwards.) Opens a console on another host; the prompt becomes `root@<host>:~#`. Host names resolve as if listed in `/etc/hosts`; any address of the host works. Jumps nest (A → R1 → R2). It succeeds only if a ping from the current host to the target would succeed (request **and** reply). No password prompt. |
+| `exit` | Leaves the current `ssh` session: prints `logout` and `Connection to <ip> closed.` and returns to the previous host. On the level's starting host it does nothing (the console cannot be closed; accepted deviation). |
 
 Linux error messages to reproduce (exact text):
 - Duplicate route: `RTNETLINK answers: File exists`
@@ -106,6 +108,9 @@ Linux error messages to reproduce (exact text):
 - `ping` with no route: `ping: connect: Network is unreachable`
 - Unknown command: `bash: <cmd>: command not found`
 - Bad `ip` object: `Object "<x>" is unknown, try "ip help".`
+- `ssh` with no route: `ssh: connect to host <ip> port 22: Network is unreachable`
+- `ssh` whose request or reply is lost: `ssh: connect to host <ip> port 22: Connection timed out`
+- `ssh` to an unknown name: `ssh: Could not resolve hostname <name>: Name or service not known`
 
 Ping output (success):
 ```
@@ -167,10 +172,10 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
-`command` is one of `ip-addr`, `ip-route-show`, `ip-route-get`, `ping`; `dst` (optional) is the destination
-IP of `ip-route-get` / `ping`. It holds once a matching command has run **successfully** (no usage or parse
+`command` is one of `ip-addr`, `ip-route-show`, `ip-route-get`, `ping`, `ssh`, `exit`; `dst` (optional) is the destination
+IP of `ip-route-get` / `ping` / `ssh`; `host` (optional) is the host whose console ran it (e.g. `ip route` inside R1). It holds once a matching command has run **successfully** (no usage or parse
 error; a ping that fails to reach still counts) since the level was loaded or reset. The shell reports it
-with an effect `{ type: 'ran', command, dst }`; the game keeps them per level (cleared on load and reset,
+with an effect `{ type: 'ran', command, dst, host }`; the game keeps them per level (cleared on load and reset,
 not affected by undo). All goals in the list must hold. A goal with `"constraint": true` is a condition that must
 not be broken: the tutor lists it apart under "Sin romper esto", ticked (✓) while it holds and red (✗) when
 broken, so it can be true from the start without looking like progress.
@@ -262,9 +267,28 @@ to hide what the prospecting team found; the player was sent to recover the data
   detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
 - Rule: the concept drives each level; the story adapts to it, never the other way round.
 
+## Campaign roadmap (approved 2026-12-21, provisional)
+
+Bird's-eye plan for the seven level groups: each one builds on the previous, from one machine outwards.
+Concepts may still be retouched when each level is designed in detail.
+
+| Level | Concept | Story beat |
+|---|---|---|
+| 1 ✓ | The routing table: how a machine picks where to send a packet. | Arrival; the detour route made by `hk-protocolo-7`. |
+| 2 | The return path: the reply needs a route too. Moving between machines with `ssh`. | The colonists received HQ's messages, but their replies never left the colony. |
+| 3 | Linux as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
+| 4 | Exploring the network: discover what surrounds a machine (`ip neigh`, `nmap -sn`, `traceroute`, reading routers' tables); routing loops as one challenge. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
+| 5 | Designing the address plan: splitting a network into subnets, summarising routes. Weakest fit with the "type and watch" format; may be merged with another level. | Reconnecting isolated modules without address clashes. |
+| 6 | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
+| 7 | Routes that drop on purpose (`blackhole`, `prohibit`): find and remove them. | The quarantine was built with those routes; opening them reveals the final truth. |
+
+Notes: `nmap` is not installed by default on Linux; the level text must say the game provides it. `ip neigh`
+needs the engine to remember which neighbours each host has talked to (ARP cache). Optional idea, not decided:
+let the colony map fill in as machines are discovered, not only when levels are solved.
+
 ## Level group 0 — "Academia"
 
-Optional tutorial that introduces the commands before the challenges. Four levels, all `optional`, console on A,
+Optional tutorial that introduces the commands before the challenges. Five levels, all `optional`, console on A,
 all goals of type `commandRun`, `optimal` 0. One shared small scenario: `lan1 10.0.1.0/24` (A .10, B .20 with
 `default via 10.0.1.1`, R1 eth0 .1), `lan2 10.0.2.0/24` (R1 eth1 .1, S .20 with `default via 10.0.2.1`).
 A starts with `default via 10.0.1.1`. R1 forwards and has only its connected routes (10.0.3.x is unreachable from R1).
@@ -274,6 +298,10 @@ A starts with `default via 10.0.1.1`. R1 forwards and has only its connected rou
 3. **Preguntar sin enviar: ip route get** — direct (B) vs through R1 (S). Goals: `ip-route-get` to 10.0.1.20 and to 10.0.2.20.
 4. **¿Llego? ping** — success output line by line (`ttl=63`), and failure `ping 10.0.3.5` →
    `From 10.0.1.1 icmp_seq=1 Destination Net Unreachable`. Goals: `ping` to 10.0.2.20 and to 10.0.3.5.
+5. **Entrar en otra máquina: ssh** (approved 2026-12-21, not implemented) — `ssh 10.0.1.1` from A (prompt becomes
+   `root@R1:~#`), `ip route` inside R1 (each machine has its own routing table: R1 sees both connected networks),
+   `exit` back to A. Goals: `ssh` to 10.0.1.1; `ip-route-show` with `host` R1; `exit`. Placed in the Academia so
+   level 2 does not introduce a new command and a new concept at once; the multi-hop jump is taught in 2-1.
 
 ## Level group 1 — "La tabla de rutas"
 
@@ -307,3 +335,63 @@ All levels: console on A; routers forward and already know how to return traffic
 Intro cards for each level (2-4 cards, Spanish): concept in plain words, an analogy, a tiny example of the
 command, and what to look at in the drawing. Explain every technical term the first time it appears
 (prefix, mask, gateway, ARP, ICMP…). Outro: one sentence of "what you just learned".
+
+## Level group 2 — "El camino de vuelta" (approved 2026-12-21, not implemented)
+
+**Concept.** A ping is a round trip: the destination and every router on the way back need a route to the
+sender. If they lack one, the request arrives and the reply is lost (from the sender's side, a silent 100% loss).
+Corollary taught in 2-1: `ssh` is a round trip too, so a machine that cannot answer cannot be entered directly;
+the technician enters a neighbour that reaches it and **jumps** from there. `ssh`/`exit` themselves are taught in
+Academia step 5; 2-1 carries a short reminder card ("`ssh` para entrar, `exit` para salir; está en la Academia, paso 5").
+
+**Story.** The player heads to the north sector (sensores-srv reported movement there; the prospecting team
+worked there), behind its own router. The colonists received every HQ message and answered, but no reply left
+the colony: the level's concept told as story.
+
+**Address additions** (colony plan; no clash with level 1):
+
+| Network | Prefix | Machines |
+|---|---|---|
+| North link (between routers) | 10.0.7.0/24 | rt-principal .1 (new eth8), rt-norte .2 |
+| North: sample store | 10.30.1.0/24 | rt-norte .1 (eth1), muestras-srv .20 |
+| North: prospecting post | 10.30.2.0/24 | rt-norte .1 (eth2), prosp-srv .20 |
+
+rt-norte interfaces: eth0 north link, eth1 sample store, eth2 prospecting post. 10.30.0.0/16 is reserved for the
+whole north sector. 10.30.2.254 is reserved as "the retired old gateway of the prospecting post": no machine
+has it and it may not be reused. hab-srv (10.0.3.20, already in the plan) is first reached here.
+Group 2 needs its own `levels/map-2.json` (dock, habitat, north sector).
+
+**Logs** (Spanish, final wording approved):
+- hab-srv, día 51: «Recibimos cada mensaje de la sede. Contestamos a todos. Ninguna respuesta salió de la colonia.»
+- muestras-srv, día 53: «Las muestras de la lanzadera pasan al almacén norte. Acceso solo para cuentas hk-.»
+- prosp-srv, día 55 (last entry of the prospecting team): «Lo que hay bajo el hielo no es mineral. La sede
+  ordena sellar el sector norte y no comunicarlo.»
+
+**Challenges.** All: console on muelle-term (10.0.1.10, `default via 10.0.1.1`); the goal is a ping **from
+muelle-term** (a ping from another machine does not count, and the goal text says so). Each level shows only
+its part of the network.
+
+1. **La respuesta perdida** — dock + habitat. hab-srv has only its connected route. Ping from muelle-term to
+   10.0.3.20 loses every reply silently; `ssh 10.0.3.20` times out. From rt-principal, hab-srv answers (same
+   cable). Solution: `ssh 10.0.1.1`, `ssh 10.0.3.20`, `ip route add default via 10.0.3.1`. Goal: ping
+   muelle-term → 10.0.3.20. Log: hab-srv.
+2. **Un router que no sabe volver** — dock + north link + sample store. rt-principal has
+   `10.30.0.0/16 via 10.0.7.2`; muestras-srv has `default via 10.30.1.1`; rt-norte has only connected routes,
+   so the reply dies in the middle router. Direct `ssh` to rt-norte times out. Solution: jump
+   rt-principal → rt-norte, then `ip route add default via 10.0.7.1` (or `10.0.0.0/16 via 10.0.7.1`). Goal: ping
+   muelle-term → 10.30.1.20. Log: muestras-srv.
+3. **La vuelta secuestrada** — dock + north link + prospecting post. rt-norte already has `default via 10.0.7.1`
+   (so muelle-term can `ssh` into it directly). prosp-srv has `default via 10.30.2.1` plus
+   `10.0.0.0/16 via 10.30.2.254`, which wins by longest prefix match and sends replies to a gateway nobody
+   answers (ARP fails). Solution: reach prosp-srv from rt-norte, diagnose with `ip route get 10.0.1.10`,
+   `ip route del 10.0.0.0/16`. Goals: ping muelle-term → 10.30.2.20; `routeAbsent` prosp-srv `10.0.0.0/16`
+   (reward the right fix, as in 1-5). Log: prosp-srv.
+
+Difficulty grows from one jump to two, and the fault moves from the far end (2-1) to the middle router (2-2) to a
+trap that reviews level 1 (2-3). Risk to watch in play-testing: if 2-1 still feels heavy, split it.
+
+**Engine and UI work** (to be planned separately): `ssh`/`exit` in `js/shell/linux.js` with a stack of hosts
+(see "Linux dialect"); reachability for `ssh` reuses the ping logic from the current host; the topology
+highlights the host the console is on; Reset returns the console to the level's `console` host (proposed: Undo
+restores routing state only and leaves the console where it is); `commandRun` gains `ssh`, `exit` and `host`
+for Academia 0-5; new group 2 entries in `levels/index.json` and `levels/map-2.json`.

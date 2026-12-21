@@ -17,6 +17,7 @@ import {
   getHost,
   findInterface,
   isLocalAddress,
+  findHostByIp,
   lookupRoute,
   sourceFor,
   addRoute,
@@ -29,9 +30,12 @@ import {
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
- * @property {string} type - "clear" (empty the console), "mutate" (routing state changed), "animate" (draw a packet path) or "ran" (a command ran successfully, used by commandRun goals).
- * @property {string} [command] - For "mutate": "add", "del" or "replace". For "ran": "ip-addr", "ip-route-show", "ip-route-get" or "ping".
- * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get" and "ping", otherwise null.
+ * @property {string} type - "clear" (empty the console), "mutate" (routing state changed), "animate" (draw a packet path), "ran" (a command ran successfully, used by commandRun goals) or "session" (the console moves to another host).
+ * @property {string} [command] - For "mutate": "add", "del" or "replace". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "ping", "ssh" or "exit".
+ * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
+ * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
+ * @property {string} [host] - For "session" with action "push": name of the host entered.
+ * @property {string} [ip] - For "session" with action "push": address used to enter it (IP text), shown later by `exit`.
  * @property {import('../engine/network.js').TraceResult} [request] - For "animate": request path.
  * @property {import('../engine/network.js').TraceResult|null} [reply] - For "animate": reply path, if any.
  * @property {boolean} [ok] - For "animate": true when the whole exchange succeeded.
@@ -48,7 +52,8 @@ import {
  * Context given to the shell by the game.
  * @typedef {Object} ShellContext
  * @property {import('../engine/network.js').Network} network - The network (mutated by ip route commands).
- * @property {string} hostName - Host whose console is used.
+ * @property {string} hostName - Host whose console is used (the top of the session stack).
+ * @property {{host: string, ip: (string|null)}[]} [sessions] - Session stack, oldest first; the last entry is the current console. `ip` is the address used to enter that session (null for the level's starting host). When omitted, the console is a single session.
  */
 
 /** Maximum value accepted by `ping -c` in this lab. */
@@ -65,6 +70,8 @@ const HELP_TEXT = [
   '  ip route replace <prefijo> via <gateway>    añade una ruta o sustituye la existente',
   '  ip route get <ip>                           dice qué ruta usaría un paquete hacia esa IP',
   '  ping [-c N] <ip>                            envia paquetes de prueba (eco ICMP)',
+  '  ssh <máquina|ip>                            entra en otra máquina',
+  '  exit                                        vuelve a la máquina anterior',
   '  clear                                       limpia la consola',
   '  help                                        muestra esta ayuda',
 ].join('\n');
@@ -127,6 +134,10 @@ export function execute(line, ctx) {
       return runIp(args, ctx);
     case 'ping':
       return runPing(args, ctx);
+    case 'ssh':
+      return runSsh(args, ctx);
+    case 'exit':
+      return runExit(ctx);
     case 'clear':
       return result('', [{ type: 'clear' }]);
     case 'help':
@@ -504,6 +515,84 @@ function hashString(text) {
     h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   }
   return h >>> 0;
+}
+
+const SSH_USAGE = 'usage: ssh [-l login_name] destination [command]';
+
+/**
+ * Parses the arguments of `ssh`: a destination, optionally written as `user@destination` (the user is ignored).
+ * @param {string[]} args - Arguments after "ssh".
+ * @returns {{error: string}|{target: string}} Error text or the destination without the user part.
+ */
+function parseSshArgs(args) {
+  let target = null;
+  for (const arg of args) {
+    if (arg.startsWith('-') && arg.length > 1) {
+      return { error: `unknown option -- ${arg[1]}\n${SSH_USAGE}` };
+    }
+    if (target !== null) {
+      return { error: 'ssh: running remote commands is not supported in this lab' };
+    }
+    target = arg.slice(arg.lastIndexOf('@') + 1);
+  }
+  if (target === null || target === '') {
+    return { error: SSH_USAGE };
+  }
+  return { target };
+}
+
+/**
+ * Handles `ssh [user@]<host|ip>`: enters another machine when a ping to it would succeed.
+ * Host names resolve as if they were listed in /etc/hosts (first non-loopback address of the host).
+ * @param {string[]} args - Arguments after "ssh".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runSsh(args, ctx) {
+  const parsed = parseSshArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  let dstIp = parseIp(parsed.target);
+  if (dstIp === null) {
+    const named = ctx.network.hosts.find((h) => h.name === parsed.target);
+    if (named === undefined || named.interfaces.length === 0) {
+      return result(`ssh: Could not resolve hostname ${parsed.target}: Name or service not known`);
+    }
+    dstIp = named.interfaces[0].ip;
+  }
+  const dstText = formatIp(dstIp);
+  const outcome = ping(ctx.network, ctx.hostName, dstIp);
+  const effects = [{ type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok }];
+  if (outcome.request.outcome === 'net_unreachable_local') {
+    return result(`ssh: connect to host ${dstText} port 22: Network is unreachable`, effects);
+  }
+  if (!outcome.ok) {
+    return result(`ssh: connect to host ${dstText} port 22: Connection timed out`, effects);
+  }
+  const owner = findHostByIp(ctx.network, dstIp);
+  // A loopback address is not owned by an interface: it enters the current host again.
+  const hostName = owner === null ? ctx.hostName : owner.host.name;
+  effects.push({ type: 'session', action: 'push', host: hostName, ip: dstText });
+  effects.push({ type: 'ran', command: 'ssh', dst: dstText });
+  return result('', effects);
+}
+
+/**
+ * Handles `exit`: leaves the current ssh session. On the level's starting host nothing happens.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runExit(ctx) {
+  const sessions = ctx.sessions || [];
+  if (sessions.length <= 1) {
+    return result('');
+  }
+  const current = sessions[sessions.length - 1];
+  return result(`logout\nConnection to ${current.ip} closed.`, [
+    { type: 'session', action: 'pop' },
+    { type: 'ran', command: 'exit', dst: null },
+  ]);
 }
 
 const ICMP_MESSAGES = {

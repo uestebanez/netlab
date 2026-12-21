@@ -20,6 +20,10 @@
         {
           "id": "0-4-ping",
           "title": "¿Llego? ping"
+        },
+        {
+          "id": "0-5-ssh",
+          "title": "Entrar en otra máquina: ssh"
         }
       ]
     },
@@ -54,8 +58,22 @@
     {
       "id": "2",
       "tab": "Nivel 2",
-      "title": "Nivel 2",
-      "levels": []
+      "title": "Nivel 2: El camino de vuelta",
+      "map": "map-2",
+      "levels": [
+        {
+          "id": "2-1-lost-reply",
+          "title": "La respuesta perdida"
+        },
+        {
+          "id": "2-2-router-no-return",
+          "title": "Un router que no sabe volver"
+        },
+        {
+          "id": "2-3-hijacked-return",
+          "title": "La vuelta secuestrada"
+        }
+      ]
     },
     {
       "id": "3",

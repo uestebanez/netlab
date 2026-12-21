@@ -1,0 +1,40 @@
+{
+  "title": "Mapa de la colonia Thule-9 · Nivel 2",
+  "width": 680,
+  "height": 400,
+  "nodes": [
+    { "name": "muelle-term", "kind": "console", "detail": "tú · 10.0.1.10", "x": 30, "y": 225, "w": 130,
+      "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "name": "rt-principal", "kind": "router", "detail": "router · 10.0.1.1", "x": 220, "y": 130, "w": 130,
+      "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "name": "hab-srv", "kind": "server", "detail": "10.0.3.20", "x": 470, "y": 18, "w": 190,
+      "revealedBy": ["2-1-lost-reply"] },
+    { "name": "rt-norte", "kind": "router", "detail": "router · 10.0.7.2", "x": 220, "y": 320, "w": 130,
+      "revealedBy": ["2-2-router-no-return", "2-3-hijacked-return"] },
+    { "name": "muestras-srv", "kind": "server", "detail": "10.30.1.20", "x": 470, "y": 302, "w": 190,
+      "revealedBy": ["2-2-router-no-return"] },
+    { "name": "prosp-srv", "kind": "server", "detail": "10.30.2.20", "x": 470, "y": 352, "w": 190,
+      "revealedBy": ["2-3-hijacked-return"] }
+  ],
+  "lines": [
+    { "kind": "segment", "points": [[190, 120], [190, 270]], "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "points": [[160, 247], [188, 247]], "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "points": [[192, 152], [220, 152]], "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "kind": "main", "points": [[350, 152], [390, 152]], "revealedBy": ["2-1-lost-reply"] },
+    { "kind": "main", "points": [[390, 38], [390, 152]], "revealedBy": ["2-1-lost-reply"] },
+    { "kind": "main", "points": [[390, 38], [470, 38]], "revealedBy": ["2-1-lost-reply"] },
+    { "kind": "main", "points": [[285, 174], [285, 320]], "revealedBy": ["2-2-router-no-return", "2-3-hijacked-return"] },
+    { "kind": "main", "points": [[350, 342], [390, 342]], "revealedBy": ["2-2-router-no-return", "2-3-hijacked-return"] },
+    { "kind": "main", "points": [[390, 322], [390, 342]], "revealedBy": ["2-2-router-no-return", "2-3-hijacked-return"] },
+    { "kind": "main", "points": [[390, 322], [470, 322]], "revealedBy": ["2-2-router-no-return"] },
+    { "kind": "main", "points": [[390, 342], [390, 372]], "revealedBy": ["2-3-hijacked-return"] },
+    { "kind": "main", "points": [[390, 372], [470, 372]], "revealedBy": ["2-3-hijacked-return"] }
+  ],
+  "labels": [
+    { "text": "10.0.1.0/24", "x": 190, "y": 108, "revealedBy": ["2-1-lost-reply", "2-2-router-no-return", "2-3-hijacked-return"] },
+    { "text": "10.0.3.0/24", "x": 430, "y": 30, "revealedBy": ["2-1-lost-reply"] },
+    { "text": "10.0.7.0/24", "x": 335, "y": 252, "revealedBy": ["2-2-router-no-return", "2-3-hijacked-return"] },
+    { "text": "10.30.1.0/24", "x": 430, "y": 314, "revealedBy": ["2-2-router-no-return"] },
+    { "text": "10.30.2.0/24", "x": 430, "y": 364, "revealedBy": ["2-3-hijacked-return"] }
+  ]
+}

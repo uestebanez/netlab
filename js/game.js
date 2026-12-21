@@ -34,6 +34,7 @@ const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
  * @property {boolean} canUndo - True when there is something to undo.
  * @property {boolean} justSolved - True only on the action that solved the level.
  * @property {boolean} firstSolve - True only when that action solved the level for the first time ever (not a re-solve).
+ * @property {string} consoleHost - Name of the host the console is on now (the level's console host, or the last one entered with ssh).
  */
 
 /**
@@ -78,13 +79,14 @@ async function defaultFetchJson(url) {
  * Evaluates one goal against a network (and, for commandRun goals, the commands run so far).
  * @param {import('./engine/network.js').Network} network - Current network.
  * @param {import('./engine/network.js').Goal} goal - Goal definition.
- * @param {{command: string, dst: (string|null)}[]} [ranCommands] - "ran" effects collected in this level.
+ * @param {{command: string, dst: (string|null), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
  * @returns {boolean} True when the goal holds now.
  */
 export function evaluateGoal(network, goal, ranCommands = []) {
   if (goal.type === 'commandRun') {
     return ranCommands.some((entry) => entry.command === goal.command
-      && (goal.dst === undefined || entry.dst === goal.dst));
+      && (goal.dst === undefined || entry.dst === goal.dst)
+      && (goal.host === undefined || entry.host === goal.host));
   }
   if (goal.type === 'ping') {
     const dst = parseIp(goal.to);
@@ -138,6 +140,8 @@ export function createGame(options = {}) {
   let lastSolveWasFirst = false;
   /** "ran" effects of the current level; cleared on load/reset, untouched by undo. */
   let ranCommands = [];
+  /** Console sessions, oldest first: the last one is the host the console is on. `ip` is the address used to enter it. */
+  let sessions = [];
 
   /**
    * Reads the saved progress.
@@ -261,15 +265,17 @@ export function createGame(options = {}) {
       canUndo: undoStack.length > 0,
       justSolved,
       firstSolve: justSolved && lastSolveWasFirst,
+      consoleHost: sessions[sessions.length - 1].host,
     };
   }
 
   /**
-   * Rebuilds the network of the current level and clears undo and counters.
+   * Rebuilds the network of the current level, puts the console back on the level's host and clears undo and counters.
    * @returns {void}
    */
   function startFresh() {
     network = createNetwork(level);
+    sessions = [{ host: level.console, ip: null }];
     undoStack = [];
     commandCount = 0;
     solved = false;
@@ -312,14 +318,21 @@ export function createGame(options = {}) {
      */
     run(line) {
       const snapshot = cloneNetwork(network);
-      const outcome = execute(line, { network, hostName: level.console });
+      const runHost = sessions[sessions.length - 1].host;
+      const outcome = execute(line, { network, hostName: runHost, sessions: sessions.slice() });
       if (outcome.effects.some((effect) => effect.type === 'mutate')) {
         undoStack.push(snapshot);
         commandCount += 1;
       }
       for (const effect of outcome.effects) {
         if (effect.type === 'ran') {
-          ranCommands.push({ command: effect.command, dst: effect.dst });
+          ranCommands.push({ command: effect.command, dst: effect.dst, host: runHost });
+        } else if (effect.type === 'session') {
+          if (effect.action === 'push') {
+            sessions.push({ host: effect.host, ip: effect.ip });
+          } else if (effect.action === 'pop' && sessions.length > 1) {
+            sessions.pop();
+          }
         }
       }
       const justSolved = refreshGoals(true);

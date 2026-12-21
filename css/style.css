@@ -10,9 +10,14 @@
   --ink-soft: #5d6b74;
   --good: #2b8a3e;
   --bad: #c92a2a;
-  --term-bg: #13181d;
-  --term-fg: #d6e2dc;
-  --term-dim: #7c8b86;
+  /* Green phosphor console: near-black with a green tint, text in shades of green. */
+  --term-bg: #07120b;
+  --term-fg: #43d96c;
+  --term-bright: #9dffb8;
+  --term-prompt: #5fe88a;
+  --term-dim: #3a9a58;
+  --term-line: #2a7a45;
+  --term-glow: 0 0 4px rgba(67, 217, 108, 0.35);
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
   --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
@@ -166,7 +171,7 @@ body {
 .pane-console {
   min-height: 0;
   background: var(--term-bg);
-  border-right: 3px solid var(--accent);
+  border-right: 3px solid var(--term-line);
 }
 
 .pane-right {
@@ -206,7 +211,21 @@ body {
   font-size: 14px;
   line-height: 1.45;
   color: var(--term-fg);
+  text-shadow: var(--term-glow);
+  /* Very faint scanlines; static (no flicker, no animation). */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(120, 255, 160, 0.035) 0,
+    rgba(120, 255, 160, 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
   cursor: text;
+}
+
+.console-screen ::selection {
+  background: rgba(67, 217, 108, 0.3);
+  text-shadow: none;
 }
 
 .console-out {
@@ -215,7 +234,7 @@ body {
 }
 
 .console-out.echo {
-  color: #ffffff;
+  color: var(--term-bright);
 }
 
 .console-out.note {
@@ -229,7 +248,7 @@ body {
 }
 
 .console-prompt {
-  color: #5fd7a3;
+  color: var(--term-prompt);
   white-space: pre;
 }
 
@@ -239,9 +258,10 @@ body {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #ffffff;
+  color: var(--term-bright);
+  text-shadow: var(--term-glow);
   font: inherit;
-  caret-color: #3bc9db;
+  caret-color: var(--term-prompt);
   padding: 0;
 }
 
@@ -294,6 +314,10 @@ body {
 .host.router .host-box {
   fill: #e9f4f6;
   stroke: var(--accent);
+}
+
+.host:not(.console-host) .console-caption {
+  display: none;
 }
 
 .host.console-host .host-box {
@@ -733,7 +757,7 @@ body {
     order: 2;
     height: 55dvh;
     border-right: 0;
-    border-bottom: 3px solid var(--accent);
+    border-bottom: 3px solid var(--term-line);
   }
 
   .pane-topology {

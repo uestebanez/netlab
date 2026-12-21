@@ -1,0 +1,64 @@
+{
+  "id": "2-1-lost-reply",
+  "title": "La respuesta perdida",
+  "console": "muelle-term",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [230, 140], "to": [230, 260] },
+    { "id": "lanH", "label": "10.0.3.0/24", "from": [530, 140], "to": [530, 260] }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [90, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "rt-principal",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
+        { "name": "eth2", "address": "10.0.3.1/24", "segment": "lanH" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "hab-srv",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.3.20/24", "segment": "lanH" } ],
+      "routes": []
+    }
+  ],
+  "intro": [
+    {
+      "title": "Un ping es ida y vuelta",
+      "body": "<p>Cuando haces <code>ping</code> viajan <b>dos</b> paquetes: la <b>petición</b> (de ti al destino) y la <b>respuesta</b> (del destino a ti). La respuesta es un paquete nuevo, y el destino necesita una ruta para devolvértelo: su <b>ruta de vuelta</b>.</p><p>Si le falta, la petición llega, pero la respuesta se pierde en silencio. Desde tu lado no aparece ningún aviso de error, solo <code>100% packet loss</code> («100 % de paquetes perdidos»).</p><p><b>Analogía:</b> mandas una carta con remite, pero el destinatario no sabe cómo hacer llegar correo a tu dirección. La carta llega, la lee, y su respuesta no sale nunca.</p>"
+    },
+    {
+      "title": "Lo que no puedes hacer",
+      "body": "<p>El servidor del hábitat (<b>hab-srv</b>, 10.0.3.20) está encendido y recibe tus mensajes, pero no sabe contestarte. Pruébalo con <code>ping 10.0.3.20</code>.</p><p>Hay una consecuencia: <code>ssh</code> (el programa que abre una consola en otra máquina) también es una conversación de ida y vuelta. Si hab-srv no puede contestarte, <code>ssh 10.0.3.20</code> acaba con <code>Connection timed out</code> («se agotó el tiempo de espera»). No puedes entrar en la máquina que tienes que arreglar.</p>"
+    },
+    {
+      "title": "Recordatorio: ssh y exit",
+      "body": "<p><code>ssh &lt;dirección&gt;</code> para entrar en otra máquina; <code>exit</code> para salir y volver a la anterior. El prompt (lo que ves antes del cursor) te dice dónde estás, por ejemplo <code>root@rt-principal:~#</code>. En el juego no se pide contraseña.</p><p>Si te saltaste la Academia, está en el paso 5.</p>"
+    },
+    {
+      "title": "El salto",
+      "body": "<p>La salida es un <b>salto</b>: entras en una máquina vecina que sí habla con hab-srv y, desde ella, entras en hab-srv.</p><p><b>Analogía:</b> no puedes llamar a alguien cuyo teléfono no devuelve llamadas, pero su vecino de al lado sí puede tocarle el timbre.</p><p>En el dibujo, ¿qué máquina comparte cable con hab-srv? Ya dentro de hab-srv, mira su tabla con <code>ip route</code>: ¿qué le falta para devolverte la respuesta?</p>"
+    }
+  ],
+  "goals": [
+    { "type": "ping", "from": "muelle-term", "to": "10.0.3.20" }
+  ],
+  "goalText": [
+    "Haz que muelle-term, tu consola, llegue con ping a hab-srv (10.0.3.20)."
+  ],
+  "hint": "Con ping y con ssh directo desde muelle-term no llegas: hab-srv te oye, pero no sabe contestarte. Entra primero en la máquina vecina que comparte cable con hab-srv y salta desde ella. Una vez dentro de hab-srv, mira su tabla con ip route: tiene su propia red, pero ¿tiene alguna ruta para devolver paquetes a otras redes?",
+  "logSource": "hab-srv",
+  "log": "Día 51: Recibimos cada mensaje de la sede. Contestamos a todos. Ninguna respuesta salió de la colonia.",
+  "outro": "<p>La respuesta también necesita una ruta de vuelta. Si no puedes entrar en la máquina que tienes que arreglar, salta desde un vecino que sí llegue.</p>",
+  "optimal": 1
+}
