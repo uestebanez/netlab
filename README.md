@@ -1,13 +1,16 @@
 # netlab
 
-A local web game to learn how IP packets are routed on Linux. You type real
+A web game to learn how IP packets are routed on Linux. You type real
 `ip route` / `ping` commands in a console, a drawing of the lab reacts, and each
 challenge ends when the simulated network reaches a goal state.
 
-Version 1 contains level group 1, "La tabla de rutas" (five challenges). The UI and the
-level texts are in Spanish; the commands follow Linux syntax and output.
+**Play online: <https://uestebanez.github.io/netlab/>**
 
-## Run
+Version 1 contains an optional tutorial group, "Primeros pasos" (four challenges), and level
+group 1, "La tabla de rutas" (five challenges), wrapped in a short story: the silent colony
+Thule-9. The UI and the level texts are in Spanish; the commands follow Linux syntax and output.
+
+## Run locally
 
 No dependencies and no build step. Modules and `fetch` need `http`, not `file://`, so serve
 the project root with any static server, for example:
@@ -27,11 +30,11 @@ js/game.js                     level loading, goal checking, undo/reset, progres
 js/engine/                     DOM-free simulation (importable from Node)
 js/shell/linux.js              Linux command syntax and output formats
 js/ui/                         console, topology drawing, tutor panel
-levels/                        level index and one JSON file per level
+levels/                        level index, story text and one JSON file per level
 docs/DESIGN.md                 design specification
 ```
 
-Progress (solved levels and best command count) is stored in `localStorage`.
+Progress (solved levels) is stored in the browser's `localStorage`.
 
 ## Adding a level
 
