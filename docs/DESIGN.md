@@ -155,6 +155,7 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 ```json
 { "type": "ping", "from": "A", "to": "10.0.2.20", "via": ["R2"], "notVia": ["R1"] }
 { "type": "routeExists", "host": "A", "dst": "default" }
+{ "type": "routeAbsent", "host": "A", "dst": "10.20.0.0/16" }
 ```
 ```json
 { "type": "maxStaticRoutes", "host": "A", "max": 1, "constraint": true }
@@ -162,6 +163,7 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 ```json
 { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
 ```
+`routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged).
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).

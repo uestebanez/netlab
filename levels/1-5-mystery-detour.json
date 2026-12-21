@@ -168,15 +168,21 @@
       "type": "ping",
       "from": "muelle-term",
       "to": "10.20.2.10"
+    },
+    {
+      "type": "routeAbsent",
+      "host": "muelle-term",
+      "dst": "10.20.0.0/16"
     }
   ],
   "goalText": [
     "Llega con ping a la antena de largo alcance (antena-srv, 10.20.1.10).",
-    "Llega con ping a la radiobaliza de emergencia (baliza-srv, 10.20.2.10)."
+    "Llega con ping a la radiobaliza de emergencia (baliza-srv, 10.20.2.10).",
+    "Elimina la ruta que provoca el desvío; un parche que la esquive no basta."
   ],
   "hint": "Haz ping a 10.20.1.10 y fíjate en quién responde 'Destination Net Unreachable' (From ...). Después usa ip route get 10.20.1.10: ¿qué ruta de tu terminal manda ese tráfico a rt-emergencia, que no conoce esa red? Esa es la que sobra.",
   "logSource": "antena-srv",
-  "log": "Ruta creada por <code>hk-protocolo-7</code>. Autorización: sede central. Motivo: «contención». Las llamadas de socorro llevaban nueve días saliendo… hacia ninguna parte.",
+  "log": "La ruta que desviaba las comunicaciones no fue un error. La creó <code>hk-protocolo-7</code>, una cuenta automática de Halvorsen-Kade, con autorización de la sede central. Motivo: «contención».<br>Durante nueve días, cada llamada de socorro de la colonia acabó en un router que no sabía enviarla a ninguna parte. Nadie las oyó.",
   "outro": "<p>Diagnostica antes de tocar: ping para ver el síntoma, <code>ip route get</code> para ver qué ruta se usa y <code>ip route</code> para encontrar la culpable. Borrar la ruta que sobra suele ser mejor que añadir otra para esquivarla.</p>",
   "optimal": 1
 }
