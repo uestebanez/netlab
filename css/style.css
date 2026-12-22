@@ -66,7 +66,9 @@ body {
 }
 
 .tabs {
-  flex: 1 1 auto;
+  /* Zero basis: when space is short the tabs wrap inside their area and the buttons keep their place. */
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -608,6 +610,24 @@ body {
   border-color: #3bc9db;
 }
 
+/* Language switch: flag of the language it leads to, plus its code. */
+.lang-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-flag {
+  display: block;
+  width: 20px;
+  height: 14px;
+}
+
+html[lang="es"] .flag-es,
+html[lang="en"] .flag-uk {
+  display: none;
+}
+
 .story-backdrop {
   position: fixed;
   inset: 0;
@@ -1043,4 +1063,27 @@ body {
 
 .topbar-btn + .topbar-btn {
   margin-left: 0;
+}
+
+/* Narrow windows: tighter tabs, so they still fit in one row next to the buttons. */
+@media (min-width: 801px) and (max-width: 1100px) {
+  .tab {
+    padding: 4px 9px;
+  }
+}
+
+/* Phones: brand and top-bar buttons share the first row, so the level tabs get a row of their own. */
+@media (max-width: 480px) {
+  .brand {
+    margin-right: auto;
+  }
+
+  .tabs {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .location {
+    order: 2;
+  }
 }

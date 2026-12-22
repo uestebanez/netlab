@@ -9,6 +9,17 @@ import { createTopology } from './ui/topology.js';
 import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
 import { showMap } from './ui/map.js';
+import {
+  t,
+  getLanguage,
+  setLanguage,
+  loadStoredLanguage,
+  storeLanguage,
+  overlayLevel,
+  overlayIndex,
+  overlayMap,
+  overlayStory,
+} from './i18n.js';
 
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Whether the story already opened by itself during this visit. */
@@ -18,6 +29,15 @@ const game = createGame();
 let currentView = null;
 /** Number of ssh animations still on their way; while any runs, the console highlight waits for it to arrive. */
 let pendingHostMoves = 0;
+/** Level on screen with its texts in the current language (null until one is loaded). */
+let shownLevel = null;
+/** Why the game could not be loaded, kept to show the message again in another language. */
+let loadError = null;
+/** Grows on every text refresh, so a slower, older one is discarded. */
+let textRefresh = 0;
+
+// Before any widget is created, so they start in the chosen language.
+setLanguage(loadStoredLanguage());
 
 /**
  * Returns the prompt of the host the console is on now ("root@A:~# ").
@@ -57,6 +77,8 @@ function handleCommand(line) {
   return { output: outcome.output, clear };
 }
 
+applyStaticTexts();
+
 const topology = createTopology(document.getElementById('topology'));
 const terminal = createConsole(document.getElementById('console'), { getPrompt, onCommand: handleCommand });
 
@@ -89,10 +111,104 @@ const tutor = createTutor(document.getElementById('tutor'), {
 /**
  * Builds the welcome line shown at the top of the console.
  * @param {import('./engine/network.js').Level} level - Current level.
- * @returns {string} Spanish note.
+ * @returns {string} Note in the current language.
  */
 function bannerFor(level) {
-  return `netlab - consola de ${level.console}. Escribe "help" para ver los comandos disponibles.`;
+  return t('console.banner', { host: level.console });
+}
+
+/**
+ * Writes the texts of the page itself (the elements marked in index.html), its language and its title.
+ * @returns {void}
+ */
+function applyStaticTexts() {
+  document.documentElement.lang = getLanguage();
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = t(node.dataset.i18n);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-label]')) {
+    node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+  }
+  for (const node of document.querySelectorAll('[data-i18n-title]')) {
+    node.title = t(node.dataset.i18nTitle);
+  }
+  document.title = shownLevel === null ? t('app.title') : `netlab - ${shownLevel.title}`;
+}
+
+/**
+ * Loads a file of the English translation, when English is the current language.
+ * @param {string} file - File name inside levels/en/.
+ * @returns {Promise<Object|null>} Its contents, or null in Spanish or when it is missing or broken.
+ */
+async function loadEnglish(file) {
+  if (getLanguage() !== 'en') {
+    return null;
+  }
+  try {
+    const response = await fetch(`levels/en/${file}`, { cache: 'no-cache' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Loads a file of levels/ with its texts in the current language.
+ * @param {string} file - File name inside levels/.
+ * @param {function(Object, (Object|null)): Object} overlay - Applies the translation to the Spanish data.
+ * @returns {Promise<Object>} The data; rejects when the Spanish file cannot be loaded.
+ */
+async function loadLocalized(file, overlay) {
+  const response = await fetch(`levels/${file}`, { cache: 'no-cache' });
+  if (!response.ok) {
+    throw new Error(`levels/${file}: HTTP ${response.status}`);
+  }
+  const [base, english] = await Promise.all([response.json(), loadEnglish(file)]);
+  return overlay(base, english);
+}
+
+/**
+ * Rewrites everything on screen in the current language. The game, the console history and the card
+ * of the tutor stay as they are.
+ * @returns {Promise<void>} Resolves when the texts are on screen (or a later refresh took over).
+ */
+async function refreshTexts() {
+  textRefresh += 1;
+  const token = textRefresh;
+  const levelId = currentView === null ? null : currentView.level.id;
+  const [indexText, levelText] = levelId === null
+    ? [null, null]
+    : await Promise.all([loadEnglish('index.json'), loadEnglish(`${levelId}.json`)]);
+  if (token !== textRefresh) {
+    return;
+  }
+  if (levelId !== (currentView === null ? null : currentView.level.id)) {
+    // Another level was started while loading: translate that one instead.
+    await refreshTexts();
+    return;
+  }
+  if (levelId !== null) {
+    cachedIndex = overlayIndex(baseIndex, indexText);
+    shownLevel = overlayLevel(currentView.level, levelText);
+  }
+  applyStaticTexts();
+  terminal.relabel();
+  const position = levelId === null ? -1 : groupPositionOf(cachedIndex, levelId);
+  const group = position < 0 ? undefined : cachedIndex.groups[position];
+  const next = position < 0 ? undefined : cachedIndex.groups[position + 1];
+  tutor.relabel(shownLevel, {
+    skipTab: levelId === null ? null : skipTabFor(cachedIndex, levelId),
+    groupTab: group === undefined ? '' : group.tab,
+    nextGroupTab: next === undefined ? null : next.tab,
+  });
+  if (shownLevel !== null) {
+    topology.relabel(shownLevel);
+    renderLocation(cachedIndex);
+    renderTabs(cachedIndex);
+  }
+  if (loadError !== null) {
+    showLoadError(loadError);
+  }
 }
 
 /**
@@ -107,7 +223,7 @@ function applyView(view, options = {}) {
     topology.setConsoleHost(view.consoleHost);
   }
   if (options.resetTutor) {
-    tutor.setLevel(view.level, false);
+    tutor.setLevel(shownLevel, false);
   }
   tutor.setGoals(view.goalStates);
   tutor.setStatus({ canUndo: view.canUndo });
@@ -120,7 +236,7 @@ function applyView(view, options = {}) {
 }
 
 /**
- * Shows where the player is in the top bar: "Reto N de M" ("Paso N de M" in training levels), title and one clickable dot per level
+ * Shows where the player is in the top bar: "Challenge N of M" ("Step N of M" in training levels), title and one clickable dot per level
  * of the group (the group itself is shown by the active tab).
  * @param {import('./game.js').LevelIndex} index - Level index.
  * @returns {void}
@@ -139,9 +255,9 @@ function renderLocation(index) {
   const position = group.levels.findIndex((l) => l.id === levelId);
   const solved = game.getProgress().solved;
 
-  const unit = currentView.level.optional ? 'Paso' : 'Reto';
+  const unit = t(currentView.level.optional ? 'unit.step' : 'unit.challenge');
   const where = document.createElement('span');
-  where.textContent = `${unit} ${position + 1} de ${group.levels.length}: ${currentView.level.title}`;
+  where.textContent = t('location.title', { unit, position: position + 1, total: group.levels.length, title: shownLevel.title });
   const dots = document.createElement('span');
   dots.className = 'location-dots';
   group.levels.forEach((entry, i) => {
@@ -160,8 +276,8 @@ function renderLocation(index) {
       dot.setAttribute('aria-disabled', 'true');
     }
     dot.className = classes.join(' ');
-    dot.title = locked ? `Supera el ${unit.toLowerCase()} ${i} para desbloquearlo` : entry.title;
-    dot.setAttribute('aria-label', locked ? `${unit} ${i + 1}: bloqueado` : `${unit} ${i + 1}: ${entry.title}`);
+    dot.title = locked ? t('location.lockedTip', { unit: unit.toLowerCase(), position: i }) : entry.title;
+    dot.setAttribute('aria-label', t(locked ? 'location.lockedLabel' : 'location.dotLabel', { unit, position: i + 1, title: entry.title }));
     dot.addEventListener('mousedown', (event) => event.preventDefault());
     dot.addEventListener('click', () => {
       if (i !== position && !locked) {
@@ -198,7 +314,7 @@ function isGroupSolved(group) {
  * Must be called after the level has been loaded in the game.
  * @param {import('./game.js').LevelIndex} index - Level index.
  * @param {string} levelId - Id of the level being shown.
- * @returns {string|null} Tab label (e.g. "Nivel 1"), or null when there is nowhere to skip to.
+ * @returns {string|null} Tab label (e.g. "Level 1"), or null when there is nowhere to skip to.
  */
 function skipTabFor(index, levelId) {
   const position = groupPositionOf(index, levelId);
@@ -265,7 +381,7 @@ function renderTabs(index) {
       classes.push('locked');
       tab.textContent = `🔒 ${group.tab}`;
       tab.setAttribute('aria-disabled', 'true');
-      tab.title = state === 'soon' ? 'Próximamente' : `Supera el ${index.groups[position - 1].tab} para desbloquearlo`;
+      tab.title = state === 'soon' ? t('tab.soon') : t('tab.lockedTip', { tab: index.groups[position - 1].tab });
     }
     tab.className = classes.join(' ');
     nav.append(tab);
@@ -273,7 +389,9 @@ function renderTabs(index) {
 }
 
 let indexPromise = null;
-/** @type {import('./game.js').LevelIndex|null} */
+/** @type {import('./game.js').LevelIndex|null} Index as stored (Spanish). */
+let baseIndex = null;
+/** @type {import('./game.js').LevelIndex|null} Index with its texts in the current language. */
 let cachedIndex = null;
 
 /**
@@ -283,7 +401,7 @@ let cachedIndex = null;
 function fetchIndexOnce() {
   if (indexPromise === null) {
     indexPromise = game.loadIndex().then((loaded) => {
-      cachedIndex = loaded;
+      baseIndex = loaded;
       return loaded;
     });
   }
@@ -296,11 +414,12 @@ function fetchIndexOnce() {
  * @returns {void}
  */
 function showLoadError(error) {
+  loadError = error;
   const box = document.getElementById('tutor');
   box.textContent = '';
   const message = document.createElement('p');
   message.className = 'load-error';
-  message.textContent = `No se pudo cargar el juego (${error.message}). Abre la página desde un servidor local: ejecuta "uv run python -m http.server 8000" en la carpeta del proyecto y visita http://localhost:8000.`;
+  message.textContent = t('app.loadError', { message: error.message });
   box.append(message);
 }
 
@@ -319,17 +438,25 @@ async function startLevel(id) {
       const fallback = group !== undefined && game.groupState(group.id) === 'open' ? game.firstUnsolvedLevelOf(group.id) : null;
       id = fallback !== null ? fallback : index.groups[0].levels[0].id;
     }
+    // The translation is loaded first, so the level appears on screen already translated.
+    const language = getLanguage();
+    const [indexText, levelText] = await Promise.all([loadEnglish('index.json'), loadEnglish(`${id}.json`)]);
     const view = await game.loadLevel(id);
     currentView = view;
-    topology.render(view.level);
-    terminal.reset(bannerFor(view.level));
-    tutor.setSkipTab(skipTabFor(index, view.level.id));
-    tutor.setLevel(view.level, true);
+    cachedIndex = overlayIndex(index, indexText);
+    shownLevel = overlayLevel(view.level, levelText);
+    topology.render(shownLevel);
+    terminal.reset(bannerFor(shownLevel));
+    tutor.setSkipTab(skipTabFor(cachedIndex, view.level.id));
+    tutor.setLevel(shownLevel, true);
     applyView(view);
-    renderLocation(index);
-    renderTabs(index);
-    document.title = `netlab - ${view.level.title}`;
+    renderLocation(cachedIndex);
+    renderTabs(cachedIndex);
+    document.title = `netlab - ${shownLevel.title}`;
     terminal.focus();
+    if (language !== getLanguage()) {
+      refreshTexts();
+    }
   } catch (error) {
     showLoadError(error);
     return;
@@ -376,12 +503,13 @@ function isStoryHidden() {
  */
 async function openStory() {
   let story;
+  let language;
   try {
-    const response = await fetch('levels/story.json', { cache: 'no-cache' });
-    if (!response.ok) {
-      return;
-    }
-    story = await response.json();
+    // Loaded again if the language changes on the way.
+    do {
+      language = getLanguage();
+      story = await loadLocalized('story.json', overlayStory);
+    } while (language !== getLanguage());
   } catch {
     return;
   }
@@ -416,17 +544,17 @@ async function openMap() {
     if (group === undefined) {
       return;
     }
-    const load = async (path) => {
-      const response = await fetch(path, { cache: 'no-cache' });
-      if (!response.ok) {
-        throw new Error(`${path}: HTTP ${response.status}`);
-      }
-      return response.json();
-    };
-    const [map, ...levels] = await Promise.all([
-      load(`levels/${group.map}.json`),
-      ...group.levels.map((l) => load(`levels/${l.id}.json`)),
-    ]);
+    let map;
+    let levels;
+    let language;
+    // Loaded again if the language changes on the way.
+    do {
+      language = getLanguage();
+      [map, ...levels] = await Promise.all([
+        loadLocalized(`${group.map}.json`, overlayMap),
+        ...group.levels.map((l) => loadLocalized(`${l.id}.json`, overlayLevel)),
+      ]);
+    } while (language !== getLanguage());
     showMap({ map, levels, solved: game.getProgress().solved, onClose: () => terminal.focus() });
   } catch {
     // A missing map file only disables the map; the game itself keeps working.
@@ -443,6 +571,14 @@ const storyButton = document.getElementById('story-button');
 storyButton.addEventListener('mousedown', (event) => event.preventDefault());
 storyButton.addEventListener('click', () => {
   openStory();
+});
+
+const languageButton = document.getElementById('language-button');
+languageButton.addEventListener('mousedown', (event) => event.preventDefault());
+languageButton.addEventListener('click', () => {
+  setLanguage(getLanguage() === 'es' ? 'en' : 'es');
+  storeLanguage();
+  refreshTexts();
 });
 
 boot();

@@ -1,0 +1,26 @@
+{
+  "title": "Your interfaces: ip addr",
+  "intro": [
+    {
+      "title": "Interfaces and IP addresses",
+      "body": "<p>A machine connects to the network through one or more <b>interfaces</b>. Each interface is one network connection (for example, the socket the cable plugs into). In Linux they are called <code>eth0</code>, <code>eth1</code>…</p><p>Each interface has an <b>IP address</b>: four numbers, such as <code>10.0.1.10</code>, that identify the machine on that network, just as a house number identifies one house on its street.</p><p>The command <code>ip addr</code> (or <code>ip a</code> for short) shows all the machine's interfaces and their addresses.</p>"
+    },
+    {
+      "title": "Reading the eth0 interface",
+      "body": "<p>These are the important lines for <code>eth0</code> on A:</p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>2: eth0:</code></td><td>The name of the interface. It is A's connection to the 10.0.1.0/24 network in the drawing</td></tr><tr><td><code>state UP</code></td><td>The interface is switched on and working (if it said DOWN, it would be no use)</td></tr><tr><td><code>link/ether 02:00:00:00:01:01</code></td><td>The <b>MAC address</b>: a unique identifier for the interface, like a serial number. Machines on the same cable use it to talk to each other directly</td></tr><tr><td><code>inet 10.0.1.10/24</code></td><td>Its IP address (<code>10.0.1.10</code>) followed by the <b>mask</b> (<code>/24</code>): the first three numbers, 10.0.1, are the network; the last one identifies the machine within it</td></tr><tr><td><code>brd 10.0.1.255</code></td><td>The <b>broadcast</b> address: a message sent to it reaches every machine on the network at once</td></tr></table><p>You can ignore the rest of the output for now.</p>"
+    },
+    {
+      "title": "The lo interface (loopback)",
+      "body": "<p>Besides <code>eth0</code>, you will see another interface called <code>lo</code>, with the address <code>127.0.0.1</code>. This is the <b>loopback interface</b>: it does not go out to any cable. It lets the machine talk to itself.</p><p>That is why <code>127.0.0.1</code> always means “me”. It is not in the drawing because it does not connect to anyone else.</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>Your console is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ip addr</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (a <b>router</b>: a machine with several connections that passes packets from one network to another) and S (a server). Type <code>ip addr</code> in the console.</p>"
+    }
+  ],
+  "goalText": [
+    "Type ip addr in the console to see A's interfaces."
+  ],
+  "hint": "Type exactly: ip addr (with a space between the two words) and press Enter.",
+  "outro": "<p>Each interface has a name, an IP address with its mask, and a MAC address; <code>ip addr</code> shows them to you.</p>"
+}

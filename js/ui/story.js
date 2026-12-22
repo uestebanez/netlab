@@ -1,8 +1,10 @@
 /**
  * Story screen: the opening transmission of the campaign, shown as an overlay on top of the game.
- * The text comes from levels/story.json (Spanish).
+ * The text comes from levels/story.json (with its translation applied by the caller).
  * @module ui/story
  */
+
+import { t } from '../i18n.js';
 
 /**
  * Story text, as stored in levels/story.json.
@@ -26,7 +28,7 @@ export function showStory(story, options) {
   dialog.className = 'story';
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-label', 'Historia');
+  dialog.setAttribute('aria-label', t('story.label'));
 
   const header = document.createElement('p');
   header.className = 'story-header';
@@ -50,11 +52,11 @@ export function showStory(story, options) {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = options.hidden;
-  label.append(checkbox, document.createTextNode(' No volver a mostrar'));
+  label.append(checkbox, document.createTextNode(` ${t('story.hide')}`));
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'btn btn-primary';
-  start.textContent = 'Empezar';
+  start.textContent = t('story.start');
   footer.append(label, start);
   dialog.append(footer);
   backdrop.append(dialog);

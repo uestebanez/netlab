@@ -1,0 +1,25 @@
+{
+  "title": "The most specific wins",
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>The infirmary server refuses any connection that arrives through the main router: it only accepts those that come in through the emergency router. Someone set it up that way in the last few days. Send your infirmary traffic that way, without cutting off the rest: the habitat must still be reached through the main router.</p><p>A ping that works is not enough: what matters is <b>which way</b> it goes. The animation in the drawing shows you the path.</p>"
+    },
+    {
+      "title": "Several routes match at once",
+      "body": "<p>A destination can match <b>several routes at once</b>. A route “matches” an address if the address starts the same way as the route's prefix, for as many bits as the number after the slash says.</p><p>For example, for the address <code>10.0.9.5</code>:</p><table class=\"card-table\"><tr><th>Route</th><th>What it demands</th><th>Does it match 10.0.9.5?</th></tr><tr><td><code>default</code> (/0)</td><td>Nothing: 0 bits have to match</td><td>Yes</td></tr><tr><td><code>10.0.9.0/24</code></td><td>That it starts with 10.0.9</td><td>Yes, and it demands more</td></tr><tr><td><code>10.0.3.0/24</code></td><td>That it starts with 10.0.3</td><td>No</td></tr></table><p>When several match, Linux picks the one that <b>demands the most</b>: the one with the longest prefix (this is called <i>longest prefix match</i>). The order they were added in makes no difference.</p>"
+    },
+    {
+      "title": "The one that demands the most",
+      "body": "<p><b>Analogy:</b> telephone prefixes. Imagine two rules: “calls starting with +34 → operator A” and “calls starting with +34 943 → operator B”. A call to +34 943 123 456 matches both, and the one that demands more digits wins: it goes through operator B. A call to +34 91… only matches the first.</p><p>Routes work the same way: the bigger the number after the slash, the more it demands and the more specific it is. <code>/0</code> (default) &lt; <code>/16</code> &lt; <code>/24</code> &lt; <code>/32</code>. A <code>/32</code> describes one single address; if you type an IP address without a mask, as in <code>ip route add 10.0.9.5 via ...</code>, Linux takes it to mean <code>/32</code>.</p><p>To see which route wins for an address, use <code>ip route get 10.0.9.5</code>: it tells you which neighbour the packet would leave through.</p>"
+    }
+  ],
+  "goalText": [
+    "Make the ping to the infirmary (enfermeria-srv, 10.0.9.5) go through rt-emergencia.",
+    "Keep reaching the habitat (hab-srv, 10.0.3.20) with ping.",
+    "Your terminal's default route still exists."
+  ],
+  "hint": "The default route sends everything to the main router. Add a more specific route just for the network 10.0.9.0/24 (or just for the address 10.0.9.5) whose gateway is rt-emergencia on your network (10.0.1.2). It will win because its prefix is longer.",
+  "log": "Dr Reyes, last entry: “Medical traffic goes through the emergency router. The main one is not ours any more”.",
+  "outro": "<p>Of all the routes that match, the one with the longest prefix wins, not the first one or the newest one. That is why a default route can live alongside more specific exceptions.</p>"
+}

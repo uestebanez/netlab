@@ -1,0 +1,27 @@
+{
+  "title": "Direct or through a router?",
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>Your terminal does have a route to the outer sensors, but it does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
+    },
+    {
+      "title": "Two kinds of route",
+      "body": "<p>So far all your routes have had <code>via</code>. But there is another kind, without <code>via</code>, that ends in <code>dev eth0</code> (<i>dev</i> is short for “device”: the network interface to leave through).</p><ul><li><b>With <code>via</code></b>: “the destination is not on my cable; hand it to the router”.</li><li><b>Without <code>via</code></b>: “the destination is on this very cable; look for it directly”.</li></ul><p>A <b>cable</b> (or segment) is the local network an interface is plugged into: all the machines that can see each other without going through a router.</p>"
+    },
+    {
+      "title": "Finding someone on the same cable (ARP)",
+      "body": "<p>To deliver a packet to someone on the same cable, your machine shouts for them: <i>“who has the IP address 10.0.6.20?”</i>. That is <b>ARP</b>: the protocol that finds out which network card has a particular IP address. If nobody answers, the packet cannot be delivered.</p><p><b>Analogy:</b> shouting “which one of you is Marta?” in a crowded room. If Marta is in another room, nobody answers.</p><p>When that happens, ping tells you with <code>Destination Host Unreachable</code>.</p>"
+    },
+    {
+      "title": "This time something is already wrong",
+      "body": "<p>In this challenge your terminal already has a route to 10.0.6.0/24, but it is written wrong. Look at the table with <code>ip route</code> and compare it with what <code>ip route get 10.0.6.20</code> says: is there a <code>via</code>? Look at the drawing too: there is a router between your terminal and sensores-srv.</p><p>To change a route that already exists, use <code>ip route replace &lt;prefix&gt; via &lt;gateway&gt;</code> (it adds the route, or takes the place of the one already there for that prefix). If you use <code>add</code> with a prefix that already exists, Linux replies <code>RTNETLINK answers: File exists</code>. You can also delete it with <code>ip route del &lt;prefix&gt;</code> and add it again, but that costs two changes instead of one.</p>"
+    }
+  ],
+  "goalText": [
+    "Reach the outer sensor server (sensores-srv, 10.0.6.20) with ping."
+  ],
+  "hint": "Your terminal's route to 10.0.6.0/24 says “it is on my cable” (dev eth0), but sensores-srv is on the other side of the main router. Change it to a route that hands the packets to rt-principal (10.0.1.1) with via; replace will swap one for the other.",
+  "log": "Day 50: the outer sensors pick up movement in the north sector. Nobody is assigned there.",
+  "outro": "<p>A route without <code>via</code> says “the destination is on my own cable” and looks for it with ARP; with <code>via</code>, it hands it to the router. A <code>dev</code> where there should be a <code>via</code> is a classic mistake.</p>"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Ask without sending: ip route get",
+  "intro": [
+    {
+      "title": "Asking which route would be used",
+      "body": "<p>A routing table can have many lines, and it is not always obvious which one applies to a particular destination. The command <code>ip route get</code> (<code>ip r g</code> for short) asks Linux just that: “if you sent a packet to this address, which route would you use?”</p><p>It is only a question: it <b>sends nothing</b> to the network. For example: <code>ip route get 10.0.1.20</code>.</p>"
+    },
+    {
+      "title": "Two different answers",
+      "body": "<p>Ask about B (<code>10.0.1.20</code>, on your own cable) and about S (<code>10.0.2.20</code>, on the far side of R1). You will see this:</p><table class=\"card-table\"><tr><th>Destination</th><th>Answer</th></tr><tr><td>B</td><td><code>10.0.1.20 dev eth0 src 10.0.1.10 uid 0</code></td></tr><tr><td>S</td><td><code>10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0</code></td></tr></table><ul><li><b>B, no <code>via</code></b>: it is on your cable, so A hands it the packet directly.</li><li><b>S, with <code>via 10.0.1.1</code></b>: it is not on your cable, so A gives the packet to R1 to pass on.</li><li><code>dev eth0</code> is the outgoing interface and <code>src 10.0.1.10</code> is the address A will use as the sender.</li></ul><p>The details <code>uid 0</code> and <code>cache</code> (the second line) are Linux internals: ignore them.</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>Every time you use this command, the drawing animates the path the packet would take: to B it goes straight along the cable, and to S it goes through R1. (The game draws this to help you; the real command only prints text.)</p><p>Ask about both addresses: <code>ip route get 10.0.1.20</code> and <code>ip route get 10.0.2.20</code>, and compare the answers.</p>"
+    }
+  ],
+  "goalText": [
+    "Ask for the route to B: ip route get 10.0.1.20",
+    "Ask for the route to S: ip route get 10.0.2.20"
+  ],
+  "hint": "Type each command separately: ip route get 10.0.1.20 and then ip route get 10.0.2.20. Notice which of the two answers has via in it.",
+  "outro": "<p><code>ip route get</code> tells you, without sending anything, whether a destination is reached directly (no <code>via</code>) or through a router (with <code>via</code>).</p>"
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Can I reach it? ping",
+  "intro": [
+    {
+      "title": "Checking whether you can get there",
+      "body": "<p><code>ping</code> sends a test message to an address and waits for the reply. It uses <b>ICMP</b>, the protocol IP uses for diagnostics and error notices. If the reply arrives, both the way there and the way back are working.</p><p>Example: <code>ping 10.0.2.20</code>. The real ping never stops by itself: you have to cut it off with <code>Ctrl+C</code>. That is why <code>^C</code> appears in the output. With <code>ping -c 4 10.0.2.20</code> it sends only 4 messages and stops without needing <code>^C</code>.</p>"
+    },
+    {
+      "title": "Reading a ping that works",
+      "body": "<p>Each reply is one line, like this:</p><p><code>64 bytes from 10.0.2.20: icmp_seq=1 ttl=63 time=0.6 ms</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>64 bytes from 10.0.2.20</code></td><td>A reply arrived from that address</td></tr><tr><td><code>icmp_seq=1</code></td><td>The number of the message (1, 2, 3…), so you can tell if one gets lost</td></tr><tr><td><code>ttl=63</code></td><td><b>TTL</b> (<i>time to live</i>): a counter that starts at 64 and goes down by 1 at each router. If it reached 0 the packet would be thrown away, so no packet goes round in circles for ever. Here the reply left S with 64 and arrives with 63 because there is one router (R1) on the way back</td></tr><tr><td><code>time=0.6 ms</code></td><td>How many milliseconds the round trip took (the exact value varies)</td></tr></table>"
+    },
+    {
+      "title": "The statistics at the end",
+      "body": "<p>When it finishes, ping sums up the result:</p><table class=\"card-table\"><tr><th>Line</th><th>Meaning</th></tr><tr><td><code>4 packets transmitted, 4 received, 0% packet loss</code></td><td>4 messages were sent, 4 came back and none was lost</td></tr><tr><td><code>rtt min/avg/max/mdev = …</code></td><td>Round-trip times (<i>rtt</i> stands for <i>round trip time</i>): minimum, average, maximum and deviation. You can ignore this for now</td></tr></table><p>If nothing comes back, instead of <code>received</code> you will see <code>0 received</code> and <code>100% packet loss</code>.</p>"
+    },
+    {
+      "title": "A ping that fails",
+      "body": "<p>Try <code>ping 10.0.3.5</code> as well. That network does not exist in the drawing, and you will see lines like this:</p><p><code>From 10.0.1.1 icmp_seq=1 Destination Net Unreachable</code></p><p>It means: <i>“that network cannot be reached”</i>. The one saying so is <code>10.0.1.1</code>, that is, R1: A handed it the packet (because A's default route sends it there), but R1 has no route to 10.0.3.5 and reports the error with an ICMP message.</p><p>At the end you will see <code>0 received, +4 errors, 100% packet loss</code>. Run both pings: <code>ping 10.0.2.20</code> (works) and <code>ping 10.0.3.5</code> (fails). Watch the path move in the drawing.</p>"
+    }
+  ],
+  "goalText": [
+    "Ping server S: ping 10.0.2.20",
+    "Ping a network with no route and read the error: ping 10.0.3.5"
+  ],
+  "hint": "Type each command separately: ping 10.0.2.20 and then ping 10.0.3.5. If you do not want to wait, you can also use ping -c 2 10.0.2.20.",
+  "outro": "<p>ping tells you whether there is a way there and back, and if it fails, the error message (and who sends it) tells you where to look.</p>"
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Your table: ip route",
+  "intro": [
+    {
+      "title": "The routing table",
+      "body": "<p>A <b>packet</b> is each small piece of data that travels across the network. Before sending one, a machine checks its <b>routing table</b>: a list of rules that say “to reach this network, leave this way”.</p><p>The command <code>ip route</code> (<code>ip r</code> for short) shows it. On A there are two lines:</p><table class=\"card-table\"><tr><td><code>default via 10.0.1.1 dev eth0</code></td></tr><tr><td><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></td></tr></table><p>Let's read them one at a time, starting with the second.</p>"
+    },
+    {
+      "title": "The route to your own network",
+      "body": "<p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Destination: every address in the 10.0.1.0/24 network</td></tr><tr><td><code>dev eth0</code></td><td>They leave through the <code>eth0</code> interface (an <b>interface</b> is each of the machine's network connections)</td></tr><tr><td><i>(no <code>via</code>)</i></td><td>The destination is on your own cable: the packet is delivered straight to the machine, without going through any router</td></tr><tr><td><code>proto kernel</code></td><td>Linux created it by itself when the interface was given its IP address</td></tr><tr><td><code>scope link</code></td><td>It is only valid on that cable</td></tr><tr><td><code>src 10.0.1.10</code></td><td>The IP address A will put as the sender on those packets</td></tr></table>"
+    },
+    {
+      "title": "The default route",
+      "body": "<p><code>default via 10.0.1.1 dev eth0</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>default</code></td><td>Everything else: any destination that does not match a more specific rule</td></tr><tr><td><code>via 10.0.1.1</code></td><td>Hand the packet to that neighbour, which is R1 in the drawing. A <b>router</b> is a machine that passes packets from one network to another; the address you hand them to is called the <b>gateway</b></td></tr><tr><td><code>dev eth0</code></td><td>It leaves through the <code>eth0</code> interface</td></tr></table><p>This one does have <code>via</code>: the destination is not on your cable, so you give the packet to R1 and let it deal with it. When several rules match, Linux prefers the most specific one; you will see this later in the challenges.</p>"
+    },
+    {
+      "title": "Your turn",
+      "body": "<p>In short: <b>no <code>via</code></b> = the destination is on your cable (direct delivery); <b>with <code>via</code></b> = you give it to a router.</p><p>In the drawing, B is on your own cable (so you reach it directly) and S is on the far side of R1 (so you need the router).</p><p>Type <code>ip route</code> in the console and check that you see those two lines.</p>"
+    }
+  ],
+  "goalText": [
+    "Type ip route in the console to see A's routing table."
+  ],
+  "hint": "Type exactly: ip route (ip r works too) and press Enter.",
+  "outro": "<p>A line without <code>via</code> means direct delivery on your own cable; a line with <code>via</code> means “give it to that router”.</p>"
+}

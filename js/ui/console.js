@@ -4,6 +4,8 @@
  * @module ui/console
  */
 
+import { t } from '../i18n.js';
+
 /**
  * Answer of the command handler.
  * @typedef {Object} CommandResponse
@@ -22,7 +24,7 @@
  * Creates the terminal inside a container element.
  * @param {HTMLElement} root - Container that will hold the terminal.
  * @param {ConsoleOptions} options - Prompt and command handler.
- * @returns {{print: function(string, string=): void, clear: function(): void, reset: function(string): void, focus: function(): void, refreshPrompt: function(): void}} Terminal controller.
+ * @returns {{print: function(string, string=): void, clear: function(): void, reset: function(string): void, focus: function(): void, refreshPrompt: function(): void, relabel: function(): void}} Terminal controller.
  */
 export function createConsole(root, options) {
   const history = [];
@@ -45,7 +47,6 @@ export function createConsole(root, options) {
   input.spellcheck = false;
   input.autocomplete = 'off';
   input.autocapitalize = 'off';
-  input.setAttribute('aria-label', 'Consola de comandos');
   inputLine.append(promptEl, input);
   screen.append(log, inputLine);
   root.append(screen);
@@ -142,6 +143,14 @@ export function createConsole(root, options) {
     window.setTimeout(() => input.setSelectionRange(value.length, value.length), 0);
   }
 
+  /**
+   * Rewrites the widget's own texts in the current language. Lines already printed stay as they are.
+   * @returns {void}
+   */
+  function relabel() {
+    input.setAttribute('aria-label', t('console.input'));
+  }
+
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -177,6 +186,7 @@ export function createConsole(root, options) {
     }
   });
 
+  relabel();
   refreshPrompt();
-  return { print, clear, reset, focus, refreshPrompt };
+  return { print, clear, reset, focus, refreshPrompt, relabel };
 }

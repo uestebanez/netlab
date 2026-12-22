@@ -4,19 +4,21 @@
  * @module ui/topology
  */
 
+import { t } from '../i18n.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VIEW_WIDTH = 760;
 const VIEW_HEIGHT = 400;
 const HOST_WIDTH = 124;
 const HOST_HEIGHT = 44;
 
-/** Human-readable (Spanish) label shown at the point where a packet stops. */
-const FAILURE_LABELS = {
-  net_unreachable_local: 'sin ruta',
-  net_unreachable: 'sin ruta',
-  host_unreachable: 'ARP sin respuesta',
-  ttl_exceeded: 'TTL agotado',
-  dropped: 'descartado',
+/** String key of the label shown at the point where a packet stops, by trace outcome. */
+const FAILURE_KEYS = {
+  net_unreachable_local: 'topology.noRoute',
+  net_unreachable: 'topology.noRoute',
+  host_unreachable: 'topology.noArp',
+  ttl_exceeded: 'topology.ttlExpired',
+  dropped: 'topology.dropped',
 };
 
 /**
@@ -85,7 +87,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, relabel: function(Object): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -93,6 +95,10 @@ export function createTopology(root) {
   let hostPos = {};
   let anchors = {};
   let hostGroups = {};
+  /** Translatable texts of each host box. */
+  let hostTexts = [];
+  /** Failure mark on screen, kept so it can be redrawn in another language (null when there is none). */
+  let failure = null;
   let runToken = 0;
 
   /**
@@ -100,6 +106,7 @@ export function createTopology(root) {
    * @returns {void}
    */
   function clearOverlay() {
+    failure = null;
     if (overlay !== null) {
       overlay.textContent = '';
     }
@@ -167,12 +174,12 @@ export function createTopology(root) {
     hostPos = {};
     anchors = {};
     hostGroups = {};
+    hostTexts = [];
 
     svg = svgEl('svg', {
       viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
       class: 'topo-svg',
       role: 'img',
-      'aria-label': `Esquema de red del reto ${level.title}`,
       preserveAspectRatio: 'xMidYMid meet',
     });
 
@@ -215,22 +222,48 @@ export function createTopology(root) {
         x: host.pos[0] - HOST_WIDTH / 2, y: host.pos[1] - HOST_HEIGHT / 2, width: HOST_WIDTH, height: HOST_HEIGHT, rx: 10, class: 'host-box',
       }));
       group.append(svgEl('text', { x: host.pos[0], y: host.pos[1] - 2, 'text-anchor': 'middle', class: 'host-name' }, host.name));
-      group.append(svgEl('text', { x: host.pos[0], y: host.pos[1] + 13, 'text-anchor': 'middle', class: 'host-kind' }, host.forward ? 'router' : 'equipo'));
+      const kind = svgEl('text', { x: host.pos[0], y: host.pos[1] + 13, 'text-anchor': 'middle', class: 'host-kind' });
+      group.append(kind);
       // Every host carries the caption; the style only shows it on the console host.
-      group.append(svgEl('text', {
+      const caption = svgEl('text', {
         x: host.pos[0], y: host.pos[1] + HOST_HEIGHT / 2 + 14, 'text-anchor': 'middle', class: 'console-caption',
-      }, 'tu consola'));
+      });
+      group.append(caption);
+      hostTexts.push({ kind, caption, forward: host.forward });
       hostGroups[host.name] = group;
       hostLayer.append(group);
     }
 
     svg.append(segmentLayer, linkLayer, hostLayer, labelLayer, overlay);
     root.append(svg);
+    relabel(level);
     setConsoleHost(level.console);
   }
 
   /**
-   * Highlights the host the console is on and shows the "tu consola" caption under it.
+   * Rewrites the texts of the drawing in the current language, without redrawing it, so a running
+   * animation and its marks are kept.
+   * @param {import('../engine/network.js').Level} level - Level on screen, with its translated title.
+   * @returns {void}
+   */
+  function relabel(level) {
+    if (svg === null) {
+      return;
+    }
+    svg.setAttribute('aria-label', t('topology.diagram', { title: level.title }));
+    for (const { kind, caption, forward } of hostTexts) {
+      kind.textContent = t(forward ? 'topology.router' : 'topology.host');
+      caption.textContent = t('topology.console');
+    }
+    if (failure !== null) {
+      const { hostName, outcome, mark } = failure;
+      mark.remove();
+      showFailure(hostName, outcome);
+    }
+  }
+
+  /**
+   * Highlights the host the console is on and shows the "your console" caption under it.
    * @param {string} name - Name of the host the console is on now.
    * @returns {void}
    */
@@ -311,10 +344,11 @@ export function createTopology(root) {
   /**
    * Shows a red cross and a short label above (or below) the host where a packet stopped.
    * @param {string} hostName - Host where the packet stopped.
-   * @param {string} text - Short Spanish label.
+   * @param {string} outcome - Trace outcome that says why it stopped.
    * @returns {void}
    */
-  function showFailure(hostName, text) {
+  function showFailure(hostName, outcome) {
+    const text = t(FAILURE_KEYS[outcome] || 'topology.failed');
     const pos = hostPos[hostName];
     const below = pos[1] < 70;
     const y = below ? pos[1] + HOST_HEIGHT / 2 + 20 : pos[1] - HOST_HEIGHT / 2 - 18;
@@ -324,6 +358,7 @@ export function createTopology(root) {
     group.append(svgEl('text', { x: pos[0] - width / 2 + 16, y: y + 5, 'text-anchor': 'middle', class: 'failure-cross' }, '✕'));
     group.append(svgEl('text', { x: pos[0] - width / 2 + 28, y: y + 4, 'text-anchor': 'start', class: 'failure-text' }, text));
     overlay.append(group);
+    failure = { hostName, outcome, mark: group };
   }
 
   /**
@@ -354,7 +389,7 @@ export function createTopology(root) {
       dot.remove();
     } else {
       dot.remove();
-      showFailure(last.host, FAILURE_LABELS[traceResult.outcome] || 'fallo');
+      showFailure(last.host, traceResult.outcome);
     }
   }
 
@@ -380,5 +415,5 @@ export function createTopology(root) {
     await playTrace(effect.reply, 'reply', token);
   }
 
-  return { render, animate, clearAnimation, setConsoleHost };
+  return { render, animate, clearAnimation, setConsoleHost, relabel };
 }

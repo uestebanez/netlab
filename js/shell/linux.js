@@ -26,6 +26,7 @@ import {
   trace,
   ping,
 } from '../engine/network.js';
+import { t } from '../i18n.js';
 
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
@@ -60,21 +61,6 @@ import {
 const PING_COUNT_LIMIT = 20;
 
 const INCOMPLETE = 'Command line is not complete. Try option "help"';
-
-const HELP_TEXT = [
-  'Comandos disponibles en este laboratorio:',
-  '  ip addr                                     muestra las interfaces y sus direcciones',
-  '  ip route                                    muestra la tabla de rutas',
-  '  ip route add <prefijo> via <gateway>        añade una ruta (opcional: dev <interfaz>)',
-  '  ip route del <prefijo>                      borra una ruta',
-  '  ip route replace <prefijo> via <gateway>    añade una ruta o sustituye la existente',
-  '  ip route get <ip>                           dice qué ruta usaría un paquete hacia esa IP',
-  '  ping [-c N] <ip>                            envia paquetes de prueba (eco ICMP)',
-  '  ssh <máquina|ip>                            entra en otra máquina',
-  '  exit                                        vuelve a la máquina anterior',
-  '  clear                                       limpia la consola',
-  '  help                                        muestra esta ayuda',
-].join('\n');
 
 const IP_USAGE = [
   'Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }',
@@ -141,7 +127,7 @@ export function execute(line, ctx) {
     case 'clear':
       return result('', [{ type: 'clear' }]);
     case 'help':
-      return result(HELP_TEXT);
+      return result(t('shell.help'));
     default:
       return result(`bash: ${cmd}: command not found`);
   }

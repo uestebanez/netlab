@@ -3,24 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>netlab - aprende enrutamiento IP</title>
+  <title>netlab</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
     <span class="brand"><span class="brand-mark">&#9679;</span> netlab</span>
-    <nav id="tabs" class="tabs" aria-label="Niveles"></nav>
-    <button id="map-button" type="button" class="topbar-btn">Mapa</button>
-    <button id="story-button" type="button" class="topbar-btn">Historia</button>
+    <nav id="tabs" class="tabs" data-i18n-label="topbar.levels"></nav>
+    <button id="map-button" type="button" class="topbar-btn" data-i18n="topbar.map"></button>
+    <button id="story-button" type="button" class="topbar-btn" data-i18n="topbar.story"></button>
+    <button id="language-button" type="button" class="topbar-btn lang-button" data-i18n-label="language.switch" data-i18n-title="language.switch">
+      <!-- Flag of the language the button switches to; the style picks it from <html lang>. -->
+      <svg class="lang-flag flag-uk" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+        <rect width="20" height="14" fill="#012169"/>
+        <path d="M0 0L20 14M20 0L0 14" stroke="#ffffff" stroke-width="3"/>
+        <path d="M0 0L20 14M20 0L0 14" stroke="#c8102e" stroke-width="1.2"/>
+        <path d="M10 0V14M0 7H20" stroke="#ffffff" stroke-width="4.6"/>
+        <path d="M10 0V14M0 7H20" stroke="#c8102e" stroke-width="2.6"/>
+      </svg>
+      <svg class="lang-flag flag-es" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+        <rect width="20" height="14" fill="#aa151b"/>
+        <rect y="3.5" width="20" height="7" fill="#f1bf00"/>
+        <rect x="4.5" y="5" width="3" height="4" rx="1" fill="#aa151b"/>
+      </svg>
+      <span data-i18n="language.code"></span>
+    </button>
     <span id="location" class="location" aria-live="polite"></span>
   </header>
   <main class="layout">
-    <section class="pane-console" aria-label="Consola">
+    <section class="pane-console" data-i18n-label="pane.console">
       <div id="console"></div>
     </section>
     <section class="pane-right">
-      <div id="topology" class="pane-topology" aria-label="Esquema de la red"></div>
-      <div id="tutor" class="pane-tutor" aria-label="Tutor"></div>
+      <div id="topology" class="pane-topology" data-i18n-label="pane.topology"></div>
+      <div id="tutor" class="pane-tutor" data-i18n-label="pane.tutor"></div>
     </section>
   </main>
   <script type="module" src="js/main.js"></script>

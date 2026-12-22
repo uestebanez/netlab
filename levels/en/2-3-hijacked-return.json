@@ -1,0 +1,24 @@
+{
+  "title": "The hijacked return",
+  "intro": [
+    {
+      "title": "The prospecting post",
+      "body": "<p>The last stretch of the north: the prospecting post (<b>prosp-srv</b>, 10.30.2.20), behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your console.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
+    },
+    {
+      "title": "Ask the one who replies",
+      "body": "<p>When a reply gets lost, the place to ask is the machine that has to send it. Get into it (jump from rt-norte) and ask it about the way back:</p><p><code>ip route get 10.0.1.10</code></p><p>It tells you which <b>gateway</b> (the neighbour it hands the packet to) the reply to your console would leave through. Compare that gateway with the one in its default route, and look in <code>ip route</code> for the rule that is causing it.</p>"
+    },
+    {
+      "title": "More specific is not always better",
+      "body": "<p>You saw this in Level 1: if several routes match, the most specific one (the one with the longest prefix) wins, even if it is wrong. And if it points to a gateway that no longer exists, nobody answers the question “who has this IP address?” (that is <b>ARP</b>) and the packet does not get out.</p><p><b>Analogy:</b> a postal worker with a note saying “letters for this neighbourhood go to the office on X Street”. They follow it before the general rule... and that office closed long ago.</p><p>As in “The mystery detour”, the right answer is to remove the bad route, not to cover it with another one. You can <b>delete</b> it or <b>correct</b> it so that it points to the right neighbour: the challenge accepts both.</p>"
+    }
+  ],
+  "goalText": [
+    "Make muelle-term, your console, reach prosp-srv (10.30.2.20) with ping.",
+    "On prosp-srv, remove the route that hijacks the replies: delete it or correct it (covering it with another is not enough)."
+  ],
+  "hint": "Get into rt-norte (direct ssh works this time) and from there into prosp-srv. Once there, ask: ip route get 10.0.1.10. Does it leave through the default route's gateway, or through another one? In ip route, find the more specific rule that points to a gateway nobody answers for, and delete or correct it, typing its prefix exactly as shown.",
+  "log": "Day 55: What lies under the ice is not mineral. HQ orders the north sector sealed, and not a word to anyone.",
+  "outro": "<p>On the way back, the most specific route wins too. Ask with <code>ip route get</code> from the machine that is replying, then delete or correct the bad route.</p>"
+}

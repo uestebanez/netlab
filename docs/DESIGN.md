@@ -14,7 +14,7 @@ code are our own.
 | Tutor | Deterministic, scripted text stored in each level file. No LLM. |
 | Challenges | Action-only: the game checks the state of the simulated network (only the optional "Academia" tutorial checks that a command was run, see `commandRun`). No multiple-choice questions in v1. |
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
-| Language | UI and level texts in Spanish; code, identifiers and comments in English. |
+| Language | UI and level texts in Spanish (default and reference) with an English translation, see "Languages"; code, identifiers and comments in English. |
 | Progress | `localStorage` (solved levels and best command count). |
 | Out of v1 | Closed questions, sandbox mode, level editor, Windows syntax. Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 5 and level group 2. |
 
@@ -27,6 +27,7 @@ js/main.js                 bootstraps the app
 js/engine/ip.js            IPv4 / CIDR helpers (parse, format, contains, prefix compare)
 js/engine/network.js       Network model built from a level; routing table ops; packet path
 js/shell/linux.js          Linux dialect: parses a command line, calls the engine, formats output
+js/i18n.js                 current language, UI strings, overlay of the English level texts (no DOM)
 js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
 js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
@@ -238,6 +239,24 @@ machine unlocks its logs. Level group 1 uses the colony host names and one addre
 A level file may carry `"optional": true` (tutorial levels). Their intro pager then shows an extra button
 "Ir al <tab of the next group>" (e.g. "Ir al Nivel 1") that starts the first level of the next group in
 `levels/index.json` order, when that group is open. On first boot the game still starts at the first level of the index.
+
+### Languages
+
+The top-bar button switches between Spanish and English. It shows the flag and code of the language it leads to
+(inline SVG: Windows does not draw emoji flags). The choice is stored in `netlab.language.v1`; Spanish is the default.
+
+- Switching only rewrites texts: routes, ssh sessions, goals, the tutor card and the animation are kept. Lines
+  already printed in the console stay in the language they were printed in.
+- UI strings live in `js/i18n.js` and are read with `t(key, params)`.
+- The files in `levels/` are the only source of networks and goals. `levels/en/` holds texts only, under the same
+  file names:
+  - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `log`, `outro`
+  - `index.json`: `groups.<id>` (`tab`, `title`) and `levels.<level id>`
+  - `map-<n>.json`: `title` and `nodes.<host name>`, only for details that need translating
+  - `story.json`: `header`, `paragraphs`, `signature`
+- A missing file or text shows the Spanish one, and so does a list whose length differs from the Spanish list.
+- Host names and command output are never translated, except `help`.
+- Workflow: write and approve the Spanish text first, then translate it.
 
 ### Level index format (`levels/index.json`)
 

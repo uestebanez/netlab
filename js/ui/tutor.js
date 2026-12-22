@@ -1,9 +1,11 @@
 /**
  * Tutor panel: paged intro cards, the goal checklist, hint, outro card, the action
- * and the action buttons. All texts come from the level file (Spanish). Level navigation lives
- * in the top-bar tabs (see main.js), not here.
+ * and the action buttons. Level texts come from the level file (with its translation applied by
+ * the caller), the rest from i18n. Level navigation lives in the top-bar tabs (see main.js), not here.
  * @module ui/tutor
  */
+
+import { t } from '../i18n.js';
 
 /**
  * Callbacks the tutor uses to talk to the rest of the app.
@@ -64,7 +66,7 @@ function button(label, className, onClick) {
  * Creates the tutor panel inside a container.
  * @param {HTMLElement} root - Container element.
  * @param {TutorHandlers} handlers - Callbacks into the app.
- * @returns {{setLevel: function(Object, boolean): void, setSkipTab: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void}} Tutor controller.
+ * @returns {{setLevel: function(Object, boolean): void, setSkipTab: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, relabel: function(Object, Object): void}} Tutor controller.
  */
 export function createTutor(root, handlers) {
   let level = null;
@@ -101,30 +103,41 @@ export function createTutor(root, handlers) {
   const actions = el('div', 'tutor-actions');
   root.append(head, body, actions);
 
-  const undoButton = button('Deshacer', 'btn', () => run(handlers.onUndo));
-  actions.append(
-    button('Pista', 'btn', () => {
-      hintVisible = !hintVisible;
-      if (view !== 'goal') {
-        view = 'goal';
-      }
-      render();
-      handlers.onAfterAction();
-    }),
-    undoButton,
-    button('Reiniciar', 'btn', () => run(handlers.onReset)),
-    button('Objetivo', 'btn', () => {
+  const hintButton = button('', 'btn', () => {
+    hintVisible = !hintVisible;
+    if (view !== 'goal') {
       view = 'goal';
-      render();
-      handlers.onAfterAction();
-    }),
-    button('Introducción', 'btn', () => {
-      view = 'intro';
-      page = 0;
-      render();
-      handlers.onAfterAction();
-    }),
-  );
+    }
+    render();
+    handlers.onAfterAction();
+  });
+  const undoButton = button('', 'btn', () => run(handlers.onUndo));
+  const resetButton = button('', 'btn', () => run(handlers.onReset));
+  const goalButton = button('', 'btn', () => {
+    view = 'goal';
+    render();
+    handlers.onAfterAction();
+  });
+  const introButton = button('', 'btn', () => {
+    view = 'intro';
+    page = 0;
+    render();
+    handlers.onAfterAction();
+  });
+  actions.append(hintButton, undoButton, resetButton, goalButton, introButton);
+
+  /**
+   * Writes the labels of the action buttons in the current language.
+   * @returns {void}
+   */
+  function labelActions() {
+    hintButton.textContent = t('tutor.hint');
+    undoButton.textContent = t('tutor.undo');
+    resetButton.textContent = t('tutor.reset');
+    goalButton.textContent = t('tutor.goal');
+    introButton.textContent = t('tutor.intro');
+  }
+  labelActions();
 
   /**
    * Runs a handler and then lets the app refocus the console.
@@ -149,8 +162,8 @@ export function createTutor(root, handlers) {
   }
 
   /**
-   * Builds the short progress line shown in the head, e.g. "Objetivo 1 de 2 ✓".
-   * Constraint goals ("Sin romper esto") are left out: they hold from the start.
+   * Builds the short progress line shown in the head, e.g. "Goal 1 of 2 ✓".
+   * Constraint goals ("Without breaking this") are left out: they hold from the start.
    * @returns {string} Summary text (empty when no level is loaded).
    */
   function goalSummary() {
@@ -167,7 +180,7 @@ export function createTutor(root, handlers) {
         }
       }
     });
-    return `Objetivo ${met} de ${total}${total > 0 && met === total ? ' ✓' : ''}`;
+    return `${t('tutor.progress', { met, total })}${total > 0 && met === total ? ' ✓' : ''}`;
   }
 
   /**
@@ -197,17 +210,17 @@ export function createTutor(root, handlers) {
     const pager = el('div', 'card-pager');
     pager.append(el('span', 'card-count', `${page + 1} / ${cards.length}`));
     if (level.optional && skipTab !== null) {
-      pager.append(button(`Ir al ${skipTab}`, 'btn', () => run(handlers.onSkipGroup)));
+      pager.append(button(t('tutor.skipTo', { tab: skipTab }), 'btn', () => run(handlers.onSkipGroup)));
     }
     if (page > 0) {
-      pager.append(button('Anterior', 'btn', () => {
+      pager.append(button(t('tutor.previous'), 'btn', () => {
         page -= 1;
         render();
         handlers.onAfterAction();
       }));
     }
     const isLast = page === cards.length - 1;
-    pager.append(button(isLast ? '¡A jugar!' : 'Siguiente', 'btn btn-primary', () => {
+    pager.append(button(t(isLast ? 'tutor.play' : 'tutor.next'), 'btn btn-primary', () => {
       if (isLast) {
         view = 'goal';
       } else {
@@ -226,7 +239,7 @@ export function createTutor(root, handlers) {
    */
   function renderGoal() {
     const box = el('div', 'card');
-    box.append(el('h3', 'card-title', 'Objetivo'));
+    box.append(el('h3', 'card-title', t('tutor.goal')));
     const list = el('ul', 'goal-list');
     const constraints = el('ul', 'goal-list');
     level.goalText.forEach((text, i) => {
@@ -243,16 +256,16 @@ export function createTutor(root, handlers) {
     });
     box.append(list);
     if (constraints.children.length > 0) {
-      box.append(el('h4', 'goal-subtitle', 'Sin romper esto'));
+      box.append(el('h4', 'goal-subtitle', t('tutor.constraints')));
       box.append(constraints);
     }
     if (hintVisible) {
       const hint = el('div', 'hint');
-      hint.append(el('strong', undefined, 'Pista: '));
+      hint.append(el('strong', undefined, t('tutor.hintPrefix')));
       hint.append(document.createTextNode(level.hint));
       box.append(hint);
     }
-    box.append(el('p', 'card-note', 'Escribe comandos en la consola; el objetivo se comprueba tras cada uno.'));
+    box.append(el('p', 'card-note', t('tutor.note')));
     body.append(box);
   }
 
@@ -264,13 +277,13 @@ export function createTutor(root, handlers) {
     // Training levels (the "Academia" group) are lessons, not challenges: plainer wording, no story.
     const training = Boolean(level.optional);
     const box = el('div', 'card card-win');
-    box.append(el('h3', 'card-title', training ? 'Paso completado' : '¡Reto superado!'));
+    box.append(el('h3', 'card-title', t(training ? 'tutor.stepDone' : 'tutor.challengeDone')));
     const text = el('div', 'card-body');
     text.innerHTML = level.outro;
     box.append(text);
     if (level.log) {
       const log = el('div', 'card-log');
-      const logTitle = el('h4', 'card-log-title', 'Registro recuperado');
+      const logTitle = el('h4', 'card-log-title', t('tutor.log'));
       if (level.logSource) {
         // Host names keep their real (lower) case, unlike the upper-case title.
         logTitle.append(document.createTextNode(' · '), el('span', 'card-log-source', level.logSource));
@@ -285,20 +298,20 @@ export function createTutor(root, handlers) {
     // must jump to that group rather than to the next level in index order.
     const nextOpen = outro.groupComplete ? outro.nextGroupState === 'open' : outro.hasNext;
     if (outro.groupComplete) {
-      box.append(el('p', 'card-stats', training ? 'Entrenamiento completado.' : `¡Has completado ${outro.groupTab}!`));
+      box.append(el('p', 'card-stats', training ? t('tutor.trainingDone') : t('tutor.groupDone', { tab: outro.groupTab })));
       if (outro.nextGroupState === 'soon') {
-        box.append(el('p', 'card-note', 'El siguiente nivel llegará pronto.'));
+        box.append(el('p', 'card-note', t('tutor.nextGroupSoon')));
       }
     }
     const pager = el('div', 'card-pager');
-    pager.append(button('Seguir probando', 'btn', () => {
+    pager.append(button(t('tutor.keepTrying'), 'btn', () => {
       view = 'goal';
       render();
       handlers.onAfterAction();
     }));
     if (nextOpen) {
-      const nextLabel = training ? 'Siguiente paso' : 'Siguiente reto';
-      const label = outro.groupComplete ? `Ir al ${outro.nextGroupTab}` : nextLabel;
+      const nextLabel = t(training ? 'tutor.nextStep' : 'tutor.nextChallenge');
+      const label = outro.groupComplete ? t('tutor.skipTo', { tab: outro.nextGroupTab }) : nextLabel;
       const action = outro.groupComplete ? handlers.onSkipGroup : handlers.onNext;
       pager.append(button(label, 'btn btn-primary', () => run(action)));
     }
@@ -349,7 +362,7 @@ export function createTutor(root, handlers) {
 
     /**
      * Sets the label of the intro button that skips an optional group; it stays until changed.
-     * @param {string|null} tab - Tab label of the group the button leads to (e.g. "Nivel 1"), or null to hide the button.
+     * @param {string|null} tab - Tab label of the group the button leads to (e.g. "Level 1"), or null to hide the button.
      * @returns {void}
      */
     setSkipTab(tab) {
@@ -394,6 +407,25 @@ export function createTutor(root, handlers) {
       collapsed = false;
       root.classList.remove('collapsed');
       render();
+    },
+
+    /**
+     * Rewrites the panel in the current language, keeping the card on screen (intro page, goal with or
+     * without the hint, or outro) and its scroll position.
+     * @param {import('../engine/network.js').Level|null} newLevel - The same level with its texts in the
+     *   current language, or null when no level is loaded.
+     * @param {{skipTab: (string|null), groupTab: string, nextGroupTab: (string|null)}} tabs - Translated tab
+     *   labels: target of the skip button, group of the level and group after it.
+     * @returns {void}
+     */
+    relabel(newLevel, tabs) {
+      level = newLevel;
+      skipTab = tabs.skipTab;
+      outro = { ...outro, groupTab: tabs.groupTab, nextGroupTab: tabs.nextGroupTab };
+      labelActions();
+      const scroll = body.scrollTop;
+      render();
+      body.scrollTop = scroll;
     },
   };
 }

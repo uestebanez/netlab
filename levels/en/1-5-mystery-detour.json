@@ -1,0 +1,29 @@
+{
+  "title": "The mystery detour",
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You reach the external communications network. The emergency radio beacon answers, but the long-range antenna does not. For nine days, nobody inside the colony has been able to talk to the outside. Something in your routing table is sending that traffic off course.</p>"
+    },
+    {
+      "title": "Route detective",
+      "body": "<p>When something does not work, do not guess: <b>ask</b>. A simple method with three tools:</p><ul><li><code>ping</code>: does it fail, and how? Notice who reports it (the line that starts with <code>From</code>).</li><li><code>ip route get &lt;ip&gt;</code>: which route does Linux use for that address?</li><li><code>ip route</code>: which rule in the table is to blame?</li></ul><p><b>Analogy:</b> a doctor. Symptoms (ping), tests (ip route get), diagnosis (ip route).</p>"
+    },
+    {
+      "title": "What “Net Unreachable” means",
+      "body": "<p>When a router does not know where to send something next, it sends you back an ICMP notice (ICMP is the protocol machines use to send each other error notices): <code>Destination Net Unreachable</code>, meaning it has no way to reach that network.</p><p>The address after <code>From</code> belongs to the router that is complaining: that is the one with no route. This tells you how far your packet got.</p><p>A wide route can cause this without you noticing: <code>10.20.0.0/16</code> (the <code>/16</code> fixes only the first two numbers: 65,536 addresses) covers many small networks at once, including some it should not be sending traffic to.</p>"
+    },
+    {
+      "title": "Fixing it by deleting",
+      "body": "<p>Sometimes the answer is not to add another route to cover up the problem, but to <b>delete</b> the one that should not be there: <code>ip route del &lt;prefix&gt;</code>, typing the prefix exactly as <code>ip route</code> shows it.</p><p>In the drawing, each router (rt-principal and rt-emergencia) only knows the networks it is connected to: neither can reach the other one's server. Your terminal has three routes to them. Find out which of the three is doing the damage.</p>"
+    }
+  ],
+  "goalText": [
+    "Reach the long-range antenna (antena-srv, 10.20.1.10) with ping.",
+    "Reach the emergency radio beacon (baliza-srv, 10.20.2.10) with ping.",
+    "Remove the route that causes the detour; a patch that gets round it is not enough."
+  ],
+  "hint": "Ping 10.20.1.10 and see who replies “Destination Net Unreachable” (From ...). Then use ip route get 10.20.1.10: which route on your terminal sends that traffic to rt-emergencia, which does not know that network? That is the one to get rid of.",
+  "log": "The route that diverted communications was no mistake. It was created by <code>hk-protocolo-7</code>, a Halvorsen-Kade bot, with authorisation from central headquarters. Reason: “containment”.<br>For nine days, every distress call from the colony ended up at a router that had nowhere to send it. No one heard them.",
+  "outro": "<p>Diagnose before you touch: ping to see the symptom, <code>ip route get</code> to see which route is used and <code>ip route</code> to find the culprit. Deleting the route that should not be there is usually better than adding another to get round it.</p>"
+}

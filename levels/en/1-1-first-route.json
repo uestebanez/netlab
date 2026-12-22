@@ -1,0 +1,35 @@
+{
+  "title": "Your first route",
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You connect to a terminal on the dock. The last session is Technician Okafor's, from 9 days ago, and it is still open. The dock control server is on the other side of the main router, but this terminal has lost its routes: it does not know how to get there.</p>"
+    },
+    {
+      "title": "What a route is",
+      "body": "<p>Every machine on the network (your computer, a server, a router) keeps a list of rules called the <b>routing table</b>. Each rule says: <i>“to reach this network, hand the packet to this neighbour”</i>.</p><p>A <b>packet</b> is each small piece of data that travels across the network. A <b>router</b> is a machine with several connections whose job is to pass packets from one network to another.</p><p><b>Analogy:</b> the signs in the colony corridors: “Hangar → through hatch B”. They do not take you all the way, they only tell you the next step. A route is just that: “to reach that network, pass it to this neighbour”.</p>"
+    },
+    {
+      "title": "Networks, prefixes and masks",
+      "body": "<p>An IP address is four numbers, such as <code>10.0.1.10</code>. A <b>network</b> groups the addresses that start the same way, and is written with a <b>prefix</b>: <code>10.0.1.0/24</code>.</p><p>The <code>/24</code> is the <b>mask</b> in short form: it says how many bits (out of the 32 in an address) identify the network. With <code>/24</code> it is the first three numbers, so <code>10.0.1.0/24</code> means all the addresses from <code>10.0.1.0</code> to <code>10.0.1.255</code>.</p><p><b>Analogy:</b> a postal address. The town and street are the network; the house number is the particular machine.</p>"
+    },
+    {
+      "title": "The command",
+      "body": "<p>To see your routing table, type <code>ip route</code>. To add a rule, use this format:</p><p><code>ip route add 192.168.5.0/24 via 192.168.1.1</code></p><p>Read it as: “to reach the network 192.168.5.0/24, hand the packet to 192.168.1.1”. The address after <code>via</code> is the <b>gateway</b>: the neighbour you pass the packets to. It has to be on a network you are already directly connected to; if not, Linux replies <code>Error: Nexthop has invalid gateway.</code></p><p>To check whether you can reach a destination, use <code>ping 192.168.5.20</code>: it sends a test message (of type <b>ICMP</b>, the protocol IP uses for diagnostics and error notices) and waits for the reply.</p>"
+    },
+    {
+      "title": "Reading your routing table",
+      "body": "<p>When you type <code>ip route</code> in your terminal you will see a line like this:</p><p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Destination: this whole network</td></tr><tr><td><code>dev eth0</code></td><td>Leaves through the <code>eth0</code> interface</td></tr><tr><td><i>(no <code>via</code>)</i></td><td>The destination is on your own cable: it is delivered directly, without going through any router</td></tr><tr><td><code>proto kernel</code></td><td>Linux created it by itself when the interface was given its IP address</td></tr><tr><td><code>scope link</code></td><td>It is only valid on that cable</td></tr><tr><td><code>src 10.0.1.10</code></td><td>The source address your packets will carry</td></tr></table><p>The routes you add with <code>via</code> will say something else: “hand it to this router”.</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>In the drawing, your console is <b>muelle-term</b> (highlighted). <b>rt-principal</b> is the colony's main router: it has one <b>interface</b> (each of a machine's network connections) on the 10.0.1.0/24 network, <code>eth0</code>, and another on 10.0.2.0/24, <code>eth1</code>. <b>muelle-ctl</b> is the dock control server you want to reach.</p><p>First try <code>ip route</code> to see what your terminal knows, and <code>ping 10.0.2.20</code> to see it fail. The server and the router already know how to send replies back to you: only your part is missing, the way there.</p>"
+    }
+  ],
+  "goalText": [
+    "Reach the dock control server (muelle-ctl, 10.0.2.20) with ping."
+  ],
+  "hint": "Your terminal only knows its own network (10.0.1.0/24). It is missing a rule for the server's network, 10.0.2.0/24. The format is: ip route add <network> via <gateway>. Which neighbour of yours, on your network, knows the way out to the other one?",
+  "log": "Day 47: the prospecting shuttle docks with samples from the north sector. HQ orders that they be kept off the inventory.",
+  "outro": "<p>A route says “to reach this network, hand the packet to this neighbour”. And that neighbour (the gateway) must always be on a network you are already directly connected to.</p>"
+}

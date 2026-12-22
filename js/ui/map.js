@@ -5,6 +5,8 @@
  * @module ui/map
  */
 
+import { t } from '../i18n.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
@@ -83,12 +85,12 @@ export function showMap(data) {
   const panel = el('div', 'map-panel');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
-  panel.setAttribute('aria-label', 'Mapa');
+  panel.setAttribute('aria-label', t('map.label'));
 
   const head = el('div', 'map-head');
   const revealedCount = map.nodes.filter(isRevealed).length;
   head.append(el('h2', 'map-title', map.title),
-    el('span', 'map-count', `${revealedCount} de ${map.nodes.length} máquinas descubiertas`));
+    el('span', 'map-count', t('map.discovered', { count: revealedCount, total: map.nodes.length })));
   panel.append(head);
 
   const drawing = el('div', 'map-drawing');
@@ -117,10 +119,10 @@ export function showMap(data) {
       node.classList.toggle('selected', node.dataset.host === host);
     }
     if (host === null) {
-      logBox.append(el('p', 'map-log-empty', 'Pulsa una máquina marcada con «registro» para leerlo.'));
+      logBox.append(el('p', 'map-log-empty', t('map.pickMachine')));
       return;
     }
-    const title = el('div', 'map-log-title', 'Registro recuperado · ');
+    const title = el('div', 'map-log-title', `${t('map.logTitle')} · `);
     title.append(el('span', 'map-log-source', host));
     const text = el('p', 'map-log-text');
     text.innerHTML = logsByHost[host].html;
@@ -140,7 +142,7 @@ export function showMap(data) {
     const anchor = centred ? 'middle' : 'start';
     if (known) {
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 - 7, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-name' }, node.name));
-      const detail = hasLog ? `${node.detail} · registro` : node.detail;
+      const detail = hasLog ? `${node.detail} · ${t('map.logMark')}` : node.detail;
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 + 9, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-detail' }, detail));
     } else {
       group.append(svgEl('text', { x: node.x + node.w / 2, y: node.y + height / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'map-node-detail' }, '???'));
@@ -148,7 +150,7 @@ export function showMap(data) {
     if (hasLog) {
       group.setAttribute('tabindex', '0');
       group.setAttribute('role', 'button');
-      group.setAttribute('aria-label', `Leer el registro de ${node.name}`);
+      group.setAttribute('aria-label', t('map.readLog', { host: node.name }));
       group.addEventListener('click', () => showLog(node.name));
       group.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -165,7 +167,7 @@ export function showMap(data) {
 
   const recoveredCount = diary.filter((entry) => entry.recovered).length;
   const diaryBox = el('div', 'map-diary');
-  diaryBox.append(el('h3', 'map-diary-title', `Diario · ${recoveredCount} de ${diary.length} registros`));
+  diaryBox.append(el('h3', 'map-diary-title', t('map.diary', { count: recoveredCount, total: diary.length })));
   const list = el('ul', 'map-diary-list');
   for (const entry of diary.filter((e) => e.recovered)) {
     const item = el('li', 'map-diary-item');
@@ -177,13 +179,13 @@ export function showMap(data) {
   }
   const missing = diary.length - recoveredCount;
   if (missing > 0) {
-    list.append(el('li', 'map-diary-missing', missing === 1 ? '1 registro por recuperar' : `${missing} registros por recuperar`));
+    list.append(el('li', 'map-diary-missing', missing === 1 ? t('map.missingOne') : t('map.missingMany', { count: missing })));
   }
   diaryBox.append(list);
   panel.append(diaryBox);
 
   const footer = el('div', 'map-footer');
-  const closeButton = el('button', 'btn', 'Cerrar');
+  const closeButton = el('button', 'btn', t('map.close'));
   closeButton.type = 'button';
   footer.append(closeButton);
   panel.append(footer);
