@@ -347,6 +347,9 @@ Academia step 5; 2-1 carries a short reminder card ("`ssh` para entrar, `exit` p
 **Story.** The player heads to the north sector (sensores-srv reported movement there; the prospecting team
 worked there), behind its own router. The colonists received every HQ message and answered, but no reply left
 the colony: the level's concept told as story.
+Continuity: hab-srv answered pings in level 1 (1-2, 1-4) and is mute in 2-1. The "Situación" card of 2-1 uses this
+as its hook ("Tú no has tocado esa máquina. Alguien, o algo, sí."): the network changes while the player is inside.
+Later levels must respect this thread; who or what does it stays unexplained until level 7.
 
 **Address additions** (colony plan; no clash with level 1):
 

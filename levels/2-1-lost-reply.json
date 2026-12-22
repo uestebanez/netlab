@@ -34,6 +34,10 @@
   ],
   "intro": [
     {
+      "title": "Situación",
+      "body": "<p>Has borrado el desvío y la antena vuelve a responder. Falta lo más importante: los 158 colonos. Si queda algún rastro de ellos, estará en el hábitat, donde vivían.</p><p>Hace un rato, su servidor (<b>hab-srv</b>) contestaba a tus pings. Ahora no. Sigue encendido y tus paquetes le llegan, pero de allí no vuelve nada.</p><p>Tú no has tocado esa máquina. Alguien, o algo, sí.</p>"
+    },
+    {
       "title": "Un ping es ida y vuelta",
       "body": "<p>Cuando haces <code>ping</code> viajan <b>dos</b> paquetes: la <b>petición</b> (de ti al destino) y la <b>respuesta</b> (del destino a ti). La respuesta es un paquete nuevo, y el destino necesita una ruta para devolvértelo: su <b>ruta de vuelta</b>.</p><p>Si le falta, la petición llega, pero la respuesta se pierde en silencio. Desde tu lado no aparece ningún aviso de error, solo <code>100% packet loss</code> («100 % de paquetes perdidos»).</p><p><b>Analogía:</b> mandas una carta con remite, pero el destinatario no sabe cómo hacer llegar correo a tu dirección. La carta llega, la lee, y su respuesta no sale nunca.</p>"
     },
