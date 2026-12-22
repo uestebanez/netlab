@@ -1067,8 +1067,17 @@ html[lang="en"] .flag-uk {
 
 /* Narrow windows: tighter tabs, so they still fit in one row next to the buttons. */
 @media (min-width: 801px) and (max-width: 1100px) {
+  .topbar {
+    column-gap: 10px;
+  }
+
+  .tabs {
+    gap: 4px;
+  }
+
   .tab {
-    padding: 4px 9px;
+    font-size: 12px;
+    padding: 4px 7px;
   }
 }
 
