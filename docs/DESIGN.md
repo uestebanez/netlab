@@ -145,7 +145,7 @@ Networks, faults, goals, story and logs are the same; the console and the texts 
 | Output language | Follows the game language, because real Windows output is translated. Linux output stays in English. |
 | Switch | "Linux / Windows" selector in a thin bar above the console: it is what it affects, and the top bar is full. Stored in `netlab.system.v1`; Linux is the default. |
 | Switching during a challenge | Restarts the challenge: the history and ssh sessions belong to the other system. |
-| Progress | Shared: a challenge solved in one system counts in both. |
+| Progress | Ticks and command counts are separate: each system has its own storage key (`netlab.progress.v1` for Linux, `netlab.progress.windows.v1`). Unlocking and the colony map are shared (solved in either), so switching never takes the player out of a level already reached. |
 | Look | Black with light grey text, like `cmd`. The green phosphor stays for Linux. |
 
 ### Commands
