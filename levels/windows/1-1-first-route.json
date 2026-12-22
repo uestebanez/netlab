@@ -1,0 +1,29 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Te conectas a un terminal del muelle. La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. El servidor de control del muelle está al otro lado del router principal, pero este terminal ha perdido sus rutas: no sabe llegar.</p>"
+    },
+    {
+      "title": "Qué es una ruta",
+      "body": "<p>Cada equipo de la red (tu ordenador, un servidor, un router) lleva una lista de reglas llamada <b>tabla de rutas</b>. Cada regla dice: <i>«para llegar a esta red, entrega el paquete a este vecino»</i>.</p><p>Un <b>paquete</b> es cada trocito de datos que viaja por la red. Un <b>router</b> es un equipo con varias conexiones cuyo trabajo es pasar paquetes de una red a otra.</p><p><b>Analogía:</b> los carteles de los pasillos de la colonia: «Hangar → por la compuerta B». No te llevan hasta el final, solo te dicen el siguiente paso. Una ruta es eso: «para llegar a esa red, pásaselo a este vecino».</p>"
+    },
+    {
+      "title": "Redes, prefijos y máscaras",
+      "body": "<p>Una dirección IP son cuatro números, como <code>10.0.1.10</code>. Una <b>red</b> agrupa las direcciones que empiezan igual, y se escribe con un <b>prefijo</b>: <code>10.0.1.0/24</code>.</p><p>El <code>/24</code> es la <b>máscara</b> en forma corta: dice cuántos bits (de los 32 que tiene una dirección) identifican la red. Con <code>/24</code> son los tres primeros números, así que <code>10.0.1.0/24</code> son todas las direcciones desde <code>10.0.1.0</code> hasta <code>10.0.1.255</code>.</p><p>Los comandos de Windows usan la forma larga: <code>255.255.255.0</code> es lo mismo que <code>/24</code>.</p><p><b>Analogía:</b> una dirección postal. La ciudad y la calle son la red; el número del portal es el equipo concreto.</p>"
+    },
+    {
+      "title": "El comando",
+      "body": "<p>Para ver tu tabla de rutas escribe <code>route print</code>. Para añadir una regla se usa este formato:</p><p><code>route add 192.168.5.0 mask 255.255.255.0 192.168.1.1</code></p><p>Se lee: «para llegar a la red 192.168.5.0, con máscara (<code>mask</code>) 255.255.255.0, entrega el paquete a 192.168.1.1». Esa última dirección es la <b>puerta de enlace</b> (en inglés, <i>gateway</i>): el vecino al que le pasas los paquetes. Tiene que estar en una red a la que ya estés conectado directamente; si no, Windows responde <code>Error en la adición de la ruta: El índice de interfaz es erróneo o la puerta de enlace no está en la misma red que la interfaz.</code></p><p>Cambiar rutas exige una consola de <b>administrador</b> (con permiso para modificar el equipo); en el juego la tuya ya lo es.</p><p>Para comprobar si llegas a un destino, usa <code>ping 192.168.5.20</code>: envía un mensaje de prueba (de tipo <b>ICMP</b>, el protocolo que usa IP para diagnósticos y avisos de error) y espera la respuesta.</p>"
+    },
+    {
+      "title": "Leer tu tabla de rutas",
+      "body": "<p>Al escribir <code>route print</code> en tu terminal verás, bajo <code>Rutas activas:</code>, una fila como esta:</p><p><code>10.0.1.0    255.255.255.0      En vínculo         10.0.1.10    281</code></p><table class=\"card-table\"><tr><th>Columna</th><th>Significa</th></tr><tr><td><code>Destino de red</code> y <code>Máscara de red</code></td><td><code>10.0.1.0</code> con <code>255.255.255.0</code>: toda esta red</td></tr><tr><td><code>Puerta de enlace</code></td><td><code>En vínculo</code>: el destino está en tu mismo cable, se le entrega directamente, sin pasar por ningún router</td></tr><tr><td><code>Interfaz</code></td><td>Por dónde sale: la dirección de tu propia <b>interfaz</b> (cada conexión de red de un equipo)</td></tr><tr><td><code>Métrica</code></td><td>Coste de la ruta. Puedes ignorarlo</td></tr></table><p>Ignora las filas que empiezan por <code>127</code>, las de <code>224.0.0.0</code> y <code>255.255.255.255</code> y las de máscara <code>255.255.255.255</code>. Las rutas que tú añadas llevarán, en <code>Puerta de enlace</code>, la dirección del router.</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>En el dibujo, tu consola es <b>muelle-term</b> (resaltada). <b>rt-principal</b> es el router principal de la colonia: tiene una pata en la red 10.0.1.0/24 (su interfaz <code>eth0</code>; una <b>interfaz</b> es cada conexión de red de un equipo) y otra en 10.0.2.0/24 (<code>eth1</code>). <b>muelle-ctl</b> es el servidor de control del muelle al que quieres llegar.</p><p>Prueba primero <code>route print</code> para ver lo que sabe tu terminal, y <code>ping 10.0.2.20</code> para ver el fallo: <code>PING: error en la transmisión. Error general.</code> significa aquí que tu terminal no tiene ninguna ruta hacia esa red. El servidor y el router ya saben cómo devolverte las respuestas: solo falta tu parte, la ida.</p>"
+    }
+  ],
+  "hint": "Tu terminal solo conoce su propia red (10.0.1.0/24). Falta una regla para la red del servidor, 10.0.2.0/24. El formato es: route add <red> mask <máscara> <puerta de enlace>. ¿Qué vecino tuyo, en tu red, sabe salir hacia la otra?"
+}

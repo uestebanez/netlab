@@ -1,0 +1,26 @@
+{
+  "intro": [
+    {
+      "title": "Comprobar si llegas",
+      "body": "<p><code>ping</code> envía un mensaje de prueba a una dirección y espera la respuesta. Usa <b>ICMP</b>, el protocolo (conjunto de reglas para comunicarse) que usa IP para diagnósticos y avisos de error. Si llega la respuesta, el camino de ida y el de vuelta funcionan.</p><p>Ejemplo: <code>ping 10.0.2.20</code>. Envía 4 mensajes y se detiene solo.</p>"
+    },
+    {
+      "title": "Leer un ping que funciona",
+      "body": "<p>Cada respuesta es una línea, como esta:</p><p><code>Respuesta desde 10.0.2.20: bytes=32 tiempo&lt;1m TTL=127</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>Respuesta desde 10.0.2.20</code></td><td>Llegó una respuesta de esa dirección</td></tr><tr><td><code>bytes=32</code></td><td>Tamaño del mensaje de prueba (el <b>byte</b> es la unidad con la que se miden los datos)</td></tr><tr><td><code>tiempo&lt;1m</code></td><td>El viaje de ida y vuelta tardó menos de un milisegundo (una milésima de segundo). A veces verás <code>tiempo=1ms</code></td></tr><tr><td><code>TTL=127</code></td><td><b>TTL</b> (<i>time to live</i>, «tiempo de vida»): un contador que en Windows empieza en 128 y baja 1 al pasar por cada router (un equipo que pasa paquetes de una red a otra). Si llegara a 0 el paquete se descartaría, y así ninguno da vueltas para siempre. Aquí es 127 porque a la vuelta hay un router, R1</td></tr></table>"
+    },
+    {
+      "title": "El resumen del final",
+      "body": "<p>Al terminar, ping resume el resultado:</p><table class=\"card-table\"><tr><th>Línea</th><th>Significa</th></tr><tr><td><code>Paquetes: enviados = 4, recibidos = 4, perdidos = 0</code> <code>(0% perdidos),</code></td><td>Se enviaron 4 <b>paquetes</b> (trocitos de datos que viajan por la red), llegaron 4 respuestas y no se perdió ninguno</td></tr><tr><td><code>Mínimo = 0ms, Máximo = 1ms, Media = 0ms</code></td><td>Tiempos de ida y vuelta. Puedes ignorarlos por ahora</td></tr></table><p>Si no contesta nadie, en cada intento verás <code>Tiempo de espera agotado para esta solicitud.</code> y al final <code>(100% perdidos),</code>.</p>"
+    },
+    {
+      "title": "Un ping que falla (y engaña)",
+      "body": "<p>Prueba también <code>ping 10.0.3.5</code>. Esa red no existe en el dibujo, y verás líneas así:</p><p><code>Respuesta desde 10.0.1.1: Red de destino inaccesible.</code></p><p>No contesta el destino, sino <code>10.0.1.1</code>, es decir, R1: A le entregó el paquete, pero R1 no tiene ninguna ruta (una indicación de por dónde seguir) hacia esa red y avisa del error.</p><p><b>La trampa:</b> Windows cuenta ese aviso como respuesta recibida, así que el resumen dice <code>(0% perdidos),</code> aunque no ha llegado nada a 10.0.3.5. Lee las líneas, no el total.</p><p>Haz los dos pings, <code>ping 10.0.2.20</code> y <code>ping 10.0.3.5</code>, y mira cómo se anima el camino en el dibujo.</p>"
+    }
+  ],
+  "goalText": [
+    "Haz ping al servidor S: ping 10.0.2.20",
+    "Haz ping a una red sin ruta y lee las respuestas, no solo el resumen: ping 10.0.3.5"
+  ],
+  "hint": "Escribe cada comando por separado: ping 10.0.2.20 y después ping 10.0.3.5. Para no esperar, también puedes usar ping -n 2 10.0.2.20.",
+  "outro": "<p>ping te dice si hay camino de ida y vuelta. Lee cada línea, no solo el resumen: el mensaje y quién lo envía te dicen dónde mirar.</p>"
+}

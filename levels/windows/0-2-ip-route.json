@@ -1,0 +1,26 @@
+{
+  "title": "Tu tabla: route print",
+  "intro": [
+    {
+      "title": "La tabla de rutas",
+      "body": "<p>Un <b>paquete</b> es cada trocito de datos que viaja por la red. Antes de enviar uno, el equipo consulta su <b>tabla de rutas</b>: una lista de reglas que dicen «para llegar a esta red, sal por aquí».</p><p>El comando <code>route print</code> la muestra. Salen varios bloques: la tabla es el que está bajo <code>Rutas activas:</code>, y cada fila es una regla. Vamos a leer las dos filas importantes de A.</p>"
+    },
+    {
+      "title": "La fila de tu propia red",
+      "body": "<p><code>10.0.1.0    255.255.255.0      En vínculo         10.0.1.10    281</code></p><table class=\"card-table\"><tr><th>Columna</th><th>Significa</th></tr><tr><td><code>Destino de red</code> y <code>Máscara de red</code></td><td><code>10.0.1.0</code> con <code>255.255.255.0</code>: todas las direcciones de la red 10.0.1.0/24. La <b>máscara</b> dice qué parte de la dirección es la red; <code>255.255.255.0</code> es lo mismo que <code>/24</code></td></tr><tr><td><code>Puerta de enlace</code></td><td><code>En vínculo</code>: el destino está en tu mismo cable, así que el paquete se le entrega directamente, sin pasar por nadie</td></tr><tr><td><code>Interfaz</code></td><td>Por dónde sale. Una <b>interfaz</b> es cada conexión de red del equipo; aquí no aparece su nombre, sino la dirección IP de A en ella (<code>10.0.1.10</code>)</td></tr><tr><td><code>Métrica</code></td><td>Un coste de la ruta. De momento, ignórala</td></tr></table>"
+    },
+    {
+      "title": "La ruta por defecto",
+      "body": "<p><code>0.0.0.0          0.0.0.0         10.0.1.1        10.0.1.10     26</code></p><table class=\"card-table\"><tr><th>Columna</th><th>Significa</th></tr><tr><td><code>Destino de red</code> y <code>Máscara de red</code></td><td><code>0.0.0.0</code> y <code>0.0.0.0</code>: todo lo demás, cualquier destino que no encaje con una regla más concreta. Es la <b>ruta por defecto</b></td></tr><tr><td><code>Puerta de enlace</code></td><td><code>10.0.1.1</code>: entrega el paquete a ese vecino, que es R1 en el dibujo. Un <b>router</b> es un equipo que pasa paquetes de una red a otra; a la dirección a la que se los entregas se la llama <b>puerta de enlace</b></td></tr><tr><td><code>Interfaz</code></td><td>Sale por la conexión cuya dirección es <code>10.0.1.10</code></td></tr></table><p>Cuando encajan varias reglas, gana la más concreta. La métrica solo desempata entre rutas hacia la misma red (gana la menor), así que puedes olvidarla.</p>"
+    },
+    {
+      "title": "Lo que puedes ignorar",
+      "body": "<p>El resto de filas las pone Windows solo y no te hacen falta:</p><ul><li>Las que empiezan por <code>127</code>: el equipo hablándose a sí mismo.</li><li>Las de <code>224.0.0.0</code> y <code>255.255.255.255</code>: mensajes para varios equipos a la vez.</li><li>Las que tienen máscara <code>255.255.255.255</code>: valen para una sola dirección.</li></ul><p>En el dibujo, B está en tu cable y S está al otro lado de R1. Escribe <code>route print</code> y busca las dos filas importantes.</p>"
+    }
+  ],
+  "goalText": [
+    "Escribe route print en la consola para ver la tabla de rutas de A."
+  ],
+  "hint": "Escribe exactamente: route print (dos palabras separadas por un espacio) y pulsa Intro.",
+  "outro": "<p>Una fila con <code>En vínculo</code> es entrega directa dentro de tu cable; una con la dirección de un router es «dáselo a ese router».</p>"
+}

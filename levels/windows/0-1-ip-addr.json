@@ -1,0 +1,26 @@
+{
+  "title": "Tus interfaces: ipconfig",
+  "intro": [
+    {
+      "title": "Interfaces y direcciones IP",
+      "body": "<p>Un equipo se conecta a la red a través de una o varias <b>interfaces</b> (Windows las llama <b>adaptadores</b>). Cada interfaz es una conexión de red, por ejemplo la toma del cable. En este laboratorio se llaman <code>eth0</code>, <code>eth1</code>…</p><p>Cada interfaz tiene una <b>dirección IP</b>: cuatro números como <code>10.0.1.10</code> que identifican al equipo en esa red, igual que el número del portal identifica una casa dentro de su calle.</p><p>El comando <code>ipconfig</code> enseña las interfaces del equipo y sus direcciones.</p>"
+    },
+    {
+      "title": "Leer lo que sale",
+      "body": "<p>Estas son las líneas importantes en A:</p><table class=\"card-table\"><tr><th>Línea</th><th>Significa</th></tr><tr><td><code>Adaptador de Ethernet eth0:</code></td><td>Nombre de la interfaz (<i>Ethernet</i> es la red por cable). Es la conexión de A con la red 10.0.1.0/24 del dibujo</td></tr><tr><td><code>Dirección IPv4. . . . . . . . . . . . . . : 10.0.1.10</code></td><td>Su dirección IP. <i>IPv4</i> es la versión de IP que usa direcciones de cuatro números</td></tr><tr><td><code>Máscara de subred . . . . . . . . . . . . : 255.255.255.0</code></td><td>La <b>máscara</b> dice qué parte de la dirección es la red. Con esta, los tres primeros números (10.0.1) son la red y el último es el equipo. Es otra forma de escribir el <code>/24</code> del dibujo</td></tr><tr><td><code>Puerta de enlace predeterminada . . . . . : 10.0.1.1</code></td><td>El vecino al que A entrega lo que va fuera de su red. Aquí es R1, un <b>router</b>: un equipo que pasa datos de una red a otra</td></tr></table><p>Con <code>ipconfig /all</code> (<i>all</i>, «todo») sale además <code>Dirección física. . . . . . . . . . . . . : 02-00-00-00-01-01</code>. Es la <b>dirección MAC</b>: un identificador de la interfaz, como su número de serie, que usan los equipos de un mismo cable para hablarse directamente.</p>"
+    },
+    {
+      "title": "La dirección 127.0.0.1",
+      "body": "<p>Todo equipo tiene además una dirección especial, <code>127.0.0.1</code>, que significa siempre «yo mismo»: sirve para que el equipo se hable a sí mismo, sin salir a ningún cable. Se la llama <b>dirección de bucle</b> (en inglés, <i>loopback</i>).</p><p><code>ipconfig</code> no la enseña, y tampoco aparece en el dibujo porque no conecta con nadie más.</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>Tu <b>consola</b> (donde escribes los comandos) es <b>A</b>, resaltada en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ipconfig</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (el router) y a S (un <b>servidor</b>: un equipo que da servicio a otros). Escribe <code>ipconfig</code> en la consola.</p>"
+    }
+  ],
+  "goalText": [
+    "Escribe ipconfig en la consola para ver las interfaces de A."
+  ],
+  "hint": "Escribe exactamente: ipconfig (todo junto) y pulsa Intro.",
+  "outro": "<p><code>ipconfig</code> te enseña, de cada interfaz, su dirección IP, su máscara y su puerta de enlace; con <code>ipconfig /all</code> ves además su dirección física (MAC).</p>"
+}

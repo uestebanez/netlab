@@ -32,6 +32,12 @@
   </header>
   <main class="layout">
     <section class="pane-console" data-i18n-label="pane.console">
+      <div class="system-bar">
+        <div class="system-switch" role="group" data-i18n-label="system.label">
+          <button type="button" class="system-option" data-system="linux" aria-pressed="true">Linux</button>
+          <button type="button" class="system-option" data-system="windows" aria-pressed="false">Windows</button>
+        </div>
+      </div>
       <div id="console"></div>
     </section>
     <section class="pane-right">

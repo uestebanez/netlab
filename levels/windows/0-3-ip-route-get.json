@@ -1,0 +1,23 @@
+{
+  "title": "Seguir el camino: tracert",
+  "intro": [
+    {
+      "title": "Ver por dónde va un paquete",
+      "body": "<p>El comando <code>tracert</code> (de <i>trace route</i>, «seguir la ruta») enseña, uno a uno, los <b>routers</b> (equipos que pasan paquetes de una red a otra) por los que pasa un <b>paquete</b> (un trocito de datos) hasta llegar a su destino. Para averiguarlo <b>envía paquetes de verdad</b> a la red.</p><p>La primera línea ya te dice por dónde sale de tu máquina: si es el propio destino, está en tu cable; si es un router, le entregas el paquete a él.</p><p><b>Analogía:</b> como seguir un envío y ver por qué oficinas va pasando.</p>"
+    },
+    {
+      "title": "Leer la salida",
+      "body": "<p>Al escribir <code>tracert 10.0.1.20</code> verás una línea numerada como esta:</p><p><code>1    &lt;1 ms    &lt;1 ms    &lt;1 ms  10.0.1.20</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>1</code></td><td>Número de <b>salto</b>: cada paso de una máquina a la siguiente</td></tr><tr><td><code>&lt;1 ms    &lt;1 ms    &lt;1 ms</code></td><td>Envía tres paquetes, y por eso hay tres tiempos: lo que tardó cada respuesta. <code>ms</code> son milisegundos (milésimas de segundo); <code>&lt;1 ms</code> es «menos de uno». Los valores pueden variar</td></tr><tr><td><code>10.0.1.20</code></td><td>Quién contestó en ese salto</td></tr></table><p>Un asterisco (<code>*</code>) en lugar de un tiempo significa que nadie contestó a tiempo. Al final aparece <code>Traza completa.</code></p>"
+    },
+    {
+      "title": "Dos caminos distintos",
+      "body": "<p>Sigue el camino hasta B (<code>10.0.1.20</code>, en tu mismo cable) y hasta S (<code>10.0.2.20</code>, al otro lado de R1):</p><table class=\"card-table\"><tr><th>Destino</th><th>Lo que verás</th></tr><tr><td>B</td><td>Una sola línea, la <code>1</code>, con <code>10.0.1.20</code>: va directo</td></tr><tr><td>S</td><td>Dos líneas: la <code>1</code> con <code>10.0.1.1</code> (R1) y la <code>2</code> con <code>10.0.2.20</code> (S)</td></tr></table><p>Haz las dos: <code>tracert 10.0.1.20</code> y <code>tracert 10.0.2.20</code>. Mira además cómo se anima el camino en el dibujo.</p>"
+    }
+  ],
+  "goalText": [
+    "Sigue el camino hasta B: tracert 10.0.1.20",
+    "Sigue el camino hasta S: tracert 10.0.2.20"
+  ],
+  "hint": "Escribe cada comando por separado: tracert 10.0.1.20 y después tracert 10.0.2.20. Fíjate en cuántas líneas numeradas salen en cada caso y qué dirección aparece en la primera.",
+  "outro": "<p><code>tracert</code> te enseña, salto a salto, por dónde va un paquete: si la primera línea ya es el destino, está en tu cable; si es un router, pasa por él.</p>"
+}

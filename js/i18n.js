@@ -1,7 +1,7 @@
 /**
  * Language support: the current language, the UI strings in every language and the helpers
- * that overlay an English translation file on the Spanish level data. It knows nothing about
- * the DOM and can be imported from Node as well as from the browser.
+ * that overlay a translation file (or a Windows variant of the texts) on the Spanish level data.
+ * It knows nothing about the DOM and can be imported from Node as well as from the browser.
  * @module i18n
  */
 
@@ -29,6 +29,7 @@ const STRINGS = {
     'topbar.map': 'Mapa',
     'topbar.story': 'Historia',
     'pane.console': 'Consola',
+    'system.label': 'Sistema operativo',
     'pane.topology': 'Esquema de la red',
     'pane.tutor': 'Tutor',
 
@@ -58,6 +59,92 @@ const STRINGS = {
       '  clear                                       limpia la consola',
       '  help                                        muestra esta ayuda',
     ].join('\n'),
+
+    // Windows mode: the banner and the output of its programs, worded as a Spanish Windows prints them.
+    'win.banner': 'netlab - símbolo del sistema de {host}, como administrador. Escribe "help" para ver los comandos disponibles.',
+    'win.help': [
+      'Comandos disponibles en este laboratorio:',
+      '  ipconfig                 muestra las interfaces y sus direcciones',
+      '  ipconfig /all            añade la dirección física (MAC)',
+      '  route print              muestra la tabla de rutas',
+      '  route add <red> mask <máscara> <puerta>',
+      '                           añade una ruta',
+      '  route change <red> mask <máscara> <puerta>',
+      '                           cambia la puerta de enlace de una ruta',
+      '  route delete <red>       borra una ruta',
+      '  ping [-n N] <ip>         envía paquetes de prueba (eco ICMP)',
+      '  tracert [-d] [-h N] <ip> muestra los routers del camino',
+      '  ssh <máquina|ip>         entra en otra máquina',
+      '  exit                     vuelve a la máquina anterior',
+      '  cls                      limpia la consola',
+      '  help                     muestra esta ayuda',
+    ].join('\n'),
+    'win.unknownCommand': '"{command}" no se reconoce como un comando interno o externo,\nprograma o archivo por lotes ejecutable.',
+    'win.timeout': 'Tiempo de espera agotado para esta solicitud.',
+
+    'win.ipconfig.title': 'Configuración IP de Windows',
+    'win.ipconfig.adapter': 'Adaptador de Ethernet {name}:',
+    'win.ipconfig.mac': '   Dirección física. . . . . . . . . . . . . : ',
+    'win.ipconfig.ipv4': '   Dirección IPv4. . . . . . . . . . . . . . : ',
+    'win.ipconfig.mask': '   Máscara de subred . . . . . . . . . . . . : ',
+    'win.ipconfig.gateway': '   Puerta de enlace predeterminada . . . . . : ',
+    'win.ipconfig.badArguments': 'Error: línea de comandos desconocida o incompleta.',
+
+    'win.route.interfaceList': 'Lista de interfaces',
+    'win.route.tableTitle': 'IPv4 Tabla de enrutamiento',
+    'win.route.active': 'Rutas activas:',
+    'win.route.columns': 'Destino de red        Máscara de red   Puerta de enlace   Interfaz  Métrica',
+    'win.route.onLink': 'En vínculo',
+    'win.route.persistent': 'Rutas persistentes:',
+    'win.route.none': '  Ninguno',
+    'win.route.ok': ' Correcto',
+    'win.route.addFailed': 'Error en la adición de la ruta: {reason}',
+    'win.route.changeFailed': 'Error en el cambio de ruta: {reason}',
+    'win.route.deleteFailed': 'Error en la eliminación de la ruta: {reason}',
+    'win.route.badGateway': 'El índice de interfaz es erróneo o la puerta de enlace no está en la misma red que la interfaz. Compruebe la Tabla de direcciones IP para el equipo.',
+    'win.route.badMask': 'El parámetro de máscara especificado no es válido. (Destino & Máscara) != Destino.',
+    'win.route.notFound': 'No se encontró el elemento.',
+    'win.route.exists': 'El objeto ya existe.',
+    'win.route.conflict': [
+      '[netlab] Ya hay una ruta a esa red. Un Windows real admitiría las dos y',
+      'elegiría por la métrica; aquí, borra antes la que hay (route delete)',
+      'o cámbiala (route change).',
+    ].join('\n'),
+    'win.route.badArgument': 'route: el argumento {argument} no es válido',
+    'win.route.badGatewayAddress': 'route: el argumento {argument} no es válido',
+    'win.route.usage': [
+      'Uso: route print [patrón]',
+      '     route add|change destino [mask máscara] puerta_de_enlace',
+      '     route delete destino [mask máscara] [puerta_de_enlace]',
+    ].join('\n'),
+
+    'win.ping.header': 'Haciendo ping a {target} con 32 bytes de datos:',
+    'win.ping.reply': 'Respuesta desde {ip}: bytes=32 {time} TTL={ttl}',
+    'win.ping.timeBelow': 'tiempo<1m',
+    'win.ping.timeOne': 'tiempo=1ms',
+    'win.ping.netUnreachable': 'Respuesta desde {ip}: Red de destino inaccesible.',
+    'win.ping.hostUnreachable': 'Respuesta desde {ip}: Host de destino inaccesible.',
+    'win.ping.ttlExpired': 'Respuesta desde {ip}: TTL expirado en tránsito.',
+    'win.ping.transmitFailed': 'PING: error en la transmisión. Error general.',
+    'win.ping.statistics': 'Estadísticas de ping para {target}:',
+    'win.ping.packets': '    Paquetes: enviados = {sent}, recibidos = {received}, perdidos = {lost}\n    ({percent}% perdidos),',
+    'win.ping.times': 'Tiempos aproximados de ida y vuelta en milisegundos:',
+    'win.ping.summary': '    Mínimo = {min}ms, Máximo = {max}ms, Media = {average}ms',
+    'win.ping.unknownHost': 'La solicitud de ping no pudo encontrar el host {target}. Compruebe el nombre y\nvuelva a intentarlo.',
+    'win.ping.noTarget': 'Debe especificar la dirección IP.',
+    'win.ping.badOption': 'Opción incorrecta {option}.',
+    'win.ping.needValue': 'Se debe suministrar un valor para la opción {option}.',
+    'win.ping.badCount': 'Valor incorrecto para la opción {option}, el intervalo válido es de 1 a {max}.',
+
+    'win.tracert.header': 'Traza a {target} sobre caminos de {hops} saltos como máximo.',
+    'win.tracert.netUnreachable': ' informes: Red de destino inaccesible.',
+    'win.tracert.hostUnreachable': ' informes: Host de destino inaccesible.',
+    'win.tracert.generalFailure': 'Error general.',
+    'win.tracert.done': 'Traza completa.',
+    'win.tracert.unknownHost': 'No se puede resolver el nombre del sistema de destino {target}.',
+    'win.tracert.usage': 'Uso: tracert [-d] [-h saltos_máximos] nombre_destino',
+    'win.tracert.badOption': '{option} no es una opción válida.',
+    'win.tracert.badValue': 'Valor incorrecto de la opción {option}.',
 
     'tutor.hint': 'Pista',
     'tutor.hintPrefix': 'Pista: ',
@@ -117,6 +204,7 @@ const STRINGS = {
     'topbar.map': 'Map',
     'topbar.story': 'Story',
     'pane.console': 'Console',
+    'system.label': 'Operating system',
     'pane.topology': 'Network diagram',
     'pane.tutor': 'Tutor',
 
@@ -146,6 +234,91 @@ const STRINGS = {
       '  clear                                       clears the console',
       '  help                                        shows this help',
     ].join('\n'),
+
+    'win.banner': 'netlab - command prompt of {host}, as administrator. Type "help" to see the available commands.',
+    'win.help': [
+      'Commands available in this lab:',
+      '  ipconfig                 shows the interfaces and their addresses',
+      '  ipconfig /all            adds the physical (MAC) address',
+      '  route print              shows the routing table',
+      '  route add <net> mask <mask> <gateway>',
+      '                           adds a route',
+      '  route change <net> mask <mask> <gateway>',
+      '                           changes the gateway of a route',
+      '  route delete <net>       deletes a route',
+      '  ping [-n N] <ip>         sends test packets (ICMP echo)',
+      '  tracert [-d] [-h N] <ip> shows the routers on the way',
+      '  ssh <host|ip>            opens a session on another host',
+      '  exit                     goes back to the previous host',
+      '  cls                      clears the console',
+      '  help                     shows this help',
+    ].join('\n'),
+    'win.unknownCommand': '\'{command}\' is not recognized as an internal or external command,\noperable program or batch file.',
+    'win.timeout': 'Request timed out.',
+
+    'win.ipconfig.title': 'Windows IP Configuration',
+    'win.ipconfig.adapter': 'Ethernet adapter {name}:',
+    'win.ipconfig.mac': '   Physical Address. . . . . . . . . : ',
+    'win.ipconfig.ipv4': '   IPv4 Address. . . . . . . . . . . : ',
+    'win.ipconfig.mask': '   Subnet Mask . . . . . . . . . . . : ',
+    'win.ipconfig.gateway': '   Default Gateway . . . . . . . . . : ',
+    'win.ipconfig.badArguments': 'Error: unrecognized or incomplete command line.',
+
+    'win.route.interfaceList': 'Interface List',
+    'win.route.tableTitle': 'IPv4 Route Table',
+    'win.route.active': 'Active Routes:',
+    'win.route.columns': 'Network Destination        Netmask          Gateway       Interface  Metric',
+    'win.route.onLink': 'On-link',
+    'win.route.persistent': 'Persistent Routes:',
+    'win.route.none': '  None',
+    'win.route.ok': ' OK!',
+    'win.route.addFailed': 'The route addition failed: {reason}',
+    'win.route.changeFailed': 'The route change failed: {reason}',
+    'win.route.deleteFailed': 'The route deletion failed: {reason}',
+    'win.route.badGateway': 'Either the interface index is wrong or the gateway does not lie on the same network as the interface. Check the IP Address Table for the machine.',
+    'win.route.badMask': 'The specified mask parameter is invalid. (Destination & Mask) != Destination.',
+    'win.route.notFound': 'Element not found.',
+    'win.route.exists': 'The object already exists.',
+    'win.route.conflict': [
+      '[netlab] There is already a route to that network. Real Windows would',
+      'accept both and choose by metric; here, delete the existing one first',
+      '(route delete) or change it (route change).',
+    ].join('\n'),
+    'win.route.badArgument': 'route: bad argument {argument}',
+    'win.route.badGatewayAddress': 'route: bad gateway address {argument}',
+    'win.route.usage': [
+      'Usage: route print [pattern]',
+      '       route add|change destination [mask netmask] gateway',
+      '       route delete destination [mask netmask] [gateway]',
+    ].join('\n'),
+
+    'win.ping.header': 'Pinging {target} with 32 bytes of data:',
+    'win.ping.reply': 'Reply from {ip}: bytes=32 {time} TTL={ttl}',
+    'win.ping.timeBelow': 'time<1ms',
+    'win.ping.timeOne': 'time=1ms',
+    'win.ping.netUnreachable': 'Reply from {ip}: Destination net unreachable.',
+    'win.ping.hostUnreachable': 'Reply from {ip}: Destination host unreachable.',
+    'win.ping.ttlExpired': 'Reply from {ip}: TTL expired in transit.',
+    'win.ping.transmitFailed': 'PING: transmit failed. General failure.',
+    'win.ping.statistics': 'Ping statistics for {target}:',
+    'win.ping.packets': '    Packets: Sent = {sent}, Received = {received}, Lost = {lost} ({percent}% loss),',
+    'win.ping.times': 'Approximate round trip times in milli-seconds:',
+    'win.ping.summary': '    Minimum = {min}ms, Maximum = {max}ms, Average = {average}ms',
+    'win.ping.unknownHost': 'Ping request could not find host {target}. Please check the name and try again.',
+    'win.ping.noTarget': 'IP address must be specified.',
+    'win.ping.badOption': 'Bad option {option}.',
+    'win.ping.needValue': 'Value must be supplied for option {option}.',
+    'win.ping.badCount': 'Bad value for option {option}, valid range is from 1 to {max}.',
+
+    'win.tracert.header': 'Tracing route to {target} over a maximum of {hops} hops',
+    'win.tracert.netUnreachable': ' reports: Destination net unreachable.',
+    'win.tracert.hostUnreachable': ' reports: Destination host unreachable.',
+    'win.tracert.generalFailure': 'General failure.',
+    'win.tracert.done': 'Trace complete.',
+    'win.tracert.unknownHost': 'Unable to resolve target system name {target}.',
+    'win.tracert.usage': 'Usage: tracert [-d] [-h maximum_hops] target_name',
+    'win.tracert.badOption': '{option} is not a valid command option.',
+    'win.tracert.badValue': 'Bad value for option {option}.',
 
     'tutor.hint': 'Hint',
     'tutor.hintPrefix': 'Hint: ',
@@ -314,6 +487,19 @@ export function overlayLevel(level, text) {
     }
   }
   return result;
+}
+
+/**
+ * Applies the Windows variant of a level file (levels/windows/ or levels/en/windows/). It works like
+ * overlayLevel, except that the intro cards replace the whole list, however many there are: Windows
+ * mode may need other cards, not only other words.
+ * @param {Object} level - Level definition, maybe already translated.
+ * @param {Object|null} text - Contents of the Windows file, or null to keep the level as it is.
+ * @returns {Object} Level with the Windows texts (the same object when there is nothing to apply).
+ */
+export function overlayWindowsLevel(level, text) {
+  const result = overlayLevel(level, text);
+  return Array.isArray(text?.intro) && text.intro.length > 0 ? { ...result, intro: text.intro } : result;
 }
 
 /**

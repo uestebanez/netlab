@@ -115,7 +115,7 @@ const MAX_TRACE_STEPS = 80;
  * A goal of a level.
  * @typedef {Object} Goal
  * @property {string} type - "ping", "routeExists", "routeAbsent", "maxStaticRoutes" or "commandRun".
- * @property {string} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get" or "ping" (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
+ * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
  * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
  * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes).
@@ -592,4 +592,22 @@ export function ping(network, fromName, dstIp) {
   const destinationHost = request.hops[request.hops.length - 1].host;
   const reply = trace(network, destinationHost, src);
   return { ok: reply.outcome === 'delivered', srcIp: srcText, request, reply };
+}
+
+/**
+ * Follows a packet like trace() does and tells, for every host on its path, whether an answer from
+ * that host would reach the sender, which is what a tool that asks each router in turn gets to see.
+ * An answer is a packet of its own, sent from that host to the source address the sender used, so it
+ * needs its own way back.
+ * @param {Network} network - The network.
+ * @param {string} fromName - Name of the sending host.
+ * @param {number} dstIp - Destination address.
+ * @returns {{request: TraceResult, answers: boolean[]}} Path of the packet and, for every entry of
+ *   request.hops, whether an answer from that host gets back (always true for the sender itself).
+ */
+export function probePath(network, fromName, dstIp) {
+  const src = sourceFor(getHost(network, fromName), dstIp);
+  const request = trace(network, fromName, dstIp);
+  const answers = request.hops.map((hop, i) => i === 0 || trace(network, hop.host, src).outcome === 'delivered');
+  return { request, answers };
 }

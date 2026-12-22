@@ -1,0 +1,26 @@
+{
+  "intro": [
+    {
+      "title": "Entrar en otra máquina",
+      "body": "<p>Hasta ahora todos los comandos se han ejecutado en A. Pero cada máquina de la red tiene sus propias interfaces y su propia tabla de rutas, y para mirarlas (o cambiarlas) hay que estar <i>en esa máquina</i>.</p><p><code>ssh</code> (de <i>secure shell</i>, «consola segura») abre una consola en otra máquina a través de la red. Windows lo trae incluido y se escribe así:</p><p><code>ssh 10.0.1.1</code></p><p><b>Analogía:</b> como sentarte delante del ordenador de otra sala sin levantarte de tu silla: lo que escribes lo ejecuta la otra máquina.</p><p>En una red real <code>ssh</code> te pide una contraseña; en este juego no se pide ninguna.</p>"
+    },
+    {
+      "title": "¿En qué máquina estoy?",
+      "body": "<p>Fíjate en el <b>prompt</b> (el texto que aparece antes de lo que escribes). Ahora dice <code>C:\\Users\\admin&gt;</code>: es la carpeta en la que estás, la del usuario <code>admin</code>, en la máquina A. Tras <code>ssh 10.0.1.1</code> pasará a ser <code>admin@R1 C:\\Users\\admin&gt;</code>: el <code>@R1</code> indica que ya estás dentro de R1.</p><p>En el dibujo se resalta la máquina en la que está tu consola. Mira cómo cambia al entrar.</p>"
+    },
+    {
+      "title": "Cada máquina, su tabla",
+      "body": "<p>Una vez dentro de R1, escribe <code>route print</code>. Lo que ves es la tabla de rutas <b>de R1</b>, no la de A.</p><p>R1 es un router (un equipo que pasa paquetes de una red a otra): tiene una interfaz, es decir, una conexión de red, en cada una de las dos redes. Por eso su tabla muestra <b>las dos</b> como <code>En vínculo</code> (las alcanza directamente):</p><p><code>10.0.1.0    255.255.255.0      En vínculo          10.0.1.1    281</code></p><p><code>10.0.2.0    255.255.255.0      En vínculo          10.0.2.1    281</code></p><p>La de A solo tenía una de ellas, más la ruta por defecto.</p>"
+    },
+    {
+      "title": "Volver con exit",
+      "body": "<p>Para salir de una sesión de <code>ssh</code> y volver a la máquina anterior escribe <code>exit</code>. Verás <code>Connection to 10.0.1.1 closed.</code> («conexión cerrada») y el prompt volverá a ser <code>C:\\Users\\admin&gt;</code>.</p><p>En A, la máquina con la que empiezas, <code>exit</code> no hace nada: la consola del juego no se puede cerrar.</p><p>El reto: entra en R1 con <code>ssh 10.0.1.1</code>, mira su tabla con <code>route print</code> y vuelve con <code>exit</code>.</p>"
+    }
+  ],
+  "goalText": [
+    "Entra en R1: ssh 10.0.1.1",
+    "Dentro de R1, mira su tabla de rutas: route print",
+    "Vuelve a A: exit"
+  ],
+  "hint": "Escribe los comandos uno a uno: ssh 10.0.1.1, después route print (comprueba que el prompt ya dice R1) y, por último, exit."
+}
