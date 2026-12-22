@@ -130,7 +130,7 @@ Failures: `From 10.0.1.10 icmp_seq=1 Destination Host Unreachable` (one line per
 packet: `4 packets transmitted, 0 received, 100% packet loss, time 3070ms`.
 Times can be pseudo-random but deterministic (seeded) so output is stable.
 
-## Windows mode (approved 2026-12-22, stage 1 implemented)
+## Windows mode (approved and implemented 2026-12-22)
 
 The player chooses the system: in Windows mode **every** machine is Windows, in Linux mode every machine is Linux.
 Networks, faults, goals, story and logs are the same; the console and the texts that mention commands change.
@@ -199,7 +199,9 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | 2-3 | `route delete 10.0.0.0`, or `route change` to the right gateway. |
 
 Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=enabled`. 6 (`ip rule`) and 7
-(`blackhole`, `prohibit`) have no direct equivalent in `route`: decide when designing them whether they are Linux only.
+(`blackhole`, `prohibit`) have no direct equivalent in `route`. Rule (Unai, 2026-12-22): both systems go hand in hand,
+so every new level is designed for both from the start, in Spanish and English; those two need another challenge or
+another command in Windows.
 
 ### Implementation
 
@@ -213,13 +215,6 @@ Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=en
 - Order in English + Windows: Spanish, English, Spanish Windows, English Windows. A missing translation then shows the
   right commands in Spanish rather than the wrong commands in English.
 
-### Stages
-
-1. Shell, selector, Academia and 1-1, in Spanish: done, waiting for Unai to play them. Until stage 2, the other
-   challenges show their Linux texts in Windows mode, so do not publish before it.
-2. The rest of level 1 and level 2, in Spanish.
-3. English texts.
-
 ### Checked and still open
 
 Checked on a Spanish Windows 11, by running queries and reading the message files of the programs: the layout of
@@ -228,6 +223,8 @@ No route was added or changed. Still to check while implementing:
 
 - `route change` from On-link to a gateway, and the exact text when deleting a missing route or adding a duplicate
   one (they need an administrator console and touch the real table; use a virtual machine).
+- `tracert` to an address nobody has on the own cable: the game prints the documented message (host unreachable,
+  from the own address), but the Windows 11 used for the checks printed asterisks. The 2-3 card mentions both.
 - `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
 - The `cmd` prompt inside an `ssh` session.
 - Both systems: `ping` shows a router's error even when that router has no way back to the sender; `tracert` shows
