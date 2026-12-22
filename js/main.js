@@ -377,7 +377,7 @@ function isStoryHidden() {
 async function openStory() {
   let story;
   try {
-    const response = await fetch('levels/story.json');
+    const response = await fetch('levels/story.json', { cache: 'no-cache' });
     if (!response.ok) {
       return;
     }
@@ -417,7 +417,7 @@ async function openMap() {
       return;
     }
     const load = async (path) => {
-      const response = await fetch(path);
+      const response = await fetch(path, { cache: 'no-cache' });
       if (!response.ok) {
         throw new Error(`${path}: HTTP ${response.status}`);
       }

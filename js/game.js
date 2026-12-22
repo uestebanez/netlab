@@ -63,12 +63,12 @@ function defaultStorage() {
 }
 
 /**
- * Fetches and parses a JSON file over http.
+ * Fetches and parses a JSON file over http. "no-cache" makes the browser ask the server whether its copy is still valid.
  * @param {string} url - Relative URL.
  * @returns {Promise<Object>} Parsed JSON.
  */
 async function defaultFetchJson(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(`cannot load ${url} (HTTP ${response.status})`);
   }
