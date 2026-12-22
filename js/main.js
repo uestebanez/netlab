@@ -49,16 +49,19 @@ setLanguage(loadStoredLanguage());
 /**
  * Runs a command typed in the console and applies its effects to the UI.
  * @param {string} line - Command line.
- * @returns {{output: string, clear: boolean}} What the console must print.
+ * @returns {import('./ui/console.js').CommandResponse} What the console must print.
  */
 function handleCommand(line) {
   const outcome = game.run(line);
   // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
   const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
   let clear = false;
+  let dimLines = [];
   for (const effect of outcome.effects) {
     if (effect.type === 'clear') {
       clear = true;
+    } else if (effect.type === 'dim') {
+      dimLines = effect.lines;
     } else if (effect.type === 'animate') {
       if (entering) {
         pendingHostMoves += 1;
@@ -72,7 +75,7 @@ function handleCommand(line) {
     }
   }
   applyView(outcome.view);
-  return { output: outcome.output, clear };
+  return { output: outcome.output, clear, dimLines };
 }
 
 applyStaticTexts();

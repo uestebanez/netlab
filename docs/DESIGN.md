@@ -171,7 +171,8 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
   lines, not the total.
 - **No route at all**: `ping` prints `PING: transmit failed. General failure.` (challenge 1-1).
 - **Extra rows.** `route print` adds, for each interface, its own address, the broadcast address and the
-  `224.0.0.0` and `255.255.255.255` rows, plus three `127.x` rows. Show them; the Academia says which ones to ignore.
+  `224.0.0.0` and `255.255.255.255` rows, plus three `127.x` rows. They are always shown, as in real Windows, but greyed out
+  (effect `dim`), and Academia step 2 explains why they exist.
 - **On-link.** A route without gateway shows `En vínculo` / `On-link` as its gateway, and the interface column shows
   the machine's own IP address.
 - **Two routes to the same network.** Windows accepts them if the gateways differ, and the metric decides. The engine

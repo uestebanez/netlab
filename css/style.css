@@ -291,6 +291,10 @@ body {
   margin-bottom: 8px;
 }
 
+.console-out .dim {
+  color: #777777;
+}
+
 .console-line {
   display: flex;
   align-items: baseline;
