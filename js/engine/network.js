@@ -124,6 +124,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {string[]} [via] - Hosts that must be on the request path (ping).
  * @property {string[]} [notVia] - Hosts that must not be on the request path (ping).
  * @property {string} [host] - Host owning the routes (routeExists, routeAbsent, maxStaticRoutes).
+ * @property {string} [gateway] - Gateway IP text (routeAbsent): only a route to `dst` through this gateway counts as present, so correcting it is as good as deleting it.
  */
 
 /**
@@ -461,14 +462,20 @@ export function delRoute(network, hostName, spec) {
  * @param {Network} network - The network.
  * @param {string} hostName - Host to inspect.
  * @param {string} prefixText - "default" or a prefix such as "10.0.2.0/24".
+ * @param {string} [gatewayText] - When given, the route must also go through this gateway IP.
  * @returns {boolean} True when such a route exists.
  */
-export function hasRoute(network, hostName, prefixText) {
+export function hasRoute(network, hostName, prefixText, gatewayText) {
   const prefix = parsePrefix(prefixText);
   if (!prefix.ok) {
     return false;
   }
-  return findRouteIndex(getHost(network, hostName), prefix.dst, prefix.prefixLen) !== -1;
+  const host = getHost(network, hostName);
+  const index = findRouteIndex(host, prefix.dst, prefix.prefixLen);
+  if (index === -1) {
+    return false;
+  }
+  return gatewayText === undefined || host.routes[index].via === parseIp(gatewayText);
 }
 
 /**

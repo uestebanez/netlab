@@ -110,7 +110,7 @@ export function evaluateGoal(network, goal, ranCommands = []) {
     return hasRoute(network, goal.host, goal.dst);
   }
   if (goal.type === 'routeAbsent') {
-    return !hasRoute(network, goal.host, goal.dst);
+    return !hasRoute(network, goal.host, goal.dst, goal.gateway);
   }
   if (goal.type === 'maxStaticRoutes') {
     const host = network.hosts.find((h) => h.name === goal.host);

@@ -168,7 +168,8 @@ Times can be pseudo-random but deterministic (seeded) so output is stable.
 ```json
 { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
 ```
-`routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged).
+`routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged). With the
+optional `gateway`, only a route to `dst` through that gateway counts, so correcting it with `replace` is also accepted.
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
@@ -387,8 +388,9 @@ its part of the network.
    (so muelle-term can `ssh` into it directly). prosp-srv has `default via 10.30.2.1` plus
    `10.0.0.0/16 via 10.30.2.254`, which wins by longest prefix match and sends replies to a gateway nobody
    answers (ARP fails). Solution: reach prosp-srv from rt-norte, diagnose with `ip route get 10.0.1.10`,
-   `ip route del 10.0.0.0/16`. Goals: ping muelle-term → 10.30.2.20; `routeAbsent` prosp-srv `10.0.0.0/16`
-   (reward the right fix, as in 1-5). Log: prosp-srv.
+   `ip route del 10.0.0.0/16` or `ip route replace 10.0.0.0/16 via 10.30.2.1` (accepted after play-testing: it
+   corrects the bad route; covering it with a more specific one does not count). Goals: ping muelle-term →
+   10.30.2.20; `routeAbsent` prosp-srv `10.0.0.0/16` with `gateway` 10.30.2.254. Log: prosp-srv.
 
 Difficulty grows from one jump to two, and the fault moves from the far end (2-1) to the middle router (2-2) to a
 trap that reviews level 1 (2-3). Risk to watch in play-testing: if 2-1 still feels heavy, split it.
