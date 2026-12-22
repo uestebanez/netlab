@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Heading north",
+      "body": "<p>The sensors reported movement in the north sector, where the prospecting team worked. The sector has its own router, <b>rt-norte</b>, plugged into the main router by a cable of its own: the <b>north link</b> (10.0.7.0/24). Behind rt-norte is the sample store (<b>muestras-srv</b>, 10.30.1.20).</p><p>Try <code>ping 10.30.1.20</code>: nothing comes back. And yet rt-principal does know how to send packets north, and muestras-srv does know how to send its replies to rt-norte.</p>"
+    },
+    {
+      "title": "Every router along the way",
+      "body": "<p>The reply does not only need a return route at the destination: <b>every router it passes through</b> needs one. If just one of them does not know where to send it next, the packet dies there, without telling you.</p><p><b>Analogy:</b> a letter that goes through several post offices. If the office in the middle receives your reply and has no rule at all for your neighbourhood, the letter stays in a drawer.</p><p>The request travels <code>muelle-term → rt-principal → rt-norte → muestras-srv</code>. The reply takes the same path in reverse: trace it on the drawing with your finger, router by router, and ask yourself at each one: <i>“does this router know how to reach 10.0.1.10?”</i></p>"
+    },
+    {
+      "title": "Fix it where the fault is",
+      "body": "<p>The router that does not know the way back will not let you in directly either: <code>ssh</code> goes there and back too. If a direct <code>ssh</code> fails, that is already a clue. Jump from its neighbour.</p><p>Once inside, look at its table with <code>route print</code>: which neighbour should it hand unknown destinations to?</p>"
+    }
+  ],
+  "hint": "The request arrives, but the reply dies on the way. Follow it back: muestras-srv sends it to rt-norte, and rt-norte only knows its two connected networks, not yours. Get into rt-norte by jumping from rt-principal (ssh straight from your console would fail) and look at its table there with route print. Which of its neighbours leads to your network?"
+}

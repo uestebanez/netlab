@@ -1,0 +1,26 @@
+{
+  "title": "Your table: route print",
+  "intro": [
+    {
+      "title": "The routing table",
+      "body": "<p>A <b>packet</b> is each small piece of data that travels across the network. Before sending one, a machine checks its <b>routing table</b>: a list of rules that say “to reach this network, leave this way”.</p><p>The command <code>route print</code> shows it. Several blocks come out: the table is the one under <code>Active Routes:</code>, and each row is a rule. Let's read the two important rows on A.</p>"
+    },
+    {
+      "title": "The row for your own network",
+      "body": "<p><code>10.0.1.0    255.255.255.0         On-link         10.0.1.10    281</code></p><table class=\"card-table\"><tr><th>Column</th><th>Meaning</th></tr><tr><td><code>Network Destination</code> and <code>Netmask</code></td><td><code>10.0.1.0</code> with <code>255.255.255.0</code>: every address in the 10.0.1.0/24 network. The <b>subnet mask</b> says which part of the address is the network; <code>255.255.255.0</code> is the same as <code>/24</code></td></tr><tr><td><code>Gateway</code></td><td><code>On-link</code>: the destination is on your own cable, so the packet is delivered straight to it, without going through anyone</td></tr><tr><td><code>Interface</code></td><td>Where it leaves from. An <b>interface</b> is each of the machine's network connections; its name does not appear here, only A's IP address on it (<code>10.0.1.10</code>)</td></tr><tr><td><code>Metric</code></td><td>A cost for the route. Ignore it for now</td></tr></table>"
+    },
+    {
+      "title": "The default route",
+      "body": "<p><code>0.0.0.0          0.0.0.0         10.0.1.1        10.0.1.10     26</code></p><table class=\"card-table\"><tr><th>Column</th><th>Meaning</th></tr><tr><td><code>Network Destination</code> and <code>Netmask</code></td><td><code>0.0.0.0</code> and <code>0.0.0.0</code>: everything else, any destination that does not match a more specific rule. This is the <b>default route</b></td></tr><tr><td><code>Gateway</code></td><td><code>10.0.1.1</code>: hand the packet to that neighbour, which is R1 in the drawing. A <b>router</b> is a machine that passes packets from one network to another; the address you hand them to is called the <b>gateway</b></td></tr><tr><td><code>Interface</code></td><td>It leaves through the connection whose address is <code>10.0.1.10</code></td></tr></table><p>When several rules match, the most specific one wins. The metric only breaks ties between routes to the same network (the lowest wins), so you can forget about it.</p>"
+    },
+    {
+      "title": "Why are there so many rows?",
+      "body": "<p>Of all those rows, you only need two. Windows adds the rest by itself, because in this table it notes down <b>everything</b> it knows how to do with a packet, even what seems obvious:</p><table class=\"card-table\"><tr><th>Destination</th><th>What it is there for</th></tr><tr><td><code>127…</code></td><td>Talking to itself, without going out to the network</td></tr><tr><td><code>10.0.1.10</code></td><td>“That address is me”: whatever is sent to it stays on the machine</td></tr><tr><td><code>10.0.1.255</code> and <code>255.255.255.255</code></td><td>Telling every machine on the cable at once (<b>broadcast</b>)</td></tr><tr><td><code>224.0.0.0</code></td><td>Talking to a group of machines at once (<b>multicast</b>), for example to look for printers</td></tr></table><p>Nearly all of them are repeated for each network connection, so a router has many more.</p><p>A real Windows shows them all alike; here they appear <b>in grey</b> so that you find the important ones sooner. Type <code>route print</code> and look for the two that are not in grey.</p>"
+    }
+  ],
+  "goalText": [
+    "Type route print in the console to see A's routing table."
+  ],
+  "hint": "Type exactly: route print (two words separated by a space) and press Enter.",
+  "outro": "<p>A row with <code>On-link</code> means direct delivery on your own cable; a row with a router's address means “give it to that router”.</p>"
+}

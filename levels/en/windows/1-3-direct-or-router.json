@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>Your terminal does have a route to the outer sensors, but it does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
+    },
+    {
+      "title": "Two kinds of route",
+      "body": "<p>The routes you have added so far had a router's address. But in the <code>Gateway</code> column of <code>route print</code> (who the packet is handed to) there can be two things:</p><ul><li><b>A router's address</b>: “the destination is not on my cable; hand it to that router”.</li><li><b><code>On-link</code></b>: “the destination is on this very cable; look for it directly”.</li></ul><p>A <b>cable</b> (or segment) is the local network an interface is plugged into: all the machines that can see each other without going through a router.</p>"
+    },
+    {
+      "title": "Finding someone on the same cable (ARP)",
+      "body": "<p>To deliver a packet to someone on the same cable, your machine shouts for them: <i>“who has the IP address 10.0.6.20?”</i>. That is <b>ARP</b>: the protocol that finds out which network card has a particular IP address. If nobody answers, the packet cannot be delivered.</p><p><b>Analogy:</b> shouting “which one of you is Marta?” in a crowded room. If Marta is in another room, nobody answers.</p><p>When that happens, <code>ping</code> tells you with <code>Destination host unreachable.</code> (a “host” is a machine). The address shown is yours: it is your own machine that is reporting it. Do not trust the summary at the end: <code>ping</code> counts those notices as received.</p>"
+    },
+    {
+      "title": "This time something is already wrong",
+      "body": "<p>In this challenge your terminal already has a route to 10.0.6.0, but it is written wrong. Find it with <code>route print</code> and compare it with what <code>tracert 10.0.6.20</code> says (it shows which routers a packet goes through): does it reach any router? Look at the drawing too: there is a router between your terminal and sensores-srv.</p><p>To change that route, delete it with <code>route delete &lt;network&gt;</code> and add it again correctly with <code>route add &lt;network&gt; mask &lt;mask&gt; &lt;gateway&gt;</code> (the mask says which part of the address is the network). If you add it without deleting first, the game does not let you: that network already has a route.</p>"
+    }
+  ],
+  "hint": "Your terminal's row for 10.0.6.0 says “it is on my cable” (On-link), but sensores-srv is on the other side of the main router. Delete it with route delete and add another one whose gateway is rt-principal (10.0.1.1).",
+  "outro": "<p>An <code>On-link</code> route says “the destination is on my own cable” and looks for it with ARP; with a router's address, it hands it to that router. An <code>On-link</code> where there should be a router is a classic mistake.</p>"
+}

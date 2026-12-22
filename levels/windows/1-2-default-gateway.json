@@ -1,0 +1,28 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Según el control del muelle, todos los módulos de la colonia (hábitat, laboratorio, mantenimiento…) se conectan al router principal, que está junto a tu terminal. Pero tu terminal no tiene ninguna ruta hacia ellos, y apuntarlos uno a uno sería eterno: la colonia tiene decenas de redes.</p>"
+    },
+    {
+      "title": "Demasiadas redes",
+      "body": "<p>Detrás del router principal hay tres servidores, cada uno en su propia red: <code>10.0.3.0/24</code>, <code>10.0.4.0/24</code> y <code>10.0.5.0/24</code>. Podrías escribir una ruta por cada red... pero ¿y si fueran miles, como en Internet?</p><p>Para eso existe la <b>ruta por defecto</b>: «si no tengo ninguna regla más concreta, mándalo por aquí».</p><p><b>El reto:</b> llegar a los tres servidores añadiendo <b>una sola ruta</b>.</p><p><b>Analogía:</b> en cada cruce de la colonia, el último cartel dice «Resto de la colonia → pasillo principal». No nombra ningún módulo: vale para todo lo que no tenga un cartel propio. Esa es la ruta por defecto.</p>"
+    },
+    {
+      "title": "Cómo se escribe",
+      "body": "<p>Se escribe con la red <code>0.0.0.0</code> y la máscara <code>0.0.0.0</code> (la <b>máscara</b> dice qué parte de la dirección es la red):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>Esa máscara significa «cero bits tienen que coincidir» (es el <code>/0</code>), así que encaja con cualquier dirección del mundo. Como siempre, lo último es la <b>puerta de enlace</b>: el vecino que recibe los paquetes, y debe estar en una red a la que estés conectado.</p><p>Ojo: es la ruta de <i>último recurso</i>. Si otra ruta encaja mejor con el destino, gana la otra (lo verás en el reto 4).</p>"
+    },
+    {
+      "title": "Mira el dibujo",
+      "body": "<p>El router principal (<b>rt-principal</b>) tiene una interfaz hacia ti (<code>eth0</code>) y una hacia cada servidor (<code>eth2</code>, <code>eth3</code> y <code>eth4</code>). Tu único vecino con salida es él, con la dirección que tiene en tu propia red.</p><p>Para ver si tienes salida hacia una dirección, usa <code>ping 10.0.4.20</code>, o <code>tracert 10.0.4.20</code>, que enseña por qué routers pasa. Si no tienes ninguna ruta hacia ella, verás <code>Error general.</code> Los servidores y el router ya saben devolver las respuestas.</p>"
+    }
+  ],
+  "goalText": [
+    "Llega con ping al servidor del hábitat (hab-srv, 10.0.3.20).",
+    "Llega con ping al servidor del laboratorio (lab-srv, 10.0.4.20).",
+    "Llega con ping al servidor de mantenimiento (mant-srv, 10.0.5.20).",
+    "Usar una sola ruta añadida a mano (las que Windows crea por su cuenta no cuentan)."
+  ],
+  "hint": "Hay una sola regla que sirve para las tres redes a la vez, sin escribir cada una. Usa 0.0.0.0 como red y también como máscara, y como puerta de enlace la dirección del router principal en tu red.",
+  "outro": "<p>La ruta por defecto (<code>0.0.0.0</code> con máscara <code>0.0.0.0</code>) es la de último recurso: encaja con todo, pero pierde contra cualquier ruta más específica. Sin las filas en gris, casi todos los equipos de casa solo tienen esta y la de su red.</p>"
+}

@@ -1,0 +1,26 @@
+{
+  "intro": [
+    {
+      "title": "Checking whether you can get there",
+      "body": "<p><code>ping</code> sends a test message to an address and waits for the reply. It uses <b>ICMP</b>, the protocol (a set of rules for communicating) IP uses for diagnostics and error notices. If the reply arrives, both the way there and the way back are working.</p><p>Example: <code>ping 10.0.2.20</code>. It sends 4 messages and stops by itself.</p>"
+    },
+    {
+      "title": "Reading a ping that works",
+      "body": "<p>Each reply is one line, like this:</p><p><code>Reply from 10.0.2.20: bytes=32 time&lt;1ms TTL=127</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>Reply from 10.0.2.20</code></td><td>A reply arrived from that address</td></tr><tr><td><code>bytes=32</code></td><td>The size of the test message (a <b>byte</b> is the unit data is measured in)</td></tr><tr><td><code>time&lt;1ms</code></td><td>The round trip took less than a millisecond (a thousandth of a second). Sometimes you will see <code>time=1ms</code></td></tr><tr><td><code>TTL=127</code></td><td><b>TTL</b> (<i>time to live</i>): a counter that in Windows starts at 128 and goes down by 1 at each router (a machine that passes packets from one network to another). If it reached 0 the packet would be thrown away, so no packet goes round in circles for ever. Here it is 127 because there is one router, R1, on the way back</td></tr></table>"
+    },
+    {
+      "title": "The summary at the end",
+      "body": "<p>When it finishes, ping sums up the result:</p><table class=\"card-table\"><tr><th>Line</th><th>Meaning</th></tr><tr><td><code>Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),</code></td><td>4 <b>packets</b> (small pieces of data that travel across the network) were sent, 4 replies arrived and none was lost</td></tr><tr><td><code>Minimum = 0ms, Maximum = 1ms, Average = 0ms</code></td><td>Round-trip times. You can ignore them for now</td></tr></table><p>If nobody answers, on each attempt you will see <code>Request timed out.</code> and at the end <code>(100% loss),</code>.</p>"
+    },
+    {
+      "title": "A ping that fails (and fools you)",
+      "body": "<p>Try <code>ping 10.0.3.5</code> as well. That network does not exist in the drawing, and you will see lines like this:</p><p><code>Reply from 10.0.1.1: Destination net unreachable.</code></p><p>The one answering is not the destination but <code>10.0.1.1</code>, that is, R1: A handed it the packet, but R1 has no route (a direction saying where to go next) to that network and reports the error.</p><p><b>The trap:</b> Windows counts that notice as a reply received, so the summary says <code>(0% loss),</code> even though nothing reached 10.0.3.5. Read the lines, not the total.</p><p>Run both pings, <code>ping 10.0.2.20</code> and <code>ping 10.0.3.5</code>, and watch the path move in the drawing.</p>"
+    }
+  ],
+  "goalText": [
+    "Ping server S: ping 10.0.2.20",
+    "Ping a network with no route and read the replies, not just the summary: ping 10.0.3.5"
+  ],
+  "hint": "Type each command separately: ping 10.0.2.20 and then ping 10.0.3.5. If you do not want to wait, you can also use ping -n 2 10.0.2.20.",
+  "outro": "<p>ping tells you whether there is a way there and back. Read each line, not just the summary: the message and who sends it tell you where to look.</p>"
+}

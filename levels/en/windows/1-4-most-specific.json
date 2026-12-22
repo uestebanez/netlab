@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>The infirmary server refuses any connection that arrives through the main router: it only accepts those that come in through the emergency router. Someone set it up that way in the last few days. Send your infirmary traffic that way, without cutting off the rest: the habitat must still be reached through the main router.</p><p>A ping that works is not enough: what matters is <b>which way</b> it goes. The animation in the drawing shows you the path.</p>"
+    },
+    {
+      "title": "Several routes match at once",
+      "body": "<p>A destination can match <b>several routes at once</b>. A route “matches” if the address starts the same way as the route's network, for as many bits as its <b>mask</b> says (which part of the address is the network).</p><p>For example, for the address <code>10.0.9.5</code>:</p><table class=\"card-table\"><tr><th>Network and mask</th><th>What it demands</th><th>Does it match 10.0.9.5?</th></tr><tr><td><code>0.0.0.0</code> <code>0.0.0.0</code> (/0)</td><td>Nothing: 0 bits have to match</td><td>Yes</td></tr><tr><td><code>10.0.9.0</code> <code>255.255.255.0</code> (/24)</td><td>That it starts with 10.0.9</td><td>Yes, and it demands more</td></tr><tr><td><code>10.0.3.0</code> <code>255.255.255.0</code> (/24)</td><td>That it starts with 10.0.3</td><td>No</td></tr></table><p>Windows picks the one that <b>demands the most</b>: the one with the longest prefix (mask), known as <i>longest prefix match</i>. The order they were added in makes no difference. The <code>Metric</code>, a cost, only breaks ties between equal prefixes: the lowest wins.</p>"
+    },
+    {
+      "title": "The one that demands the most",
+      "body": "<p><b>Analogy:</b> telephone prefixes. Imagine two rules: “calls starting with +34 → operator A” and “calls starting with +34 943 → operator B”. A call to +34 943 123 456 matches both, and the one that demands more digits wins: it goes through operator B. A call to +34 91… only matches the first.</p><p>Routes work the same way: the longer the mask, the more it demands. <code>0.0.0.0</code> (/0) &lt; <code>255.255.0.0</code> (/16) &lt; <code>255.255.255.0</code> (/24) &lt; <code>255.255.255.255</code> (/32). The last one is one single address, and it is what Windows assumes without <code>mask</code>, as in <code>route add 10.0.9.5 ...</code></p><p>With <code>tracert 10.0.9.5</code> you see which routers it goes through: the first one is the one chosen.</p>"
+    }
+  ],
+  "hint": "The default route sends everything to the main router. Add a more specific route just for the network 10.0.9.0 with mask 255.255.255.0 (or just for the address 10.0.9.5) whose gateway is rt-emergencia on your network (10.0.1.2). It will win because its prefix is longer."
+}

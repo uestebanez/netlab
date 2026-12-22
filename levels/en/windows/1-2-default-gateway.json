@@ -1,0 +1,28 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>According to dock control, every module in the colony (habitat, laboratory, maintenance…) connects to the main router, which is right next to your terminal. But your terminal has no route to any of them, and noting them down one by one would take for ever: the colony has dozens of networks.</p>"
+    },
+    {
+      "title": "Too many networks",
+      "body": "<p>Behind the main router there are three servers, each on its own network: <code>10.0.3.0/24</code>, <code>10.0.4.0/24</code> and <code>10.0.5.0/24</code>. You could write one route for each network... but what if there were thousands, as on the Internet?</p><p>That is what the <b>default route</b> is for: “if I have no more specific rule, send it this way”.</p><p><b>The challenge:</b> reach all three servers by adding <b>just one route</b>.</p><p><b>Analogy:</b> at every junction in the colony, the last sign says “Rest of the colony → main corridor”. It names no module: it covers everything that does not have a sign of its own. That is the default route.</p>"
+    },
+    {
+      "title": "How to write it",
+      "body": "<p>You write it with the network <code>0.0.0.0</code> and the mask <code>0.0.0.0</code> (the <b>mask</b> says which part of the address is the network):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>That mask means “zero bits have to match” (it is the <code>/0</code>), so it fits any address in the world. As always, the last item is the <b>gateway</b>: the neighbour that receives the packets, and it must be on a network you are connected to.</p><p>Careful: it is the route of <i>last resort</i>. If another route matches the destination better, the other one wins (you will see this in challenge 4).</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>The main router (<b>rt-principal</b>) has one interface towards you (<code>eth0</code>) and one towards each server (<code>eth2</code>, <code>eth3</code> and <code>eth4</code>). It is your only neighbour with a way out, at the address it has on your own network.</p><p>To check whether you have a way to an address, use <code>ping 10.0.4.20</code>, or <code>tracert 10.0.4.20</code>, which shows the routers it goes through. If you have no route to it, you will see <code>General failure.</code> The servers and the router already know how to send replies back.</p>"
+    }
+  ],
+  "goalText": [
+    "Reach the habitat server (hab-srv, 10.0.3.20) with ping.",
+    "Reach the laboratory server (lab-srv, 10.0.4.20) with ping.",
+    "Reach the maintenance server (mant-srv, 10.0.5.20) with ping.",
+    "Use only one route added by hand (the ones Windows creates by itself do not count)."
+  ],
+  "hint": "A single rule covers all three networks at once, without writing out each one. Use 0.0.0.0 as the network and also as the mask, and as the gateway the address of the main router on your network.",
+  "outro": "<p>The default route (<code>0.0.0.0</code> with mask <code>0.0.0.0</code>) is the route of last resort: it matches everything, but loses to any more specific route. Leaving aside the rows in grey, almost every home device has only this route and the one to its own network.</p>"
+}
