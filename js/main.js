@@ -375,7 +375,7 @@ function groupPositionOf(index, levelId) {
 }
 
 /**
- * Tells whether every level of a group is solved.
+ * Tells whether every level of a group is solved in the current system.
  * @param {{levels: {id: string}[]}} group - Group entry of the level index.
  * @returns {boolean} True when the group has levels and all of them are solved.
  */
@@ -642,7 +642,7 @@ async function openMap() {
         ...group.levels.map((l) => loadLocalized(`${l.id}.json`, localizeLevel, system)),
       ]);
     } while (language !== getLanguage() || system !== wantedSystem);
-    showMap({ map, levels, solved: game.getProgress().solved, onClose: () => terminal.focus() });
+    showMap({ map, levels, solved: game.getSharedProgress().solved, onClose: () => terminal.focus() });
   } catch {
     // A missing map file only disables the map; the game itself keeps working.
   }

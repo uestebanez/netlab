@@ -10,7 +10,8 @@ import { createNetwork, cloneNetwork, ping, hasRoute } from './engine/network.js
 import * as linux from './shell/linux.js';
 import * as windows from './shell/windows.js';
 
-const PROGRESS_KEY = 'netlab.progress.v1';
+/** Progress of each system. The Linux key has no system in its name because it is older than Windows mode. */
+const PROGRESS_KEYS = { linux: 'netlab.progress.v1', windows: 'netlab.progress.windows.v1' };
 const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
 const SYSTEM_KEY = 'netlab.system.v1';
 const DEFAULT_SYSTEM = 'linux';
@@ -43,12 +44,12 @@ const SHELLS = { linux, windows };
  * @property {number} commandCount - State-changing commands applied (undo decrements it).
  * @property {boolean} canUndo - True when there is something to undo.
  * @property {boolean} justSolved - True only on the action that solved the level.
- * @property {boolean} firstSolve - True only when that action solved the level for the first time ever (not a re-solve).
+ * @property {boolean} firstSolve - True only when that action solved the level for the first time in its system (not a re-solve).
  * @property {string} consoleHost - Name of the host the console is on now (the level's console host, or the last one entered with ssh).
  */
 
 /**
- * Saved progress.
+ * Saved progress of one system.
  * @typedef {Object} Progress
  * @property {Object<string, number>} solved - Best command count per solved level id.
  */
@@ -148,7 +149,7 @@ export function evaluateGoal(network, goal, ranCommands = []) {
 /**
  * Creates the game controller.
  * @param {GameOptions} [options] - Optional storage and loader overrides (useful outside the browser).
- * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getSystem, getPrompt, getProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
+ * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getSystem, getPrompt, getProgress, getSharedProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
  */
 export function createGame(options = {}) {
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
@@ -172,12 +173,13 @@ export function createGame(options = {}) {
   let sessions = [];
 
   /**
-   * Reads the saved progress.
+   * Reads the saved progress of a system: solving a level in one does not mark it in the other.
+   * @param {System} [ofSystem] - System asked about (defaults to the one being played).
    * @returns {Progress} Saved progress (empty when nothing is stored).
    */
-  function getProgress() {
+  function getProgress(ofSystem = system) {
     try {
-      const raw = storage === null ? null : storage.getItem(PROGRESS_KEY);
+      const raw = storage === null ? null : storage.getItem(PROGRESS_KEYS[ofSystem]);
       const parsed = raw === null ? null : JSON.parse(raw);
       if (parsed !== null && typeof parsed === 'object' && parsed.solved && typeof parsed.solved === 'object') {
         return { solved: parsed.solved };
@@ -189,8 +191,18 @@ export function createGame(options = {}) {
   }
 
   /**
-   * Saves that the current level was solved, keeping the best command count.
-   * @returns {boolean} True when the level had never been solved before.
+   * Joins the progress of all systems. Unlocking and the story use it, so that switching systems never
+   * takes the player out of a level already reached.
+   * @returns {{solved: Object<string, boolean>}} Level ids solved in at least one system.
+   */
+  function getSharedProgress() {
+    const ids = Object.keys(SHELLS).flatMap((name) => Object.keys(getProgress(name).solved));
+    return { solved: Object.fromEntries(ids.map((id) => [id, true])) };
+  }
+
+  /**
+   * Saves that the current level was solved in the current system, keeping the best command count.
+   * @returns {boolean} True when the level had never been solved before in this system.
    */
   function recordSolved() {
     if (storage === null) {
@@ -200,7 +212,7 @@ export function createGame(options = {}) {
     const previous = progress.solved[level.id];
     progress.solved[level.id] = previous === undefined ? commandCount : Math.min(previous, commandCount);
     try {
-      storage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      storage.setItem(PROGRESS_KEYS[system], JSON.stringify(progress));
     } catch (error) {
       // Storage full or blocked: progress is simply not saved.
     }
@@ -208,12 +220,12 @@ export function createGame(options = {}) {
   }
 
   /**
-   * Tells whether every level of a group is solved.
+   * Tells whether every level of a group is solved, in any system.
    * @param {{levels: {id: string}[]}} group - Group entry of the level index.
    * @returns {boolean} True when the group has at least one level and all of them are solved.
    */
   function isGroupComplete(group) {
-    const done = getProgress().solved;
+    const done = getSharedProgress().solved;
     return group.levels.length > 0 && group.levels.every((entry) => done[entry.id] !== undefined);
   }
 
@@ -427,13 +439,15 @@ export function createGame(options = {}) {
 
     getProgress,
 
+    getSharedProgress,
+
     isGroupUnlocked,
 
     groupState,
 
     /**
      * Tells whether a level can be played: its group is open and every earlier level of the group is solved
-     * (levels inside a group are played in order).
+     * in any system (levels inside a group are played in order).
      * @param {string} levelId - Level id.
      * @returns {boolean} True when the level is playable.
      */
@@ -445,13 +459,13 @@ export function createGame(options = {}) {
       if (group === undefined || groupState(group.id) !== 'open') {
         return false;
       }
-      const done = getProgress().solved;
+      const done = getSharedProgress().solved;
       const position = group.levels.findIndex((l) => l.id === levelId);
       return group.levels.slice(0, position).every((entry) => done[entry.id] !== undefined);
     },
 
     /**
-     * Picks the level to play when a group is chosen: the first unsolved one, else the first one.
+     * Picks the level to play when a group is chosen: the first one unsolved in the current system, else the first one.
      * @param {string} groupId - Group id.
      * @returns {string|null} Level id, or null when the group is unknown or has no levels.
      */
