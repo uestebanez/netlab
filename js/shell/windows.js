@@ -1,6 +1,6 @@
 /**
  * Windows dialect of the console: parses a command line, calls the engine and formats the output
- * like `ipconfig`, `route`, `ping` and `tracert` do in `cmd`. This is the only module that knows
+ * like `ipconfig`, `route`, `ping`, `tracert` and `netsh` do in `cmd`. This is the only module that knows
  * Windows syntax and output formats. Its output is translated, as real Windows is, so it follows
  * the language the game is in when the command runs.
  * @module shell/windows
@@ -22,6 +22,7 @@ import {
   delRoute,
   ping,
   probePath,
+  setForwarding,
 } from '../engine/network.js';
 import { t } from '../i18n.js';
 import {
@@ -48,6 +49,10 @@ const ROUTE_WIDTHS = [17, 17, 17, 17, 7];
 const METRIC_GATEWAY = 26;
 const METRIC_ON_LINK = 281;
 const METRIC_LOOPBACK = 331;
+/** Metric of an Ethernet adapter, already included in the route metrics above. */
+const METRIC_INTERFACE = 25;
+/** Lines of `netsh ... show interface <name>` that matter here: the title and the forwarding state. */
+const NETSH_USEFUL_LINES = [1, 14];
 /** TTL Windows puts in the packets it sends. */
 const WINDOWS_TTL = 128;
 const DEFAULT_PING_COUNT = 4;
@@ -101,6 +106,8 @@ export function execute(line, ctx) {
       return runPing(args, ctx);
     case 'tracert':
       return runTracert(args, ctx);
+    case 'netsh':
+      return runNetsh(args, ctx);
     case 'ssh':
       return runSsh(args, ctx);
     case 'exit':
@@ -142,6 +149,109 @@ function runIpconfig(args, ctx) {
     );
   });
   return result(lines.join('\n'), [{ type: 'ran', command: 'ip-addr', dst: null }]);
+}
+
+/**
+ * Handles `netsh interface ipv4 show|set interface ...`, the only part of `netsh` in this lab.
+ * @param {string[]} args - Arguments after "netsh".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runNetsh(args, ctx) {
+  if (args.length === 0 || args.some((arg) => ['?', '/?', 'help'].includes(arg.toLowerCase()))) {
+    return result(t('win.netsh.usage'));
+  }
+  const [area, protocol, verb, object, ...rest] = args.map((arg) => arg.toLowerCase());
+  const known = ['interface', 'int'].includes(area)
+    && ['ipv4', 'ip'].includes(protocol)
+    && ['show', 'set'].includes(verb)
+    && ['interface', 'int', 'interfaces'].includes(object);
+  if (!known) {
+    return result(t('win.netsh.unknownCommand', { command: args.join(' ') }));
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  return verb === 'show' ? netshShow(rest, host) : netshSet(rest, host);
+}
+
+/**
+ * Finds the interface named in a `netsh` command.
+ * @param {string} text - Name or number, in lower case, with or without quotes and the `interface=` tag.
+ * @param {import('../engine/network.js').Host} host - Host that owns the interfaces.
+ * @returns {import('../engine/network.js').Interface|null} The interface, or null when there is none.
+ */
+function netshInterface(text, host) {
+  const name = text.replace(/^interface=/, '').replaceAll('"', '');
+  return host.interfaces.find((iface, i) => iface.name === name || String(FIRST_INTERFACE_NUMBER + i) === name) || null;
+}
+
+/**
+ * Handles `netsh interface ipv4 show interface [name]`: the list of interfaces or the settings of one.
+ * @param {string[]} args - Arguments after "interface", in lower case.
+ * @param {import('../engine/network.js').Host} host - Host the console is on.
+ * @returns {ShellResult} Output and effects.
+ */
+function netshShow(args, host) {
+  if (args.length === 0) {
+    const row = (number, metric, mtu, name) => (
+      `${String(number).padStart(3)}  ${String(metric).padStart(10)}  ${String(mtu).padStart(10)}  connected     ${name}`
+    );
+    const lines = [
+      '',
+      t('win.netsh.listColumns'),
+      '---  ----------  ----------  ------------  ---------------------------',
+      row(LOOPBACK_NUMBER, 75, 4294967295, 'Loopback Pseudo-Interface 1'),
+      ...host.interfaces.map((iface, i) => row(FIRST_INTERFACE_NUMBER + i, METRIC_INTERFACE, 1500, iface.name)),
+      '',
+    ];
+    return result(lines.join('\n'));
+  }
+  const iface = netshInterface(args[0], host);
+  if (iface === null) {
+    return result(t('win.netsh.unknownInterface'));
+  }
+  const position = host.interfaces.indexOf(iface);
+  const output = t('win.netsh.interface', {
+    name: iface.name,
+    luid: `ethernet_${32768 + position}`,
+    number: FIRST_INTERFACE_NUMBER + position,
+    metric: METRIC_INTERFACE,
+    forwarding: iface.forward ? 'enabled' : 'disabled',
+  });
+  const dimmed = output.split('\n').map((line, i) => i).filter((i) => !NETSH_USEFUL_LINES.includes(i));
+  return result(output, [{ type: 'dim', lines: dimmed }]);
+}
+
+/**
+ * Handles `netsh interface ipv4 set interface <name> [forwarding=]enabled|disabled [store=active|persistent]`.
+ * @param {string[]} args - Arguments after "interface", in lower case.
+ * @param {import('../engine/network.js').Host} host - Host the console is on.
+ * @returns {ShellResult} Output and effects.
+ */
+function netshSet(args, host) {
+  if (args.length === 0) {
+    return result(t('win.netsh.missing'));
+  }
+  const iface = netshInterface(args[0], host);
+  if (iface === null) {
+    return result(t('win.netsh.unknownInterface'));
+  }
+  let enabled = null;
+  for (const arg of args.slice(1)) {
+    const [tag, value] = arg.includes('=') ? arg.split('=') : ['forwarding', arg];
+    // The lab has no reboots, so how long the setting lasts changes nothing.
+    const accepted = { forwarding: ['enabled', 'disabled'], store: ['active', 'persistent'] }[tag];
+    if (accepted === undefined) {
+      return result(t('win.netsh.badArgument', { argument: tag }));
+    }
+    if (!accepted.includes(value)) {
+      return result(t('win.netsh.badValue', { value, tag }));
+    }
+    if (tag === 'forwarding') {
+      enabled = value === 'enabled';
+    }
+  }
+  const changed = enabled !== null && setForwarding(host, enabled, [iface]);
+  return result(t('win.netsh.ok'), changed ? [{ type: 'mutate', command: 'forward' }] : []);
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  * Linux dialect of the console: parses a command line, calls the engine and formats
- * the output exactly like iproute2 and iputils-ping. This is the only module that
+ * the output exactly like iproute2, iputils-ping and sysctl. This is the only module that
  * knows Linux syntax and output formats.
  * @module shell/linux
  */
@@ -24,6 +24,8 @@ import {
   sortedRoutes,
   trace,
   ping,
+  isForwarding,
+  setForwarding,
 } from '../engine/network.js';
 import { t } from '../i18n.js';
 import {
@@ -53,6 +55,16 @@ const ROUTE_USAGE = [
   'Usage: ip route { show | get ADDRESS }',
   '       ip route { add | del | replace } PREFIX [ via ADDRESS ] [ dev IFNAME ]',
   'PREFIX := { ADDRESS[/LEN] | default }',
+].join('\n');
+
+/** The only kernel setting of this lab: whether the host forwards packets. */
+const FORWARD_KEY = 'net.ipv4.ip_forward';
+
+const SYSCTL_USAGE = [
+  'Usage:',
+  ' sysctl [-n] VARIABLE',
+  ' sysctl [-w] VARIABLE=VALUE',
+  `In this lab the only VARIABLE is ${FORWARD_KEY}.`,
 ].join('\n');
 
 const UNSUPPORTED_ADDRESS = ['add', 'del', 'delete', 'flush', 'change', 'replace'];
@@ -99,6 +111,8 @@ export function execute(line, ctx) {
       return runIp(args, ctx);
     case 'ping':
       return runPing(args, ctx);
+    case 'sysctl':
+      return runSysctl(args, ctx);
     case 'ssh':
       return runSsh(args, ctx);
     case 'exit':
@@ -511,6 +525,45 @@ function runPing(args, ctx) {
   const errors = message !== undefined ? `+${sent} errors, ` : '';
   lines.push(`${sent} packets transmitted, 0 received, ${errors}100% packet loss, time ${elapsed}ms`);
   return result(lines.join('\n'), effects);
+}
+
+/**
+ * Handles `sysctl [-n] VARIABLE` and `sysctl [-w] VARIABLE=VALUE`, one or several at a time.
+ * @param {string[]} args - Arguments after "sysctl".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runSysctl(args, ctx) {
+  const options = args.filter((arg) => arg.startsWith('-'));
+  const settings = args.filter((arg) => !arg.startsWith('-'));
+  const unknown = options.find((option) => option !== '-w' && option !== '-n');
+  if (unknown !== undefined) {
+    return result(`sysctl: option "${unknown}" is not available in this lab.\n${SYSCTL_USAGE}`);
+  }
+  if (settings.length === 0) {
+    return result(SYSCTL_USAGE);
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const lines = [];
+  let changed = false;
+  for (const setting of settings) {
+    const [name, ...rest] = setting.split('=');
+    const value = rest.length === 0 ? null : rest.join('=');
+    if (value === null && options.includes('-w')) {
+      lines.push(`sysctl: "${setting}" must be of the form name=value`);
+    } else if (name.replaceAll('/', '.') !== FORWARD_KEY) {
+      lines.push(`sysctl: cannot stat /proc/sys/${name.replaceAll('.', '/')}: No such file or directory`);
+    } else if (value !== null && !/^\d+$/.test(value)) {
+      lines.push(`sysctl: setting key "${name}": Invalid argument`);
+    } else {
+      if (value !== null) {
+        changed = setForwarding(host, Number(value) !== 0) || changed;
+      }
+      const shown = value === null ? Number(isForwarding(host)) : value;
+      lines.push(options.includes('-n') ? `${shown}` : `${FORWARD_KEY} = ${shown}`);
+    }
+  }
+  return result(lines.join('\n'), changed ? [{ type: 'mutate', command: 'forward' }] : []);
 }
 
 /**

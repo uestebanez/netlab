@@ -30,6 +30,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {number} ip - Interface address.
  * @property {number} prefixLen - Prefix length of the connected network.
  * @property {string} segment - Id of the segment (L2 link) the interface is attached to.
+ * @property {boolean} forward - True when packets that arrive here for other hosts are passed on. Linux has one switch per host, Windows one per interface.
  */
 
 /**
@@ -48,7 +49,6 @@ const MAX_TRACE_STEPS = 80;
  * A machine of the lab: an end host or a router.
  * @typedef {Object} Host
  * @property {string} name - Host name ("A", "R1").
- * @property {boolean} forward - True when the host forwards packets (routers).
  * @property {Interface[]} interfaces - Network interfaces, without the loopback.
  * @property {Route[]} routes - Routing table, connected routes included.
  */
@@ -192,7 +192,7 @@ export function createNetwork(level) {
 
   for (const def of level.hosts) {
     /** @type {Host} */
-    const host = { name: def.name, forward: Boolean(def.forward), interfaces: [], routes: [] };
+    const host = { name: def.name, interfaces: [], routes: [] };
     for (const ifDef of def.interfaces) {
       const parsed = parseCidr(ifDef.address);
       if (parsed === null) {
@@ -207,6 +207,7 @@ export function createNetwork(level) {
         ip: parsed.ip,
         prefixLen: parsed.prefixLen,
         segment: ifDef.segment,
+        forward: Boolean(def.forward),
       });
       host.routes.push({
         dst: networkAddress(parsed.ip, parsed.prefixLen),
@@ -479,6 +480,30 @@ export function hasRoute(network, hostName, prefixText, gatewayText) {
 }
 
 /**
+ * Tells whether a host works as a router: every one of its interfaces forwards.
+ * @param {Host} host - Host asked about.
+ * @returns {boolean} True when it passes on the packets of others, whichever interface they arrive on.
+ */
+export function isForwarding(host) {
+  return host.interfaces.every((iface) => iface.forward);
+}
+
+/**
+ * Turns forwarding on or off in some interfaces of a host.
+ * @param {Host} host - Host to change.
+ * @param {boolean} enabled - Whether it passes on packets that are not for it.
+ * @param {Interface[]} [interfaces] - Interfaces of that host to change (all of them by default).
+ * @returns {boolean} True when something changed.
+ */
+export function setForwarding(host, enabled, interfaces = host.interfaces) {
+  const changing = interfaces.filter((iface) => iface.forward !== enabled);
+  for (const iface of changing) {
+    iface.forward = enabled;
+  }
+  return changing.length > 0;
+}
+
+/**
  * Finds the neighbour that answers ARP for an address on the segment of an interface.
  * @param {Network} network - The network.
  * @param {Host} sender - The host that asks.
@@ -538,7 +563,7 @@ export function trace(network, fromName, dstIp) {
     }
     const isFirstHop = hops.length === 1;
     if (!isFirstHop) {
-      if (!current.forward) {
+      if (!findInterface(current, inIface).forward) {
         return finish('dropped', null);
       }
       ttl -= 1;

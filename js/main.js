@@ -4,6 +4,7 @@
  */
 
 import { createGame } from './game.js';
+import { isForwarding } from './engine/network.js';
 import { createConsole } from './ui/console.js';
 import { createTopology } from './ui/topology.js';
 import { createTutor } from './ui/tutor.js';
@@ -294,6 +295,7 @@ async function refreshTexts() {
  */
 function applyView(view, options = {}) {
   currentView = view;
+  topology.setRouters(view.network.hosts.filter(isForwarding).map((host) => host.name));
   if (pendingHostMoves === 0) {
     topology.setConsoleHost(view.consoleHost);
   }

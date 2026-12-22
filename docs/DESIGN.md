@@ -50,8 +50,9 @@ Rules:
 
 ## Engine model
 
-- **Host**: `name`, `forward` (bool; routers true), `interfaces`, `routes`.
-- **Interface**: `name` (`eth0`…), `address` (CIDR, e.g. `10.0.1.10/24`), `segment` id. Every host also
+- **Host**: `name`, `interfaces`, `routes`. The level file sets `forward` per host (routers true) as the starting value.
+- **Interface**: `name` (`eth0`…), `address` (CIDR, e.g. `10.0.1.10/24`), `segment` id, `forward` (whether packets
+  arriving here for other hosts are passed on; `sysctl` changes all the interfaces of a host at once). Every host also
   has `lo` `127.0.0.1/8` (shown in `ip addr`, not drawn).
 - **Segment**: an L2 link (a LAN). Membership is explicit (which host interfaces attach to it), it is
   **not** inferred from subnets. This matters: a wrong `dev` route makes a host look for the target on
@@ -73,7 +74,7 @@ Hop by hop, TTL starts at 64:
 3. Next hop = `via` if present, else `dstIp` itself (direct delivery). Egress = route `dev`.
 4. Find a host interface on the egress interface's segment whose address IP equals the next hop. None →
    ARP fails → *Destination Host Unreachable*, reported `From <sending host's egress IP>`.
-5. Move to that host. If it is not the destination and `forward` is false → dropped silently.
+5. Move to that host. If it is not the destination and the interface it arrived on has `forward` false → dropped silently.
    Decrement TTL at each forwarding router; TTL 0 → *Time to live exceeded* from that router.
 The result is a structured list of hops (host, in-iface, out-iface, next-hop IP) plus an outcome:
 `delivered | net_unreachable_local | net_unreachable | host_unreachable | ttl_exceeded | dropped`.
@@ -95,6 +96,8 @@ Prompt: `root@A:~# ` (host name from the level's `console` field).
 | `ip route replace <prefix> …` | Add or overwrite. |
 | `ip route get <ip>` (`ip r g`) | `10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0` + newline + `    cache`. |
 | `ping [-c N] <ip>` | Without `-c`, simulate 4 echoes then print `^C` before the statistics (real ping never stops). |
+| `sysctl net.ipv4.ip_forward` | Reads the forwarding switch of the host. `-n` prints only the value. It is the only setting of the lab. |
+| `sysctl -w net.ipv4.ip_forward=<0\|1>` | Turns forwarding off or on. `-w` is optional, as in the real one. |
 | `clear` | Clears the console. |
 | `help` | Lists the commands available in this lab (small, accepted deviation from bash). |
 | `ssh <host or ip>` | (Academia 0-5 and level 2 onwards.) Opens a console on another host; the prompt becomes `root@<host>:~#`. Host names resolve as if listed in `/etc/hosts`; any address of the host works. Jumps nest (A → R1 → R2). It succeeds only if a ping from the current host to the target would succeed (request **and** reply). No password prompt. |
@@ -162,6 +165,8 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | `route delete <net> [mask <mask>] [gateway]` | |
 | `ping [-n N] <ip>` | Sends 4 and stops by itself, so there is no `^C`. TTL starts at 128. |
 | `tracert [-d] [-h N] <ip>` | One line per router. After three silent hops the game prints `^C` (the real one goes on up to 30). |
+| `netsh interface ipv4 show interface [name]` | The list of interfaces or, with a name, its settings: every line of the real output, greyed out except the title and `Forwarding`. |
+| `netsh interface ipv4 set interface <name> forwarding=<enabled\|disabled>` | Prints `Aceptar` / `Ok.`. `store=` is accepted and changes nothing. |
 | `ssh`, `exit`, `cls`, `help` | As in Linux mode (`cls` instead of `clear`). |
 
 ### Differences that affect the lessons
@@ -178,6 +183,10 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 - **Two routes to the same network.** Windows accepts them if the gateways differ, and the metric decides. The engine
   allows one route per prefix, so the game rejects the second one and says, in a line signed by netlab, that real
   Windows would accept it (accepted deviation).
+- **Forwarding is per interface.** It decides whether packets *arriving* on that interface are forwarded (help text of
+  `netsh`), so a two-way path needs it on both. Linux has one switch per machine.
+- **Strong host model.** Real Windows drops a packet for one of its addresses that arrives on another interface; the
+  engine delivers it, as Linux does (accepted deviation). No text may tell the player to ping the far address.
 - **Width.** A `route print` row takes 75 characters. In Windows mode the console column is wider and, below 1500 px,
   its text smaller, so the table fits from 1024 px up. Lines wrap at 76 characters; phones scroll sideways.
 
@@ -230,6 +239,7 @@ No route was added or changed. Still to check while implementing:
 - Both systems: `ping` shows a router's error even when that router has no way back to the sender; `tracert` shows
   `*` in that case, which is right.
 
+- Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
 ## Game rules
 
 - **Goal check** runs after every command against the current state (not against what was typed).

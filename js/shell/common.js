@@ -11,8 +11,8 @@ import { findHostByIp, ping } from '../engine/network.js';
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
- * @property {string} type - "clear" (empty the console), "mutate" (routing state changed), "animate" (draw a packet path), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
- * @property {string} [command] - For "mutate": "add", "del" or "replace". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit".
+ * @property {string} type - "clear" (empty the console), "mutate" (routes or forwarding changed), "animate" (draw a packet path), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
+ * @property {string} [command] - For "mutate": "add", "del", "replace" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit".
  * @property {number[]} [lines] - For "dim": positions of those lines in the output, from 0.
  * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
  * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
@@ -33,7 +33,7 @@ import { findHostByIp, ping } from '../engine/network.js';
 /**
  * Context given to the shell by the game.
  * @typedef {Object} ShellContext
- * @property {import('../engine/network.js').Network} network - The network (mutated by the commands that change routes).
+ * @property {import('../engine/network.js').Network} network - The network (mutated by the commands that change routes or forwarding).
  * @property {string} hostName - Host whose console is used (the top of the session stack).
  * @property {{host: string, ip: (string|null)}[]} [sessions] - Session stack, oldest first; the last entry is the current console. `ip` is the address used to enter that session (null for the level's starting host). When omitted, the console is a single session.
  */

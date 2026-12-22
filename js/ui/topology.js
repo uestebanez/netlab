@@ -87,7 +87,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, relabel: function(Object): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, relabel: function(Object): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -229,7 +229,7 @@ export function createTopology(root) {
         x: host.pos[0], y: host.pos[1] + HOST_HEIGHT / 2 + 14, 'text-anchor': 'middle', class: 'console-caption',
       });
       group.append(caption);
-      hostTexts.push({ kind, caption, forward: host.forward });
+      hostTexts.push({ name: host.name, kind, caption, forward: host.forward });
       hostGroups[host.name] = group;
       hostLayer.append(group);
     }
@@ -259,6 +259,20 @@ export function createTopology(root) {
       const { hostName, outcome, mark } = failure;
       mark.remove();
       showFailure(hostName, outcome);
+    }
+  }
+
+  /**
+   * Draws each host as a router or as an ordinary machine: forwarding can change during a level.
+   * @param {string[]} names - Names of the hosts that forward packets now.
+   * @returns {void}
+   */
+  function setRouters(names) {
+    for (const entry of hostTexts) {
+      entry.forward = names.includes(entry.name);
+      entry.kind.textContent = t(entry.forward ? 'topology.router' : 'topology.host');
+      hostGroups[entry.name].classList.toggle('router', entry.forward);
+      hostGroups[entry.name].classList.toggle('endpoint', !entry.forward);
     }
   }
 
@@ -415,5 +429,5 @@ export function createTopology(root) {
     await playTrace(effect.reply, 'reply', token);
   }
 
-  return { render, animate, clearAnimation, setConsoleHost, relabel };
+  return { render, animate, clearAnimation, setConsoleHost, setRouters, relabel };
 }
