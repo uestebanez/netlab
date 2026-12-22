@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "The prospecting post",
+      "body": "<p>The last stretch of the north: the prospecting post (<b>prosp-srv</b>, 10.30.2.20), behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your console.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
+    },
+    {
+      "title": "Ask the one who replies",
+      "body": "<p>When a reply gets lost, the place to ask is the machine that has to send it. Get into it (jump from rt-norte) and ask it about the way back:</p><p><code>tracert 10.0.1.10</code></p><p><code>tracert</code> shows which routers it goes through. If the one reporting is prosp-srv itself, with <code>Destination host unreachable</code>, the packet has not got out: the <b>gateway</b> (the neighbour it hands it to) is not answering. (A real Windows sometimes shows only asterisks; it means the same.)</p><p>With <code>route print</code>, look for the row that hands packets to a different address from the one in the default route (<code>0.0.0.0</code>).</p>"
+    },
+    {
+      "title": "More specific is not always better",
+      "body": "<p>You saw this in Level 1: if several routes match, the most specific one (the one with the longest prefix) wins, even if it is wrong. And if it points to a gateway that no longer exists, nobody answers the question “who has this IP address?” (that is <b>ARP</b>) and the packet does not get out.</p><p><b>Analogy:</b> a postal worker with a note saying “letters for this neighbourhood go to the office on X Street”. They follow it before the general rule... and that office closed long ago.</p><p>As in “The mystery detour”, remove the bad route instead of covering it up. You can <b>delete</b> it (<code>route delete &lt;network&gt;</code>) or <b>correct</b> it (<code>route change &lt;network&gt; mask &lt;mask&gt; &lt;gateway&gt;</code> changes who it hands packets to): the challenge accepts both.</p>"
+    }
+  ],
+  "hint": "Get into rt-norte (direct ssh works this time) and from there into prosp-srv. Once there, ask: tracert 10.0.1.10. It fails at prosp-srv itself: nobody answers at the chosen gateway. In route print, find the more specific route whose gateway is a different address from the default route's, and delete or correct it, typing its network exactly as shown.",
+  "outro": "<p>On the way back, the most specific route wins too. Ask with <code>tracert</code> from the machine that is replying, look for the bad row in <code>route print</code> and delete or correct it.</p>"
+}

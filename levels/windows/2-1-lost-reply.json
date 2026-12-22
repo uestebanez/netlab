@@ -1,0 +1,25 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Has borrado el desvío y la antena vuelve a responder. Falta lo más importante: los 158 colonos. Si queda algún rastro de ellos, estará en el hábitat, donde vivían.</p><p>Hace un rato, su servidor (<b>hab-srv</b>) contestaba a tus pings. Ahora no. Sigue encendido y tus paquetes le llegan, pero de allí no vuelve nada.</p><p>Tú no has tocado esa máquina. Alguien, o algo, sí.</p>"
+    },
+    {
+      "title": "Un ping es ida y vuelta",
+      "body": "<p>Cuando haces <code>ping</code> viajan <b>dos</b> paquetes: la <b>petición</b> (de ti al destino) y la <b>respuesta</b> (del destino a ti). La respuesta es un paquete nuevo, y el destino necesita una ruta para devolvértelo: su <b>ruta de vuelta</b>.</p><p>Si le falta, la petición llega, pero la respuesta se pierde en silencio. Desde tu lado no aparece ningún aviso de error, solo <code>Tiempo de espera agotado para esta solicitud.</code> y, al final, <code>(100% perdidos),</code>.</p><p><b>Analogía:</b> mandas una carta con remite, pero el destinatario no sabe cómo hacer llegar correo a tu dirección. La carta llega, la lee, y su respuesta no sale nunca.</p>"
+    },
+    {
+      "title": "Lo que no puedes hacer",
+      "body": "<p>El servidor del hábitat (<b>hab-srv</b>, 10.0.3.20) está encendido y recibe tus mensajes, pero no sabe contestarte. Pruébalo con <code>ping 10.0.3.20</code>.</p><p>Hay una consecuencia: <code>ssh</code> (el programa que abre una consola en otra máquina) también es una conversación de ida y vuelta. Si hab-srv no puede contestarte, <code>ssh 10.0.3.20</code> acaba con <code>Connection timed out</code> («se agotó el tiempo de espera»). No puedes entrar en la máquina que tienes que arreglar.</p>"
+    },
+    {
+      "title": "Recordatorio: ssh y exit",
+      "body": "<p><code>ssh &lt;dirección&gt;</code> para entrar en otra máquina; <code>exit</code> para salir y volver a la anterior. El prompt (lo que ves antes del cursor) te dice dónde estás, por ejemplo <code>admin@rt-principal C:\\Users\\admin&gt;</code>. En el juego no se pide contraseña.</p><p>Si te saltaste la Academia, está en el paso 5.</p>"
+    },
+    {
+      "title": "El salto",
+      "body": "<p>La salida es un <b>salto</b>: entras en una máquina vecina que sí habla con hab-srv y, desde ella, entras en hab-srv.</p><p><b>Analogía:</b> no puedes llamar a alguien cuyo teléfono no devuelve llamadas, pero su vecino de al lado sí puede tocarle el timbre.</p><p>En el dibujo, ¿qué máquina comparte cable con hab-srv? Ya dentro de hab-srv, mira su tabla con <code>route print</code>: ¿qué le falta para devolverte la respuesta?</p>"
+    }
+  ],
+  "hint": "Con ping y con ssh directo desde muelle-term no llegas: hab-srv te oye, pero no sabe contestarte. Entra primero en la máquina vecina que comparte cable con hab-srv y salta desde ella. Una vez dentro de hab-srv, mira su tabla con route print: tiene su propia red, pero ¿tiene alguna ruta para devolver paquetes a otras redes?"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Following the path: tracert",
+  "intro": [
+    {
+      "title": "Seeing which way a packet goes",
+      "body": "<p>The command <code>tracert</code> (short for <i>trace route</i>) shows, one by one, the <b>routers</b> (machines that pass packets from one network to another) that a <b>packet</b> (a small piece of data) goes through until it reaches its destination. To find out, it <b>sends real packets</b> to the network.</p><p>The first line already tells you which way it leaves your machine: if it is the destination itself, it is on your cable; if it is a router, you hand the packet to it.</p><p><b>Analogy:</b> it is like tracking a parcel and seeing which offices it passes through.</p>"
+    },
+    {
+      "title": "Reading the output",
+      "body": "<p>When you type <code>tracert 10.0.1.20</code> you will see a numbered line like this:</p><p><code>1    &lt;1 ms    &lt;1 ms    &lt;1 ms  10.0.1.20</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>1</code></td><td>The <b>hop</b> number: each step from one machine to the next</td></tr><tr><td><code>&lt;1 ms    &lt;1 ms    &lt;1 ms</code></td><td>It sends three packets, so there are three times: how long each reply took. <code>ms</code> means milliseconds (thousandths of a second); <code>&lt;1 ms</code> is “less than one”. The values may vary</td></tr><tr><td><code>10.0.1.20</code></td><td>Who answered at that hop</td></tr></table><p>An asterisk (<code>*</code>) instead of a time means that nobody answered in time. At the end you will see <code>Trace complete.</code></p>"
+    },
+    {
+      "title": "Two different paths",
+      "body": "<p>Follow the path to B (<code>10.0.1.20</code>, on your own cable) and to S (<code>10.0.2.20</code>, on the far side of R1):</p><table class=\"card-table\"><tr><th>Destination</th><th>What you will see</th></tr><tr><td>B</td><td>A single line, number <code>1</code>, with <code>10.0.1.20</code>: it goes straight there</td></tr><tr><td>S</td><td>Two lines: <code>1</code> with <code>10.0.1.1</code> (R1) and <code>2</code> with <code>10.0.2.20</code> (S)</td></tr></table><p>Do both: <code>tracert 10.0.1.20</code> and <code>tracert 10.0.2.20</code>. Also watch the path move in the drawing.</p>"
+    }
+  ],
+  "goalText": [
+    "Follow the path to B: tracert 10.0.1.20",
+    "Follow the path to S: tracert 10.0.2.20"
+  ],
+  "hint": "Type each command separately: tracert 10.0.1.20 and then tracert 10.0.2.20. Notice how many numbered lines come out in each case and which address appears on the first one.",
+  "outro": "<p><code>tracert</code> shows you, hop by hop, which way a packet goes: if the first line is already the destination, it is on your cable; if it is a router, the packet goes through it.</p>"
+}

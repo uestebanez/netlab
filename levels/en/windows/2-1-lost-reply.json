@@ -1,0 +1,25 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You have deleted the detour and the antenna answers again. What matters most is still missing: the 158 colonists. If any trace of them is left, it will be in the habitat, where they lived.</p><p>A while ago, its server (<b>hab-srv</b>) was answering your pings. Now it is not. It is still on and your packets reach it, but nothing comes back.</p><p>You have not touched that machine. Someone, or something, has.</p>"
+    },
+    {
+      "title": "A ping goes there and back",
+      "body": "<p>When you <code>ping</code>, <b>two</b> packets travel: the <b>request</b> (from you to the destination) and the <b>reply</b> (from the destination to you). The reply is a new packet, and the destination needs a route to get it back to you: its <b>return route</b>.</p><p>If that route is missing, the request arrives, but the reply is silently lost. On your side no error notice appears, only <code>Request timed out.</code> and, at the end, <code>(100% loss),</code>.</p><p><b>Analogy:</b> you send a letter with your return address on it, but the person who gets it has no way of sending post to that address. The letter arrives, they read it, and their reply never goes out.</p>"
+    },
+    {
+      "title": "What you cannot do",
+      "body": "<p>The habitat server (<b>hab-srv</b>, 10.0.3.20) is on and receives your messages, but does not know how to answer you. Try it with <code>ping 10.0.3.20</code>.</p><p>This has a consequence: <code>ssh</code> (the program that opens a console on another machine) is also a two-way conversation. If hab-srv cannot answer you, <code>ssh 10.0.3.20</code> ends in <code>Connection timed out</code>: it waited for an answer and gave up. You cannot get into the machine you have to fix.</p>"
+    },
+    {
+      "title": "Reminder: ssh and exit",
+      "body": "<p><code>ssh &lt;address&gt;</code> to get into another machine; <code>exit</code> to leave and go back to the previous one. The prompt (what you see before the cursor) tells you where you are, for example <code>admin@rt-principal C:\\Users\\admin&gt;</code>. The game does not ask for a password.</p><p>If you skipped the Academy, step 5 covers it.</p>"
+    },
+    {
+      "title": "The jump",
+      "body": "<p>The way out is a <b>jump</b>: you get into a neighbouring machine that can talk to hab-srv and, from there, you get into hab-srv.</p><p><b>Analogy:</b> you cannot phone someone whose phone never calls back, but their next-door neighbour can ring their doorbell.</p><p>In the drawing, which machine shares a cable with hab-srv? Once inside hab-srv, look at its table with <code>route print</code>: what is it missing to send the reply back to you?</p>"
+    }
+  ],
+  "hint": "You cannot get there with ping or with ssh straight from muelle-term: hab-srv hears you, but does not know how to answer. First get into the neighbouring machine that shares a cable with hab-srv and jump from there. Once inside hab-srv, look at its table with route print: it has its own network, but does it have any route to send packets back to other networks?"
+}

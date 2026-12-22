@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>El servidor de la enfermería rechaza cualquier conexión que llegue por el router principal: solo acepta las que entran por el router de emergencia. Alguien lo configuró así en los últimos días. Haz que tu tráfico hacia la enfermería vaya por ahí, sin cortar el resto: el hábitat tiene que seguir llegando por el router principal.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino.</p>"
+    },
+    {
+      "title": "Varias rutas encajan a la vez",
+      "body": "<p>Un destino puede encajar con <b>varias rutas a la vez</b>. Una ruta «encaja» si la dirección empieza igual que su red, en tantos bits como marca su <b>máscara</b> (qué parte de la dirección es la red).</p><p>Por ejemplo, para la dirección <code>10.0.9.5</code>:</p><table class=\"card-table\"><tr><th>Red y máscara</th><th>Qué exige</th><th>¿Encaja con 10.0.9.5?</th></tr><tr><td><code>0.0.0.0</code> <code>0.0.0.0</code> (/0)</td><td>Nada: 0 bits tienen que coincidir</td><td>Sí</td></tr><tr><td><code>10.0.9.0</code> <code>255.255.255.0</code> (/24)</td><td>Que empiece por 10.0.9</td><td>Sí, y exige más</td></tr><tr><td><code>10.0.3.0</code> <code>255.255.255.0</code> (/24)</td><td>Que empiece por 10.0.3</td><td>No</td></tr></table><p>Windows elige la que <b>exige más</b>: la de prefijo (máscara) más largo (en inglés, <i>longest prefix match</i>), sin importar el orden en que se añadieron. La <code>Métrica</code>, un coste, solo desempata entre prefijos iguales: gana la menor.</p>"
+    },
+    {
+      "title": "La que más exige",
+      "body": "<p><b>Analogía:</b> los prefijos de teléfono. Imagina dos reglas: «llamadas que empiezan por +34 → operador A» y «llamadas que empiezan por +34 943 → operador B». Una llamada al +34 943 123 456 encaja con las dos, y gana la que exige más dígitos: va por el operador B. Una llamada al +34 91… solo encaja con la primera.</p><p>Con las rutas pasa igual: cuanto más larga es la máscara, más exige. <code>0.0.0.0</code> (/0) &lt; <code>255.255.0.0</code> (/16) &lt; <code>255.255.255.0</code> (/24) &lt; <code>255.255.255.255</code> (/32). La última es una única dirección, y es la que Windows supone sin <code>mask</code>, como en <code>route add 10.0.9.5 ...</code></p><p>Con <code>tracert 10.0.9.5</code> ves por qué routers pasa: el primero es el elegido.</p>"
+    }
+  ],
+  "hint": "La ruta por defecto manda todo al router principal. Añade una ruta más específica solo para la red 10.0.9.0 con máscara 255.255.255.0 (o solo para la dirección 10.0.9.5) cuya puerta de enlace sea rt-emergencia en tu red (10.0.1.2). Ganará por tener un prefijo más largo."
+}

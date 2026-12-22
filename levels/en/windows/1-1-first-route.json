@@ -1,0 +1,29 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You connect to a terminal on the dock. The last session is Technician Okafor's, from 9 days ago, and it is still open. The dock control server is on the other side of the main router, but this terminal has lost its routes: it does not know how to get there.</p>"
+    },
+    {
+      "title": "What a route is",
+      "body": "<p>Every machine on the network (your computer, a server, a router) keeps a list of rules called the <b>routing table</b>. Each rule says: <i>“to reach this network, hand the packet to this neighbour”</i>.</p><p>A <b>packet</b> is each small piece of data that travels across the network. A <b>router</b> is a machine with several connections whose job is to pass packets from one network to another.</p><p><b>Analogy:</b> the signs in the colony corridors: “Hangar → through hatch B”. They do not take you all the way, they only tell you the next step. A route is just that: “to reach that network, pass it to this neighbour”.</p>"
+    },
+    {
+      "title": "Networks, prefixes and masks",
+      "body": "<p>An IP address is four numbers, such as <code>10.0.1.10</code>. A <b>network</b> groups the addresses that start the same way, and is written with a <b>prefix</b>: <code>10.0.1.0/24</code>.</p><p>The <code>/24</code> is the <b>mask</b> in short form: it says how many bits (out of the 32 in an address) identify the network. With <code>/24</code> it is the first three numbers, so <code>10.0.1.0/24</code> means all the addresses from <code>10.0.1.0</code> to <code>10.0.1.255</code>.</p><p>Windows commands use the long form: <code>255.255.255.0</code> is the same as <code>/24</code>.</p><p><b>Analogy:</b> a postal address. The town and street are the network; the house number is the particular machine.</p>"
+    },
+    {
+      "title": "The command",
+      "body": "<p>To see your routing table, type <code>route print</code>. To add a rule, use this format:</p><p><code>route add 192.168.5.0 mask 255.255.255.0 192.168.1.1</code></p><p>Read it as: “to reach the network 192.168.5.0, with <code>mask</code> 255.255.255.0, hand the packet to 192.168.1.1”. That last address is the <b>gateway</b>: the neighbour you pass the packets to. It has to be on a network you are already directly connected to; if not, Windows replies <code>The route addition failed: Either the interface index is wrong or the gateway does not lie on the same network as the interface.</code></p><p>Changing routes needs an <b>administrator</b> console (one with permission to change the machine); in the game yours already is one.</p><p>To check whether you can reach a destination, use <code>ping 192.168.5.20</code>: it sends a test message (of type <b>ICMP</b>, the protocol IP uses for diagnostics and error notices) and waits for the reply.</p>"
+    },
+    {
+      "title": "Reading your routing table",
+      "body": "<p>When you type <code>route print</code> in your terminal you will see, under <code>Active Routes:</code>, a row like this:</p><p><code>10.0.1.0    255.255.255.0         On-link         10.0.1.10    281</code></p><table class=\"card-table\"><tr><th>Column</th><th>Meaning</th></tr><tr><td><code>Network Destination</code> and <code>Netmask</code></td><td><code>10.0.1.0</code> with <code>255.255.255.0</code>: this whole network</td></tr><tr><td><code>Gateway</code></td><td><code>On-link</code>: the destination is on your own cable, it is delivered directly, without going through any router</td></tr><tr><td><code>Interface</code></td><td>Where it leaves from: the address of your own <b>interface</b> (each of a machine's network connections)</td></tr><tr><td><code>Metric</code></td><td>The cost of the route. You can ignore it</td></tr></table><p>Windows adds the rows <b>in grey</b> by itself, to talk to itself or to several machines at once: you can ignore them. The routes you add will have the router's address under <code>Gateway</code>.</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>In the drawing, your console is <b>muelle-term</b> (highlighted). <b>rt-principal</b> is the colony's main router: it has one <b>interface</b> (each of a machine's network connections) on the 10.0.1.0/24 network, <code>eth0</code>, and another on 10.0.2.0/24, <code>eth1</code>. <b>muelle-ctl</b> is the dock control server you want to reach.</p><p>First try <code>route print</code> to see what your terminal knows, and <code>ping 10.0.2.20</code> to see it fail: here <code>PING: transmit failed. General failure.</code> means that your terminal has no route to that network. The server and the router already know how to send replies back to you: only your part is missing, the way there.</p>"
+    }
+  ],
+  "hint": "Your terminal only knows its own network (10.0.1.0/24). It is missing a rule for the server's network, 10.0.2.0/24. The format is: route add <network> mask <mask> <gateway>. Which neighbour of yours, on your network, knows the way out to the other one?"
+}

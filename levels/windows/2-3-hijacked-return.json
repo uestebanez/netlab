@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "El puesto de prospección",
+      "body": "<p>Último tramo del norte: el puesto de prospección (<b>prosp-srv</b>, 10.30.2.20), detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
+    },
+    {
+      "title": "Pregunta a quien responde",
+      "body": "<p>Cuando una respuesta se pierde, el sitio donde preguntar es la máquina que tiene que enviarla. Entra en ella (salta desde rt-norte) y pregúntale por el camino de vuelta:</p><p><code>tracert 10.0.1.10</code></p><p><code>tracert</code> enseña por qué routers pasa. Si quien avisa es la propia prosp-srv, con <code>Host de destino inaccesible</code>, el paquete no ha salido: la <b>puerta de enlace</b> (el vecino al que lo entrega) no contesta. (Un Windows real a veces muestra solo asteriscos; significa lo mismo.)</p><p>Con <code>route print</code>, busca qué fila entrega a una dirección distinta de la de la ruta por defecto (<code>0.0.0.0</code>).</p>"
+    },
+    {
+      "title": "Más específica no siempre es mejor",
+      "body": "<p>Lo viste en el nivel 1: si varias rutas encajan, gana la más específica (la de prefijo más largo), aunque esté mal. Y si apunta a una puerta de enlace que ya no existe, nadie contesta a la pregunta «¿quién tiene esta IP?» (el <b>ARP</b>) y el paquete no sale.</p><p><b>Analogía:</b> un cartero con una nota que dice «las cartas de este barrio, a la oficina de la calle X». La sigue antes que la regla general... y esa oficina cerró hace tiempo.</p><p>Como en «El desvío misterioso», quita la ruta mala en vez de taparla. Puedes <b>borrarla</b> (<code>route delete &lt;red&gt;</code>) o <b>corregirla</b> (<code>route change &lt;red&gt; mask &lt;máscara&gt; &lt;puerta de enlace&gt;</code> cambia a quién entrega): el reto acepta las dos.</p>"
+    }
+  ],
+  "hint": "Entra en rt-norte (ssh directo funciona esta vez) y desde allí en prosp-srv. Allí pregunta: tracert 10.0.1.10. Falla en la propia prosp-srv: nadie contesta por la puerta de enlace elegida. Busca en route print la ruta más específica cuya puerta de enlace es una dirección distinta de la de la ruta por defecto, y bórrala o corrígela escribiendo su red tal como aparece.",
+  "outro": "<p>En la vuelta también gana la ruta más específica. Pregunta con <code>tracert</code> desde la máquina que responde, busca la fila mala en <code>route print</code> y bórrala o corrígela.</p>"
+}

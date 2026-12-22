@@ -1,0 +1,26 @@
+{
+  "intro": [
+    {
+      "title": "Getting into another machine",
+      "body": "<p>So far, every command has run on A. But each machine on the network has its own interfaces and its own routing table, and to look at them (or change them) you have to be <i>on that machine</i>.</p><p><code>ssh</code> (short for <i>secure shell</i>, a secure console) opens a console on another machine over the network. Windows comes with it built in, and you type it like this:</p><p><code>ssh 10.0.1.1</code></p><p><b>Analogy:</b> it is like sitting down at a computer in another room without leaving your chair: what you type is run by the other machine.</p><p>On a real network <code>ssh</code> asks you for a password; in this game it never does.</p>"
+    },
+    {
+      "title": "Which machine am I on?",
+      "body": "<p>Look at the <b>prompt</b> (the text that appears before what you type). Right now it says <code>C:\\Users\\admin&gt;</code>: that is the folder you are in, the one belonging to the user <code>admin</code>, on machine A. After <code>ssh 10.0.1.1</code> it will change to <code>admin@R1 C:\\Users\\admin&gt;</code>: the <code>@R1</code> shows that you are now inside R1.</p><p>The drawing highlights the machine your console is on. Watch it change when you go in.</p>"
+    },
+    {
+      "title": "Each machine has its own table",
+      "body": "<p>Once inside R1, type <code>route print</code>. What you see is <b>R1's</b> routing table, not A's.</p><p>R1 is a router (a machine that passes packets from one network to another): it has an interface, that is, a network connection, on each of the two networks. That is why its table shows <b>both</b> of them as <code>On-link</code> (it reaches them directly):</p><p><code>10.0.1.0    255.255.255.0         On-link          10.0.1.1    281</code></p><p><code>10.0.2.0    255.255.255.0         On-link          10.0.2.1    281</code></p><p>A's table only had one of them, plus the default route.</p>"
+    },
+    {
+      "title": "Going back with exit",
+      "body": "<p>To leave an <code>ssh</code> session and go back to the previous machine, type <code>exit</code>. You will see <code>Connection to 10.0.1.1 closed.</code> and the prompt will be <code>C:\\Users\\admin&gt;</code> again.</p><p>On A, the machine you start on, <code>exit</code> does nothing: the game's console cannot be closed.</p><p>The challenge: get into R1 with <code>ssh 10.0.1.1</code>, look at its table with <code>route print</code> and come back with <code>exit</code>.</p>"
+    }
+  ],
+  "goalText": [
+    "Get into R1: ssh 10.0.1.1",
+    "Inside R1, look at its routing table: route print",
+    "Go back to A: exit"
+  ],
+  "hint": "Type the commands one by one: ssh 10.0.1.1, then route print (check that the prompt now says R1) and, finally, exit."
+}

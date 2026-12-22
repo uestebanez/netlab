@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You reach the external communications network. The emergency radio beacon answers, but the long-range antenna does not. For nine days, nobody inside the colony has been able to talk to the outside. Something in your routing table is sending that traffic off course.</p>"
+    },
+    {
+      "title": "Route detective",
+      "body": "<p>When something does not work, do not guess: <b>ask</b>. A simple method with three tools:</p><ul><li><code>ping</code>: does it fail, and how? Notice who reports it (the address after <code>Reply from</code>).</li><li><code>tracert &lt;ip&gt;</code>: how far does the packet get, router by router?</li><li><code>route print</code>: which row in the table is to blame?</li></ul><p><b>Analogy:</b> a doctor. Symptoms (ping), tests (tracert), diagnosis (route print).</p>"
+    },
+    {
+      "title": "What “Destination net unreachable” means",
+      "body": "<p>When a router does not know where to send something next, it sends you back an ICMP notice (ICMP is the protocol machines use to send each other error notices): <code>Destination net unreachable.</code></p><p>The address after <code>Reply from</code> belongs to the router that is complaining: that is the one with no route. This tells you how far your packet got. Careful: <code>ping</code> counts that notice as received, even though nothing arrived.</p><p>A wide route can cause this without you noticing: <code>10.20.0.0</code> with mask <code>255.255.0.0</code> (it fixes only the first two numbers: 65,536 addresses) covers many small networks at once, including some it should not be sending traffic to.</p>"
+    },
+    {
+      "title": "Fixing it by deleting",
+      "body": "<p>Sometimes the answer is not to add another route to cover up the problem, but to <b>delete</b> the one that should not be there: <code>route delete &lt;network&gt;</code>, typing the network exactly as <code>route print</code> shows it under <code>Network Destination</code>.</p><p>In the drawing, each router (rt-principal and rt-emergencia) only knows the networks it is connected to: neither can reach the other one's server. Your terminal has three routes to them. Find out which of the three is doing the damage.</p>"
+    }
+  ],
+  "hint": "Ping 10.20.1.10 and see who replies “Destination net unreachable” (Reply from ...). Then look at route print: which route on your terminal sends that traffic to rt-emergencia, which does not know that network? That is the one to get rid of.",
+  "outro": "<p>Diagnose before you touch: <code>ping</code> to see the symptom, <code>tracert</code> to see how far it gets and <code>route print</code> to find the culprit. Deleting the route that should not be there is usually better than adding another to get round it.</p>"
+}

@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Tu terminal sí tiene una ruta hacia los sensores exteriores, pero no funciona. Según el historial, alguien la modificó a toda prisa la última noche antes del silencio y la dejó mal escrita.</p>"
+    },
+    {
+      "title": "Dos tipos de ruta",
+      "body": "<p>Las rutas que has añadido hasta ahora llevaban la dirección de un router. Pero en la columna <code>Puerta de enlace</code> (a quién se entrega el paquete) de <code>route print</code> puede haber dos cosas:</p><ul><li><b>La dirección de un router</b>: «el destino no está en mi cable; entrégaselo a él».</li><li><b><code>En vínculo</code></b>: «el destino está en este mismo cable; búscalo directamente».</li></ul><p>Un <b>cable</b> (o segmento) es la red local a la que está pegada una interfaz: todos los equipos que se ven entre sí sin pasar por un router.</p>"
+    },
+    {
+      "title": "Cómo se busca en el mismo cable (ARP)",
+      "body": "<p>Para entregar un paquete a alguien que está en tu mismo cable, tu equipo grita por él: <i>«¿quién tiene la IP 10.0.6.20?»</i>. Eso es <b>ARP</b>: el protocolo que averigua qué tarjeta de red tiene una IP concreta. Si nadie responde, el paquete no se puede entregar.</p><p><b>Analogía:</b> gritar en una sala llena «¿quién es Marta?». Si Marta está en otra sala, nadie contesta.</p><p>Cuando eso pasa, <code>ping</code> te avisa con <code>Host de destino inaccesible</code> («host» es un equipo). La dirección que aparece es la tuya: es tu propio equipo el que avisa. No te fíes del resumen final: <code>ping</code> cuenta esos avisos como recibidos.</p>"
+    },
+    {
+      "title": "Esta vez algo ya está mal",
+      "body": "<p>En este reto tu terminal ya tiene una ruta hacia 10.0.6.0, pero está mal escrita. Búscala con <code>route print</code> y compárala con lo que dice <code>tracert 10.0.6.20</code> (enseña por qué routers pasa un paquete): ¿llega a algún router? Fíjate también en el dibujo: entre tu terminal y sensores-srv hay uno.</p><p>Para cambiar esa ruta, bórrala con <code>route delete &lt;red&gt;</code> y vuelve a añadirla bien con <code>route add &lt;red&gt; mask &lt;máscara&gt; &lt;puerta de enlace&gt;</code> (la máscara dice qué parte de la dirección es la red). Si añades sin borrar antes, el juego no te deja: esa red ya tiene una ruta.</p>"
+    }
+  ],
+  "hint": "La fila de tu terminal para 10.0.6.0 dice 'está en mi cable' (En vínculo), pero sensores-srv está al otro lado del router principal. Bórrala con route delete y añade otra cuya puerta de enlace sea rt-principal (10.0.1.1).",
+  "outro": "<p>Una ruta <code>En vínculo</code> dice «el destino está en mi mismo cable» y lo busca con ARP; con la dirección de un router, se lo entrega a él. Un <code>En vínculo</code> donde debería ir un router es un fallo clásico.</p>"
+}

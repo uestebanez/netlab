@@ -1,0 +1,26 @@
+{
+  "title": "Your interfaces: ipconfig",
+  "intro": [
+    {
+      "title": "Interfaces and IP addresses",
+      "body": "<p>A machine connects to the network through one or more <b>interfaces</b> (Windows calls them <b>adapters</b>). Each interface is one network connection (for example, the socket the cable plugs into). In this lab they are called <code>eth0</code>, <code>eth1</code>…</p><p>Each interface has an <b>IP address</b>: four numbers, such as <code>10.0.1.10</code>, that identify the machine on that network, just as a house number identifies one house on its street.</p><p>The command <code>ipconfig</code> shows the machine's interfaces and their addresses.</p>"
+    },
+    {
+      "title": "Reading the output",
+      "body": "<p>These are the important lines on A:</p><table class=\"card-table\"><tr><th>Line</th><th>Meaning</th></tr><tr><td><code>Ethernet adapter eth0:</code></td><td>The name of the interface (<i>Ethernet</i> is the wired network). It is A's connection to the 10.0.1.0/24 network in the drawing</td></tr><tr><td><code>IPv4 Address. . . . . . . . . . . : 10.0.1.10</code></td><td>Its IP address. <i>IPv4</i> is the version of IP that uses four-number addresses</td></tr><tr><td><code>Subnet Mask . . . . . . . . . . . : 255.255.255.0</code></td><td>The <b>subnet mask</b> says which part of the address is the network. With this one, the first three numbers (10.0.1) are the network and the last one is the machine. It is another way of writing the <code>/24</code> in the drawing</td></tr><tr><td><code>Default Gateway . . . . . . . . . : 10.0.1.1</code></td><td>The neighbour A hands anything that is going outside its network to. Here it is R1, a <b>router</b>: a machine that passes data from one network to another</td></tr></table><p>With <code>ipconfig /all</code> you also get <code>Physical Address. . . . . . . . . : 02-00-00-00-01-01</code>. This is the <b>MAC address</b>: an identifier for the interface, like a serial number. Machines on the same cable use it to talk to each other directly.</p>"
+    },
+    {
+      "title": "The address 127.0.0.1",
+      "body": "<p>Every machine also has a special address, <code>127.0.0.1</code>, which always means “me”: it lets the machine talk to itself, without going out to any cable. It is called the <b>loopback address</b>.</p><p><code>ipconfig</code> does not show it, and it is not in the drawing either because it does not connect to anyone else.</p>"
+    },
+    {
+      "title": "Look at the drawing",
+      "body": "<p>Your <b>console</b> (where you type the commands) is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ipconfig</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (the router) and S (a <b>server</b>: a machine that provides a service to others). Type <code>ipconfig</code> in the console.</p>"
+    }
+  ],
+  "goalText": [
+    "Type ipconfig in the console to see A's interfaces."
+  ],
+  "hint": "Type exactly: ipconfig (all one word) and press Enter.",
+  "outro": "<p><code>ipconfig</code> shows you, for each interface, its IP address, its mask and its default gateway; with <code>ipconfig /all</code> you also see its physical (MAC) address.</p>"
+}
