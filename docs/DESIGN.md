@@ -366,7 +366,7 @@ Group 2 needs its own `levels/map-2.json` (dock, habitat, north sector).
 
 **Logs** (Spanish, final wording approved):
 - hab-srv, día 51: «Recibimos cada mensaje de la sede. Contestamos a todos. Ninguna respuesta salió de la colonia.»
-- muestras-srv, día 53: «Las muestras de la lanzadera pasan al almacén norte. Acceso solo para cuentas hk-.»
+- muestras-srv, día 53: «Llegan al almacén norte las muestras de la lanzadera, las que no constan en el inventario. Desde hoy, el personal de la colonia no puede entrar. Solo tienen acceso los bots de la sede. El último en abrir la puerta fue `hk-protocolo-7`.»
 - prosp-srv, día 55 (last entry of the prospecting team): «Lo que hay bajo el hielo no es mineral. La sede
   ordena sellar el sector norte y no comunicarlo.»
 

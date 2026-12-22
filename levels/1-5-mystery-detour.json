@@ -182,7 +182,7 @@
   ],
   "hint": "Haz ping a 10.20.1.10 y fíjate en quién responde 'Destination Net Unreachable' (From ...). Después usa ip route get 10.20.1.10: ¿qué ruta de tu terminal manda ese tráfico a rt-emergencia, que no conoce esa red? Esa es la que sobra.",
   "logSource": "antena-srv",
-  "log": "La ruta que desviaba las comunicaciones no fue un error. La creó <code>hk-protocolo-7</code>, una cuenta automática de Halvorsen-Kade, con autorización de la sede central. Motivo: «contención».<br>Durante nueve días, cada llamada de socorro de la colonia acabó en un router que no sabía enviarla a ninguna parte. Nadie las oyó.",
+  "log": "La ruta que desviaba las comunicaciones no fue un error. La creó <code>hk-protocolo-7</code>, un bot de Halvorsen-Kade, con autorización de la sede central. Motivo: «contención».<br>Durante nueve días, cada llamada de socorro de la colonia acabó en un router que no sabía enviarla a ninguna parte. Nadie las oyó.",
   "outro": "<p>Diagnostica antes de tocar: ping para ver el síntoma, <code>ip route get</code> para ver qué ruta se usa y <code>ip route</code> para encontrar la culpable. Borrar la ruta que sobra suele ser mejor que añadir otra para esquivarla.</p>",
   "optimal": 1
 }

@@ -65,7 +65,7 @@
   ],
   "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu consola fallaría) y mira allí su tabla con ip route. ¿Qué vecino suyo lleva hacia tu red?",
   "logSource": "muestras-srv",
-  "log": "Día 53: Las muestras de la lanzadera pasan al almacén norte. Acceso solo para cuentas hk-.",
+  "log": "Día 53: Llegan al almacén norte las muestras de la lanzadera, las que no constan en el inventario. Desde hoy, el personal de la colonia no puede entrar. Solo tienen acceso los bots de la sede. El último en abrir la puerta fue <code>hk-protocolo-7</code>.",
   "outro": "<p>La respuesta necesita ruta de vuelta en cada router del camino. Para encontrar el que falla, recorre la vuelta salto a salto.</p>",
   "optimal": 1
 }
