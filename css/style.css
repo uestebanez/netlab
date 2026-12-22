@@ -938,7 +938,7 @@ html[lang="en"] .flag-uk {
   letter-spacing: 0;
 }
 
-/* Colony map overlay: hand-drawn group map, revealed by solved levels, plus the diary of logs. */
+/* Colony map overlay: hand-drawn map, revealed by solved levels, plus the diary of logs. */
 .map-backdrop {
   position: fixed;
   inset: 0;
@@ -952,7 +952,7 @@ html[lang="en"] .flag-uk {
 
 .map-panel {
   width: 100%;
-  max-width: 760px;
+  max-width: 940px;
   max-height: 100%;
   overflow-y: auto;
   padding: 18px 22px;
@@ -1018,6 +1018,12 @@ html[lang="en"] .flag-uk {
   stroke-dasharray: 4 3;
 }
 
+/* Machines that are switched off in the current level group, and their cables. */
+.map-line.down {
+  stroke: var(--bad);
+  opacity: 0.4;
+}
+
 .map-label {
   font-family: var(--mono);
   font-size: 11px;
@@ -1040,6 +1046,16 @@ html[lang="en"] .flag-uk {
   fill: #e6f6ea;
   stroke: var(--good);
   stroke-width: 2;
+}
+
+.map-node.down rect {
+  fill: #fdecec;
+  stroke: var(--bad);
+  stroke-width: 2;
+}
+
+.map-node.down .map-node-detail {
+  fill: var(--bad);
 }
 
 .map-node.unknown rect {

@@ -618,19 +618,18 @@ async function openStory() {
 }
 
 /**
- * Opens the colony map of the current level group (or of the first group that has one, e.g. from the
- * training academy). Loads the map file and the group's level files, which hold the logs.
+ * Opens the colony map. It shows the levels of every group up to the current one, plus any later level
+ * already solved, so nothing discovered is ever lost. The level files are loaded too: they hold the logs.
  * @returns {Promise<void>} Resolves once the overlay is on screen (or nothing could be loaded).
  */
 async function openMap() {
   try {
     const index = await fetchIndexOnce();
     const levelId = currentView === null ? '' : currentView.level.id;
-    const current = index.groups.find((g) => g.levels.some((l) => l.id === levelId));
-    const group = current !== undefined && current.map ? current : index.groups.find((g) => g.map);
-    if (group === undefined) {
-      return;
-    }
+    // The training academy is not on the map: from there it opens as in the first group of the story.
+    const position = Math.max(1, groupPositionOf(index, levelId));
+    const { solved } = game.getSharedProgress();
+    const shown = index.groups.flatMap((g, i) => g.levels.filter((l) => i <= position || solved[l.id] !== undefined));
     let map;
     let levels;
     let language;
@@ -640,11 +639,11 @@ async function openMap() {
       language = getLanguage();
       system = wantedSystem;
       [map, ...levels] = await Promise.all([
-        loadLocalized(`${group.map}.json`, (base, [english]) => overlayMap(base, english)),
-        ...group.levels.map((l) => loadLocalized(`${l.id}.json`, localizeLevel, system)),
+        loadLocalized('map.json', (base, [english]) => overlayMap(base, english)),
+        ...shown.map((l) => loadLocalized(`${l.id}.json`, localizeLevel, system)),
       ]);
     } while (language !== getLanguage() || system !== wantedSystem);
-    showMap({ map, levels, solved: game.getSharedProgress().solved, onClose: () => terminal.focus() });
+    showMap({ map, levels, solved, groupId: index.groups[position].id, onClose: () => terminal.focus() });
   } catch {
     // A missing map file only disables the map; the game itself keeps working.
   }

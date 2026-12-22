@@ -31,7 +31,6 @@
       "id": "1",
       "tab": "Nivel 1",
       "title": "Nivel 1: La tabla de rutas",
-      "map": "map-1",
       "levels": [
         {
           "id": "1-1-first-route",
@@ -59,7 +58,6 @@
       "id": "2",
       "tab": "Nivel 2",
       "title": "Nivel 2: El camino de vuelta",
-      "map": "map-2",
       "levels": [
         {
           "id": "2-1-lost-reply",

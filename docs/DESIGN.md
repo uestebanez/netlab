@@ -239,10 +239,10 @@ No route was added or changed. Still to check while implementing:
   from the own address), but the Windows 11 used for the checks printed asterisks. The 2-3 card mentions both.
 - `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
 - The `cmd` prompt inside an `ssh` session.
+- Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
 - Both systems: `ping` shows a router's error even when that router has no way back to the sender; `tracert` shows
   `*` in that case, which is right.
 
-- Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
 ## Game rules
 
 - **Goal check** runs after every command against the current state (not against what was typed).
@@ -313,14 +313,16 @@ broken, so it can be true from the start without looking like progress.
   goal that is currently met; outro card on win.
 - Top bar: brand and level tabs on the first row, the location (level title and clickable dots) on the second.
   See "Game rules" for the tab and unlock behaviour.
-- Colony map: a "Mapa" button in the top bar opens an overlay (`js/ui/map.js`) with the hand-drawn map of the
-  current group (`levels/map-<n>.json`, referenced by the group's `map` field in `levels/index.json`; from the
-  Academia it shows the first group that has a map). Every node, cable and label lists the level ids that reveal
-  it (`revealedBy`); a solved level reveals every machine it shows. Unrevealed machines are dashed "???" boxes and
-  unrevealed cables are dashed, with no addresses. Machines whose log was recovered are marked "registro" and show
-  it when clicked. Under the map, the diary lists the recovered logs in level order and how many are missing.
-  The logs are read from the level files (`log`, `logSource`), never duplicated in the map file. Addresses in the
-  map file are written by hand and must match the levels.
+- Colony map: a "Mapa" button in the top bar opens an overlay (`js/ui/map.js`) with the hand-drawn map of the whole
+  colony (`levels/map.json`, one file for every group, so nothing discovered is lost when a new level starts). Every
+  node, cable and label lists the level ids that reveal it (`revealedBy`); a solved level reveals every machine it
+  shows. Unrevealed machines are dashed "???" boxes and unrevealed cables are dashed, with no addresses. What belongs
+  only to groups after the current one is not drawn at all until it is solved.
+  `downIn` lists the group ids in whose story a machine or a cable is switched off: red box, "caído" / "down", faded
+  red cables. Machines whose log was recovered are marked "registro" and show it when clicked. Under the map, the
+  diary lists the recovered logs in level order and how many are missing. The logs are read from the level files
+  (`log`, `logSource`), never duplicated in the map file. Addresses in the map file are written by hand and must
+  match the levels. A new level adds its machines to this file.
 - Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
 - Own visual style: clean, light topology area, dark console, one accent colour. Keyboard focus stays in the console.
 
@@ -370,7 +372,7 @@ The top-bar button switches between Spanish and English. It shows the flag and c
   file names:
   - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `log`, `outro`
   - `index.json`: `groups.<id>` (`tab`, `title`) and `levels.<level id>`
-  - `map-<n>.json`: `title` and `nodes.<host name>`, only for details that need translating
+  - `map.json`: `title` and `nodes.<host name>`, only for details that need translating
   - `story.json`: `header`, `paragraphs`, `signature`
 - A missing file or text shows the Spanish one, and so does a list whose length differs from the Spanish list.
 - Host names and command output are never translated, except `help`.
@@ -500,7 +502,6 @@ Later levels must respect this thread; who or what does it stays unexplained unt
 rt-norte interfaces: eth0 north link, eth1 sample store, eth2 prospecting post. 10.30.0.0/16 is reserved for the
 whole north sector. 10.30.2.254 is reserved as "the retired old gateway of the prospecting post": no machine
 has it and it may not be reused. hab-srv (10.0.3.20, already in the plan) is first reached here.
-Group 2 needs its own `levels/map-2.json` (dock, habitat, north sector).
 
 **Logs** (Spanish, final wording approved):
 - hab-srv, día 51: «Recibimos cada mensaje de la sede. Contestamos a todos. Ninguna respuesta salió de la colonia.»

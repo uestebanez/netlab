@@ -1,6 +1,6 @@
 /**
- * Colony map overlay: the network of a level group, revealed as its levels are solved, plus the
- * diary of recovered logs. The layout comes from a hand-drawn map file (levels/map-<group>.json);
+ * Colony map overlay: the network of the whole colony, revealed as the levels are solved, plus the
+ * diary of recovered logs. The layout comes from a hand-drawn map file (levels/map.json);
  * the logs come from the level files themselves (`log`, `logSource`).
  * @module ui/map
  */
@@ -15,9 +15,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * @property {string} title - Panel title.
  * @property {number} width - Drawing width (viewBox units).
  * @property {number} height - Drawing height (viewBox units).
- * @property {{name: string, kind: string, detail: string, x: number, y: number, w: number, revealedBy: string[]}[]} nodes
- *   - Machines: kind is "console", "router" or "server"; revealedBy lists the level ids that reveal it.
- * @property {{kind?: string, points: number[][], revealedBy: string[]}[]} lines - Cables (polylines).
+ * @property {{name: string, kind: string, detail: string, x: number, y: number, w: number, downIn?: string[], revealedBy: string[]}[]} nodes
+ *   - Machines: kind is "console", "router" or "server"; revealedBy lists the level ids that reveal it and
+ *   downIn the ids of the level groups in whose story it is switched off (also in the cables).
+ * @property {{kind?: string, points: number[][], downIn?: string[], revealedBy: string[]}[]} lines - Cables (polylines).
  * @property {{text: string, x: number, y: number, revealedBy: string[]}[]} labels - Free labels (subnets).
  */
 
@@ -59,14 +60,24 @@ function el(tag, className, text) {
 
 /**
  * Shows the map overlay until the player closes it.
- * @param {{map: ColonyMap, levels: Object[], solved: Object<string, *>, onClose: function(): void}} data - map: the
- *   map file; levels: the level files of the group, in play order (used for the logs and the diary order);
- *   solved: saved progress (level id → anything); onClose: called after the overlay is removed.
+ * @param {{map: ColonyMap, levels: Object[], solved: Object<string, *>, groupId: string, onClose: function(): void}} data - map: the
+ *   map file; levels: the level files to show, in play order (they decide what is drawn and hold the logs);
+ *   solved: saved progress (level id → anything); groupId: level group being played; onClose: called after the overlay is removed.
  * @returns {void}
  */
 export function showMap(data) {
-  const { map, levels, solved } = data;
+  const { levels, solved, groupId } = data;
+  const levelIds = levels.map((level) => level.id);
+  /** What only later levels show stays out: not even its place is given away. */
+  const inReach = (item) => item.revealedBy.some((id) => levelIds.includes(id));
+  const map = {
+    ...data.map,
+    nodes: data.map.nodes.filter(inReach),
+    lines: data.map.lines.filter(inReach),
+    labels: data.map.labels.filter(inReach),
+  };
   const isRevealed = (item) => item.revealedBy.some((id) => solved[id] !== undefined);
+  const isDown = (item) => isRevealed(item) && item.downIn !== undefined && item.downIn.includes(groupId);
 
   /** Recovered logs by host name, and the diary in level order. */
   const logsByHost = {};
@@ -96,7 +107,7 @@ export function showMap(data) {
   const drawing = el('div', 'map-drawing');
   const svg = svgEl('svg', { viewBox: `0 0 ${map.width} ${map.height}`, class: 'map-svg', role: 'img', 'aria-label': map.title });
   for (const line of map.lines) {
-    const classes = ['map-line', line.kind ? `map-line-${line.kind}` : '', isRevealed(line) ? '' : 'unknown'];
+    const classes = ['map-line', line.kind ? `map-line-${line.kind}` : '', isRevealed(line) ? '' : 'unknown', isDown(line) ? 'down' : ''];
     svg.append(svgEl('polyline', {
       points: line.points.map((p) => p.join(',')).join(' '), class: classes.filter(Boolean).join(' '), fill: 'none',
     }));
@@ -133,7 +144,7 @@ export function showMap(data) {
     const known = isRevealed(node);
     const height = node.kind === 'server' ? 40 : 44;
     const hasLog = known && logsByHost[node.name] !== undefined;
-    const classes = ['map-node', `map-${node.kind}`, known ? '' : 'unknown', hasLog ? 'has-log' : ''];
+    const classes = ['map-node', `map-${node.kind}`, known ? '' : 'unknown', hasLog ? 'has-log' : '', isDown(node) ? 'down' : ''];
     const group = svgEl('g', { class: classes.filter(Boolean).join(' ') });
     group.dataset.host = node.name;
     group.append(svgEl('rect', { x: node.x, y: node.y, width: node.w, height, rx: 8 }));
@@ -142,7 +153,8 @@ export function showMap(data) {
     const anchor = centred ? 'middle' : 'start';
     if (known) {
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 - 7, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-name' }, node.name));
-      const detail = hasLog ? `${node.detail} · ${t('map.logMark')}` : node.detail;
+      const marks = [isDown(node) ? t('map.down') : '', hasLog ? t('map.logMark') : ''];
+      const detail = [node.detail, ...marks].filter(Boolean).join(' · ');
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 + 9, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-detail' }, detail));
     } else {
       group.append(svgEl('text', { x: node.x + node.w / 2, y: node.y + height / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'map-node-detail' }, '???'));
@@ -220,5 +232,6 @@ export function showMap(data) {
   });
   document.addEventListener('keydown', onKey);
   document.body.append(backdrop);
-  closeButton.focus();
+  // The button is below the drawing: the map must open showing its top.
+  closeButton.focus({ preventScroll: true });
 }

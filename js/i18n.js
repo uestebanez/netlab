@@ -229,6 +229,7 @@ const STRINGS = {
     'map.pickMachine': 'Pulsa una máquina marcada con «registro» para leerlo.',
     'map.logTitle': 'Registro recuperado',
     'map.logMark': 'registro',
+    'map.down': 'caído',
     'map.readLog': 'Leer el registro de {host}',
     'map.diary': 'Diario · {count} de {total} registros',
     'map.missingOne': '1 registro por recuperar',
@@ -284,9 +285,9 @@ const STRINGS = {
       '  ip route replace <prefix> via <gateway>     adds a route or replaces the existing one',
       '  ip route get <ip>                           tells which route a packet to that IP would use',
       '  ping [-c N] <ip>                            sends test packets (ICMP echo)',
-      '  ssh <host|ip>                               opens a session on another host',
       '  sysctl net.ipv4.ip_forward                  tells whether this host forwards the packets of others',
       '  sysctl -w net.ipv4.ip_forward=<0|1>         turns that forwarding off or on',
+      '  ssh <host|ip>                               opens a session on another host',
       '  exit                                        goes back to the previous host',
       '  clear                                       clears the console',
       '  help                                        shows this help',
@@ -305,11 +306,11 @@ const STRINGS = {
       '  route delete <net>       deletes a route',
       '  ping [-n N] <ip>         sends test packets (ICMP echo)',
       '  tracert [-d] [-h N] <ip> shows the routers on the way',
-      '  ssh <host|ip>            opens a session on another host',
       '  netsh interface ipv4 show interface <interface>',
       '                           tells, among other things, whether it forwards packets',
       '  netsh interface ipv4 set interface <interface> forwarding=<enabled|disabled>',
       '                           turns that forwarding on or off',
+      '  ssh <host|ip>            opens a session on another host',
       '  exit                     goes back to the previous host',
       '  cls                      clears the console',
       '  help                     shows this help',
@@ -381,7 +382,6 @@ const STRINGS = {
     'win.tracert.badOption': '{option} is not a valid command option.',
     'win.tracert.badValue': 'Bad value for option {option}.',
 
-    'tutor.hint': 'Hint',
     'win.netsh.usage': [
       'The only part of netsh in this lab:',
       '  netsh interface ipv4 show interface [interface]',
@@ -431,6 +431,7 @@ const STRINGS = {
       '',
     ].join('\n'),
 
+    'tutor.hint': 'Hint',
     'tutor.hintPrefix': 'Hint: ',
     'tutor.undo': 'Undo',
     'tutor.reset': 'Reset',
@@ -458,6 +459,7 @@ const STRINGS = {
     'map.pickMachine': 'Click a host marked “log” to read it.',
     'map.logTitle': 'Recovered log',
     'map.logMark': 'log',
+    'map.down': 'down',
     'map.readLog': 'Read the log of {host}',
     'map.diary': 'Diary · {count} of {total} logs',
     'map.missingOne': '1 log still to recover',
@@ -636,7 +638,7 @@ export function overlayIndex(index, text) {
 /**
  * Applies the English texts of a colony map (title and machine details).
  * @param {Object} map - Spanish map file.
- * @param {Object|null} text - Contents of levels/en/map-<n>.json, or null to keep Spanish.
+ * @param {Object|null} text - Contents of levels/en/map.json, or null to keep Spanish.
  * @returns {Object} Map with the translated texts (the same object when there is nothing to apply).
  */
 export function overlayMap(map, text) {
