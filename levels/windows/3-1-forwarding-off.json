@@ -6,7 +6,7 @@
     },
     {
       "title": "Tu misión",
-      "body": "<p>Sin routers estás aislado: desde el muelle solo alcanzas las máquinas conectadas a tu mismo cable. Para seguir investigando necesitas otro camino.</p><p>El primer destino es el servidor de mantenimiento (<b>mant-srv</b>, 10.0.5.20). Su equipo cuidaba de la red: si alguien de la colonia supo qué les pasaba a los routers, lo habrá dejado escrito allí.</p><p>Hay una forma de llegar. El servidor del taller (<b>taller-srv</b>) está en tu cable y tiene otro que va a mantenimiento. Alguien ha dejado incluso las rutas preparadas para pasar por él. Pero <code>ping 10.0.5.20</code> no recibe respuesta. Averigua por qué.</p>"
+      "body": "<p>Sin routers estás aislado: desde el muelle solo alcanzas las máquinas conectadas a tu mismo cable.</p><p>El equipo de mantenimiento cuidaba de la red y apuntaba cada avería en su <b>cuaderno de guardia</b>. Si alguien supo qué les pasaba a los routers, está ahí. El cuaderno se guarda en el servidor de mantenimiento (<b>mant-srv</b>, 10.0.5.20). Has pedido descargarlo, pero la descarga está parada: no hay conexión.</p><p>Hay una forma de llegar. El servidor del taller (<b>taller-srv</b>) está en tu cable y tiene otro que va a mantenimiento. Alguien ha dejado incluso las rutas preparadas para pasar por él. Aun así, <code>ping 10.0.5.20</code> no recibe respuesta. Averigua por qué y la descarga seguirá sola.</p>"
     },
     {
       "title": "Saber el camino no es dejar pasar",

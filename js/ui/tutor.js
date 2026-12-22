@@ -99,9 +99,12 @@ export function createTutor(root, handlers) {
       handlers.onAfterAction();
     }
   });
+  /** Pending task of the story: stuck while the goals are not met, done as soon as they are. */
+  const task = el('div', 'tutor-task');
+  task.setAttribute('role', 'status');
   const body = el('div', 'tutor-body');
   const actions = el('div', 'tutor-actions');
-  root.append(head, body, actions);
+  root.append(head, task, body, actions);
 
   const hintButton = button('', 'btn', () => {
     hintVisible = !hintVisible;
@@ -159,6 +162,23 @@ export function createTutor(root, handlers) {
     toggle.textContent = collapsed ? '▸' : '▾';
     head.setAttribute('aria-expanded', String(!collapsed));
     undoButton.disabled = !status.canUndo;
+    renderTask();
+  }
+
+  /**
+   * Redraws the pending task strip (hidden in levels without one).
+   * @returns {void}
+   */
+  function renderTask() {
+    const data = level === null ? undefined : level.task;
+    const done = goalStates.length > 0 && goalStates.every(Boolean);
+    task.hidden = data === undefined;
+    task.classList.toggle('done', done);
+    task.textContent = '';
+    if (data !== undefined) {
+      task.append(el('span', 'tutor-task-text', done ? data.done[0] : `${data.text}…`));
+      task.append(el('span', 'tutor-task-state', done ? '✓' : data.waiting));
+    }
   }
 
   /**
@@ -278,12 +298,24 @@ export function createTutor(root, handlers) {
     const training = Boolean(level.optional);
     const box = el('div', 'card card-win');
     box.append(el('h3', 'card-title', t(training ? 'tutor.stepDone' : 'tutor.challengeDone')));
+    if (level.task) {
+      // What the player wanted to do happens now, line by line (the CSS staggers them).
+      const result = el('ul', 'task-result');
+      level.task.done.forEach((line, i) => {
+        const item = el('li', undefined, line);
+        item.style.setProperty('--step', String(i));
+        result.append(item);
+      });
+      box.append(result);
+    }
     const text = el('div', 'card-body');
     text.innerHTML = level.outro;
-    box.append(text);
+    if (!level.task) {
+      box.append(text);
+    }
     if (level.log) {
       const log = el('div', 'card-log');
-      const logTitle = el('h4', 'card-log-title', t('tutor.log'));
+      const logTitle = el('h4', 'card-log-title', level.logTitle ?? t('tutor.log'));
       if (level.logSource) {
         // Host names keep their real (lower) case, unlike the upper-case title.
         logTitle.append(document.createTextNode(' · '), el('span', 'card-log-source', level.logSource));
@@ -293,6 +325,10 @@ export function createTutor(root, handlers) {
       entry.innerHTML = level.log;
       log.append(entry);
       box.append(log);
+    }
+    if (level.task) {
+      // With a task, the story comes first and the lesson closes the card.
+      box.append(text);
     }
     // A completed group may end on a level that is not its last one, so "go to the next group"
     // must jump to that group rather than to the next level in index order.

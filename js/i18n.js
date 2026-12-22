@@ -593,7 +593,14 @@ export function overlayLevel(level, text) {
     })),
     goalText: overlayList(level.goalText, text.goalText, pickText),
   };
-  for (const field of ['hint', 'log', 'outro']) {
+  if (level.task !== undefined) {
+    result.task = {
+      text: pickText(level.task.text, text.task?.text),
+      waiting: pickText(level.task.waiting, text.task?.waiting),
+      done: overlayList(level.task.done, text.task?.done, pickText),
+    };
+  }
+  for (const field of ['hint', 'logTitle', 'log', 'outro']) {
     if (level[field] !== undefined) {
       result[field] = pickText(level[field], text[field]);
     }

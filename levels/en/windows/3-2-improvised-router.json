@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>The dock lights are flickering. If the power plant stops, the servers will go down too, and with them what is left of the logs.</p><p>The plant (<b>energia-srv</b>, 10.0.8.20) hung off the main router, which is still dark. But the greenhouse server (<b>invernadero-srv</b>, 10.0.1.50) shares a cable with you and has another one that reaches the plant.</p><p>This time nobody has prepared anything. You build the path.</p>"
+      "title": "Flickering lights",
+      "body": "<p>The dock lights are flickering. If the power goes, the servers will go down too, and with them what is left of the logs.</p><p>The power plant (<b>energia-srv</b>, 10.0.8.20) has a <b>backup generator</b>. You have sent it the order to start, but it is not getting through: the plant hung off the main router, which is still dark.</p><p>The greenhouse server (<b>invernadero-srv</b>, 10.0.1.50) shares a cable with you and has another one that reaches the plant. This time nobody has prepared anything: you build the path. As soon as it exists, the order will get through.</p>"
     },
     {
       "title": "The three pieces",

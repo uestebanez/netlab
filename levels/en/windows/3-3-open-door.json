@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>You can reach the power plant now, but you are not the only one. <b>energia-srv</b> (10.0.8.20) is still receiving orders that are not yours.</p><p>They come from <b>hk-nodo</b> (10.30.3.66), a machine in the north sector. HQ ordered that sector sealed: nothing in there should be able to reach the colony.</p><p>Check it: get into energia-srv with <code>ssh 10.0.8.20</code> and run <code>ping 10.30.3.66</code>. It answers. Someone has left a door open.</p>"
+      "title": "Overridden orders",
+      "body": "<p>The generator works, but the plant sends almost all the power to the north sector and none to the habitat, where the colonists lived. You have ordered it to be given back. Every time you do, someone overrides your order.</p><p>The overrides come from <b>hk-nodo</b> (10.30.3.66), a machine in the north sector. HQ ordered that sector sealed: nothing in there should be able to reach the colony.</p><p>Check it: get into the plant with <code>ssh 10.0.8.20</code> and run <code>ping 10.30.3.66</code>. It answers. Someone has left a door open. As long as it stays that way, your order will not last.</p>"
     },
     {
       "title": "The same trick, turned around",

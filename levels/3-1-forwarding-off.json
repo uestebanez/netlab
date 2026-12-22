@@ -94,7 +94,7 @@
     },
     {
       "title": "Tu misión",
-      "body": "<p>Sin routers estás aislado: desde el muelle solo alcanzas las máquinas conectadas a tu mismo cable. Para seguir investigando necesitas otro camino.</p><p>El primer destino es el servidor de mantenimiento (<b>mant-srv</b>, 10.0.5.20). Su equipo cuidaba de la red: si alguien de la colonia supo qué les pasaba a los routers, lo habrá dejado escrito allí.</p><p>Hay una forma de llegar. El servidor del taller (<b>taller-srv</b>) está en tu cable y tiene otro que va a mantenimiento. Alguien ha dejado incluso las rutas preparadas para pasar por él. Pero <code>ping 10.0.5.20</code> no recibe respuesta. Averigua por qué.</p>"
+      "body": "<p>Sin routers estás aislado: desde el muelle solo alcanzas las máquinas conectadas a tu mismo cable.</p><p>El equipo de mantenimiento cuidaba de la red y apuntaba cada avería en su <b>cuaderno de guardia</b>. Si alguien supo qué les pasaba a los routers, está ahí. El cuaderno se guarda en el servidor de mantenimiento (<b>mant-srv</b>, 10.0.5.20). Has pedido descargarlo, pero la descarga está parada: no hay conexión.</p><p>Hay una forma de llegar. El servidor del taller (<b>taller-srv</b>) está en tu cable y tiene otro que va a mantenimiento. Alguien ha dejado incluso las rutas preparadas para pasar por él. Aun así, <code>ping 10.0.5.20</code> no recibe respuesta. Averigua por qué y la descarga seguirá sola.</p>"
     },
     {
       "title": "Saber el camino no es dejar pasar",
@@ -113,9 +113,15 @@
     }
   ],
   "goalText": [
-    "Haz que muelle-term, tu consola, llegue con ping a mant-srv (10.0.5.20)."
+    "La descarga necesita que muelle-term, tu consola, llegue a mant-srv (10.0.5.20). Compruébalo con ping."
   ],
   "hint": "Las rutas están bien: no hace falta añadir ninguna. Haz ping a taller-srv (10.0.1.40) y verás que contesta, porque ese paquete sí es para él. Entra con ssh y mira si reenvía los paquetes de los demás.",
+  "task": {
+    "text": "Descargando el cuaderno de guardia de mant-srv",
+    "waiting": "sin conexión",
+    "done": ["Descarga completada"]
+  },
+  "logTitle": "Cuaderno de guardia",
   "logSource": "mant-srv",
   "log": "Día 56: El router principal ya no nos obedece. Estamos preparando otro camino por el servidor del taller. Las rutas están puestas. Solo falta",
   "outro": "<p>Un router es una máquina que reenvía. Las rutas dicen por dónde, y el reenvío decide si se pasa o no. Si una máquina contesta, pero no llegas a lo que hay detrás, mira su reenvío.</p>",

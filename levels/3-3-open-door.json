@@ -144,8 +144,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Ya llegas a la central de energía, pero no eres el único. <b>energia-srv</b> (10.0.8.20) sigue recibiendo órdenes que no son tuyas.</p><p>Vienen de <b>hk-nodo</b> (10.30.3.66), una máquina del sector norte. La sede mandó sellar ese sector: desde allí no debería poder llegar nada a la colonia.</p><p>Compruébalo: entra en energia-srv con <code>ssh 10.0.8.20</code> y haz <code>ping 10.30.3.66</code>. Contesta. Alguien ha dejado una puerta abierta.</p>"
+      "title": "Órdenes anuladas",
+      "body": "<p>El generador funciona, pero la central manda casi toda la energía al sector norte y nada al hábitat, donde vivían los colonos. Has ordenado devolvérsela. Cada vez que lo haces, alguien anula tu orden.</p><p>Las anulaciones vienen de <b>hk-nodo</b> (10.30.3.66), una máquina del sector norte. La sede mandó sellar ese sector: desde allí no debería poder llegar nada a la colonia.</p><p>Compruébalo: entra en la central con <code>ssh 10.0.8.20</code> y haz <code>ping 10.30.3.66</code>. Contesta. Alguien ha dejado una puerta abierta. Mientras siga así, tu orden no durará.</p>"
     },
     {
       "title": "El mismo truco, al revés",
@@ -179,6 +179,12 @@
     "Que tu consola siga llegando con ping a energia-srv (10.0.8.20)."
   ],
   "hint": "La puerta es esclusa-srv (10.0.1.60): tiene un cable en tu red y otro en el sector sellado. Entra con ssh y apaga su reenvío con sysctl, poniendo el valor 0. No toques invernadero-srv: ese es tu camino a la energía.",
+  "task": {
+    "text": "Devolviendo la energía al hábitat",
+    "waiting": "anulado por hk-nodo",
+    "done": ["Energía restablecida en el hábitat", "Consumo del hábitat: subiendo"]
+  },
+  "logTitle": "Encontrado en la esclusa",
   "logSource": "esclusa-srv",
   "log": "Día 58: Reenvío activado por orden remota. Autor: <code>hk-protocolo-7</code>, bot de la sede. Motivo: «mantener el acceso de la sede». En el panel de la colonia, la esclusa consta como sellada.",
   "outro": "<p>El reenvío abre el paso a cualquiera, no solo a ti. Enciéndelo donde haga falta y apágalo donde no. Al apagarlo, la máquina sigue funcionando: solo deja de pasar paquetes de otros.</p>",

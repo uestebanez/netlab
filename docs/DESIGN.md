@@ -345,12 +345,19 @@ broken, so it can be true from the start without looking like progress.
   "goals": [ { "type": "ping", "from": "A", "to": "10.0.2.20" } ],
   "goalText": [ "Haz que A llegue a 10.0.2.20 con ping." ],
   "hint": "…",
+  "task": { "text": "…", "waiting": "…", "done": ["…"] },
+  "logTitle": "…",
   "log": "…",
   "outro": "…",
   "optimal": 1
 }
 ```
 Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
+`task` (optional) is what the player is trying to do in the story: a strip under the title shows `text` and, while the
+goals are not met, `waiting` (why it is stuck). When they are met it happens by itself: the strip turns green with the
+first line of `done`, and the outro card shows every line of `done`, one after another, then the log, then the lesson.
+Undoing the solution makes it stuck again. The player never types a command for the task: only real commands exist.
+`logTitle` (optional) replaces "Registro recuperado" as the title of the fragment.
 `log` (optional, basic HTML) is the story fragment shown in the outro card under "Registro recuperado".
 `logSource` (optional) names the host the fragment comes from ("Registro recuperado · <host>"): reaching a
 machine unlocks its logs. Level group 1 uses the colony host names and one address plan shared by all its levels
@@ -370,7 +377,7 @@ The top-bar button switches between Spanish and English. It shows the flag and c
 - UI strings live in `js/i18n.js` and are read with `t(key, params)`.
 - The files in `levels/` are the only source of networks and goals. `levels/en/` holds texts only, under the same
   file names:
-  - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `log`, `outro`
+  - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `task`, `logTitle`, `log`, `outro`
   - `index.json`: `groups.<id>` (`tab`, `title`) and `levels.<level id>`
   - `map.json`: `title` and `nodes.<host name>`, only for details that need translating
   - `story.json`: `header`, `paragraphs`, `signature`
@@ -547,6 +554,16 @@ off by default in Linux and Windows, and a machine with it off still answers wha
 
 **Story.** rt-principal and rt-emergencia go dark right after 2-3 (both `downIn` group 3 on the map), so only the machines on the dock cable are reachable. Some of them
 have a second cable towards another module. The player improvises routers, then finds that `hk-protocolo-7` did the same.
+Every challenge has a `task`, so the story moves because the network works, not as a prize: want something → the network
+prevents it → fix it → it happens. Each one leads to the next:
+
+| # | Task | What happens |
+|---|---|---|
+| 1 | Download the duty log of mant-srv | It downloads, cut off mid-sentence |
+| 2 | Start the backup generator | The lights come back; the panel shows the habitat at 0 % and the north sector at 94 % |
+| 3 | Give the habitat its power back, which hk-nodo keeps overriding | It lasts, and the habitat's power use starts rising |
+
+Open thread for group 4: what is using power in the habitat. Groups 1 and 2 have no tasks yet.
 
 **Address additions:**
 

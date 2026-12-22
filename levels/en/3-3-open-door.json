@@ -2,8 +2,8 @@
   "title": "The door nobody opened",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>You can reach the power plant now, but you are not the only one. <b>energia-srv</b> (10.0.8.20) is still receiving orders that are not yours.</p><p>They come from <b>hk-nodo</b> (10.30.3.66), a machine in the north sector. HQ ordered that sector sealed: nothing in there should be able to reach the colony.</p><p>Check it: get into energia-srv with <code>ssh 10.0.8.20</code> and run <code>ping 10.30.3.66</code>. It answers. Someone has left a door open.</p>"
+      "title": "Overridden orders",
+      "body": "<p>The generator works, but the plant sends almost all the power to the north sector and none to the habitat, where the colonists lived. You have ordered it to be given back. Every time you do, someone overrides your order.</p><p>The overrides come from <b>hk-nodo</b> (10.30.3.66), a machine in the north sector. HQ ordered that sector sealed: nothing in there should be able to reach the colony.</p><p>Check it: get into the plant with <code>ssh 10.0.8.20</code> and run <code>ping 10.30.3.66</code>. It answers. Someone has left a door open. As long as it stays that way, your order will not last.</p>"
     },
     {
       "title": "The same trick, turned around",
@@ -20,6 +20,12 @@
     "Your console must still reach energia-srv (10.0.8.20) with ping."
   ],
   "hint": "The door is esclusa-srv (10.0.1.60): it has one cable on your network and another in the sealed sector. Get in with ssh and turn its forwarding off with sysctl, setting the value to 0. Leave invernadero-srv alone: that is your path to the power plant.",
+  "task": {
+    "text": "Giving the habitat its power back",
+    "waiting": "overridden by hk-nodo",
+    "done": ["Power restored in the habitat", "Habitat power use: rising"]
+  },
+  "logTitle": "Found in the airlock",
   "log": "Day 58: Forwarding enabled by remote order. Author: <code>hk-protocolo-7</code>, an HQ bot. Reason: “keep HQ access”. On the colony's panel, the airlock is listed as sealed.",
   "outro": "<p>Forwarding opens the way to anyone, not just to you. Turn it on where it is needed and off where it is not. With it off, the machine keeps working: it only stops passing on the packets of others.</p>"
 }

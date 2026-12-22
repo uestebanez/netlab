@@ -89,8 +89,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Las luces del muelle parpadean. Si la central de energía se para, se apagarán también los servidores, y con ellos lo que queda de los registros.</p><p>La central (<b>energia-srv</b>, 10.0.8.20) colgaba del router principal, que sigue apagado. Pero el servidor del invernadero (<b>invernadero-srv</b>, 10.0.1.50) comparte cable contigo y tiene otro que llega hasta ella.</p><p>Esta vez nadie ha preparado nada. El camino lo montas tú.</p>"
+      "title": "Luces que parpadean",
+      "body": "<p>Las luces del muelle parpadean. Si se va la luz, se apagarán también los servidores, y con ellos lo que queda de los registros.</p><p>La central de energía (<b>energia-srv</b>, 10.0.8.20) tiene un <b>generador de reserva</b>. Le has mandado la orden de arranque, pero no llega: la central colgaba del router principal, que sigue apagado.</p><p>El servidor del invernadero (<b>invernadero-srv</b>, 10.0.1.50) comparte cable contigo y tiene otro que llega hasta la central. Esta vez nadie ha preparado nada: el camino lo montas tú. En cuanto exista, la orden pasará.</p>"
     },
     {
       "title": "Las tres piezas",
@@ -109,11 +109,17 @@
     }
   ],
   "goalText": [
-    "Haz que muelle-term, tu consola, llegue con ping a energia-srv (10.0.8.20)."
+    "La orden necesita que muelle-term, tu consola, llegue a energia-srv (10.0.8.20). Compruébalo con ping."
   ],
   "hint": "Ve pieza a pieza. En tu consola, añade una ruta hacia 10.0.8.0/24 por invernadero-srv (10.0.1.50). Entra en él y enciende el reenvío. Desde ahí, salta a energia-srv y mira su tabla con ip route: ¿su ruta por defecto apunta a una máquina que siga encendida? Puedes cambiarla con ip route replace.",
+  "task": {
+    "text": "Orden de arranque del generador a energia-srv",
+    "waiting": "sin respuesta",
+    "done": ["Generador en marcha", "Vuelve la luz al muelle"]
+  },
+  "logTitle": "Panel de la central",
   "logSource": "energia-srv",
-  "log": "Día 57: El consumo del hábitat ha caído a cero. Casi toda la energía va ahora al sector norte. Nadie de aquí lo ha ordenado.",
+  "log": "Hábitat: 0 %. Sector norte: 94 %.<br>Última nota del turno, día 57: «El consumo del hábitat ha caído a cero. Casi toda la energía va ahora al sector norte. Nadie de aquí lo ha ordenado».",
   "outro": "<p>Un router improvisado necesita tres piezas: ruta de ida, reenvío y ruta de vuelta. Si falta una, el ping falla igual, así que revísalas una por una.</p>",
   "optimal": 3
 }

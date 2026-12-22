@@ -7,7 +7,7 @@
     },
     {
       "title": "Your mission",
-      "body": "<p>Without routers you are cut off: from the dock you can only reach the machines connected to your own cable. To carry on investigating you need another path.</p><p>The first stop is the maintenance server (<b>mant-srv</b>, 10.0.5.20). Its team looked after the network: if anyone in the colony knew what was happening to the routers, they will have written it down there.</p><p>There is a way to get there. The workshop server (<b>taller-srv</b>) is on your cable and has another one that goes to maintenance. Someone has even left the routes ready to go through it. But <code>ping 10.0.5.20</code> gets no answer. Find out why.</p>"
+      "body": "<p>Without routers you are cut off: from the dock you can only reach the machines connected to your own cable.</p><p>The maintenance team looked after the network and wrote every fault down in its <b>duty log</b>. If anyone knew what was happening to the routers, it is in there. The duty log is kept on the maintenance server (<b>mant-srv</b>, 10.0.5.20). You have asked to download it, but the download is stuck: there is no connection.</p><p>There is a way to get there. The workshop server (<b>taller-srv</b>) is on your cable and has another one that goes to maintenance. Someone has even left the routes ready to go through it. Even so, <code>ping 10.0.5.20</code> gets no answer. Find out why and the download will carry on by itself.</p>"
     },
     {
       "title": "Knowing the way is not letting through",
@@ -19,9 +19,15 @@
     }
   ],
   "goalText": [
-    "Make muelle-term, your console, reach mant-srv (10.0.5.20) with ping."
+    "The download needs muelle-term, your console, to reach mant-srv (10.0.5.20). Check it with ping."
   ],
   "hint": "The routes are fine: you do not need to add any. Ping taller-srv (10.0.1.40) and you will see that it answers, because that packet is meant for it. Get in with ssh and check whether it forwards the packets of others.",
+  "task": {
+    "text": "Downloading the duty log from mant-srv",
+    "waiting": "no connection",
+    "done": ["Download complete"]
+  },
+  "logTitle": "Duty log",
   "log": "Day 56: The main router no longer obeys us. We are preparing another path through the workshop server. The routes are in place. All that is left is",
   "outro": "<p>A router is a machine that forwards. Routes say which way, and forwarding decides whether anything gets through. If a machine answers but you cannot reach what lies behind it, check its forwarding.</p>"
 }

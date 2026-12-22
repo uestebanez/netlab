@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Las luces del muelle parpadean. Si la central de energía se para, se apagarán también los servidores, y con ellos lo que queda de los registros.</p><p>La central (<b>energia-srv</b>, 10.0.8.20) colgaba del router principal, que sigue apagado. Pero el servidor del invernadero (<b>invernadero-srv</b>, 10.0.1.50) comparte cable contigo y tiene otro que llega hasta ella.</p><p>Esta vez nadie ha preparado nada. El camino lo montas tú.</p>"
+      "title": "Luces que parpadean",
+      "body": "<p>Las luces del muelle parpadean. Si se va la luz, se apagarán también los servidores, y con ellos lo que queda de los registros.</p><p>La central de energía (<b>energia-srv</b>, 10.0.8.20) tiene un <b>generador de reserva</b>. Le has mandado la orden de arranque, pero no llega: la central colgaba del router principal, que sigue apagado.</p><p>El servidor del invernadero (<b>invernadero-srv</b>, 10.0.1.50) comparte cable contigo y tiene otro que llega hasta la central. Esta vez nadie ha preparado nada: el camino lo montas tú. En cuanto exista, la orden pasará.</p>"
     },
     {
       "title": "Las tres piezas",
