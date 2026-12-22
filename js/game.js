@@ -7,10 +7,20 @@
 
 import { parseIp } from './engine/ip.js';
 import { createNetwork, cloneNetwork, ping, hasRoute } from './engine/network.js';
-import { execute } from './shell/linux.js';
+import * as linux from './shell/linux.js';
+import * as windows from './shell/windows.js';
 
 const PROGRESS_KEY = 'netlab.progress.v1';
 const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
+const SYSTEM_KEY = 'netlab.system.v1';
+const DEFAULT_SYSTEM = 'linux';
+/** Console dialect of each system: every module offers execute() and prompt(). */
+const SHELLS = { linux, windows };
+
+/**
+ * Operating system every machine of the lab runs.
+ * @typedef {'linux'|'windows'} System
+ */
 
 /**
  * Index of the levels, as stored in levels/index.json.
@@ -46,7 +56,7 @@ const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
 /**
  * Options of createGame.
  * @typedef {Object} GameOptions
- * @property {Storage} [storage] - Storage used for progress (defaults to localStorage when available).
+ * @property {Storage} [storage] - Storage used for progress and the chosen system (defaults to localStorage when available).
  * @property {function(string): Promise<Object>} [fetchJson] - Loader for JSON files (defaults to fetch).
  */
 
@@ -59,6 +69,20 @@ function defaultStorage() {
     return typeof localStorage === 'undefined' ? null : localStorage;
   } catch (error) {
     return null;
+  }
+}
+
+/**
+ * Reads the system chosen in an earlier visit.
+ * @param {Storage|null} storage - Where the choice is kept.
+ * @returns {System} Stored system, or Linux when nothing valid is stored or storage is blocked.
+ */
+function loadStoredSystem(storage) {
+  try {
+    const stored = storage === null ? null : storage.getItem(SYSTEM_KEY);
+    return stored !== null && Object.hasOwn(SHELLS, stored) ? stored : DEFAULT_SYSTEM;
+  } catch (error) {
+    return DEFAULT_SYSTEM;
   }
 }
 
@@ -84,7 +108,9 @@ async function defaultFetchJson(url) {
  */
 export function evaluateGoal(network, goal, ranCommands = []) {
   if (goal.type === 'commandRun') {
-    return ranCommands.some((entry) => entry.command === goal.command
+    // A list holds one command per system: any of them will do.
+    const commands = [goal.command].flat();
+    return ranCommands.some((entry) => commands.includes(entry.command)
       && (goal.dst === undefined || entry.dst === goal.dst)
       && (goal.host === undefined || entry.host === goal.host));
   }
@@ -122,7 +148,7 @@ export function evaluateGoal(network, goal, ranCommands = []) {
 /**
  * Creates the game controller.
  * @param {GameOptions} [options] - Optional storage and loader overrides (useful outside the browser).
- * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
+ * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getSystem, getPrompt, getProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
  */
 export function createGame(options = {}) {
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
@@ -132,6 +158,8 @@ export function createGame(options = {}) {
   let index = null;
   let level = null;
   let network = null;
+  /** System of the level being played. */
+  let system = loadStoredSystem(storage);
   let undoStack = [];
   let commandCount = 0;
   let goalStates = [];
@@ -294,18 +322,27 @@ export function createGame(options = {}) {
     },
 
     /**
-     * Loads a level file and starts it.
+     * Loads a level file and starts it. The system changes together with the level, never before.
      * @param {string} id - Level id.
-     * @returns {Promise<GameView>} Initial view of the level.
+     * @param {System} [nextSystem] - System to play it on (by default, the current one).
+     * @param {function(): boolean} [isWanted] - Asked once the file has arrived: false drops the load,
+     *   because another one was requested meanwhile.
+     * @returns {Promise<GameView|null>} Initial view of the level, or null when the load was dropped.
      */
-    async loadLevel(id) {
-      level = await fetchJson(`levels/${id}.json`);
+    async loadLevel(id, nextSystem = system, isWanted = () => true) {
+      const definition = await fetchJson(`levels/${id}.json`);
+      if (!isWanted()) {
+        return null;
+      }
+      level = definition;
+      system = nextSystem;
       startFresh();
       if (storage !== null) {
         try {
           storage.setItem(LAST_LEVEL_KEY, id);
+          storage.setItem(SYSTEM_KEY, system);
         } catch (error) {
-          // Not saving the last level is harmless.
+          // Not saving the last level or the system is harmless.
         }
       }
       return getView();
@@ -314,12 +351,12 @@ export function createGame(options = {}) {
     /**
      * Executes one command line and re-checks the goals.
      * @param {string} line - Command typed by the player.
-     * @returns {{output: string, effects: import('./shell/linux.js').Effect[], view: GameView}} Shell output, effects and the new view.
+     * @returns {{output: string, effects: import('./shell/common.js').Effect[], view: GameView}} Shell output, effects and the new view.
      */
     run(line) {
       const snapshot = cloneNetwork(network);
       const runHost = sessions[sessions.length - 1].host;
-      const outcome = execute(line, { network, hostName: runHost, sessions: sessions.slice() });
+      const outcome = SHELLS[system].execute(line, { network, hostName: runHost, sessions: sessions.slice() });
       if (outcome.effects.some((effect) => effect.type === 'mutate')) {
         undoStack.push(snapshot);
         commandCount += 1;
@@ -368,6 +405,24 @@ export function createGame(options = {}) {
      */
     getView() {
       return getView();
+    },
+
+    /**
+     * Returns the system of the level being played (before any level, the one chosen last).
+     * @returns {System} "linux" or "windows".
+     */
+    getSystem() {
+      return system;
+    },
+
+    /**
+     * Returns the prompt of the host the console is on now, as the current system writes it.
+     * @returns {string} Prompt text.
+     */
+    getPrompt() {
+      // Before the first level is loaded there is no session yet.
+      const hostName = sessions.length === 0 ? 'A' : sessions[sessions.length - 1].host;
+      return SHELLS[system].prompt(hostName, sessions.length > 1);
     },
 
     getProgress,

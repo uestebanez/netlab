@@ -172,6 +172,8 @@ body {
 
 .pane-console {
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--term-bg);
   border-right: 3px solid var(--term-line);
 }
@@ -201,8 +203,53 @@ body {
 
 /* ---------- console ---------- */
 
+/* System selector: a thin bar over the console, which is what it affects. */
+.system-bar {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px 10px;
+  background: #1c262d;
+  border-bottom: 1px solid var(--term-line);
+}
+
+.system-switch {
+  display: inline-flex;
+  border: 1px solid #4a5d66;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.system-option {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 12px;
+  border: 0;
+  background: transparent;
+  color: #e8efe9;
+  cursor: pointer;
+}
+
+.system-option + .system-option {
+  border-left: 1px solid #4a5d66;
+}
+
+.system-option[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: default;
+}
+
+/* The switch clips its corners, so the focus ring goes inside the button. */
+.system-option:focus-visible {
+  outline: 2px solid #3bc9db;
+  outline-offset: -2px;
+}
+
 .console {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .console-screen {
@@ -265,6 +312,53 @@ body {
   font: inherit;
   caret-color: var(--term-prompt);
   padding: 0;
+}
+
+/* Windows mode: the console looks like cmd (light grey on black, no phosphor, no scanlines) and is
+   never narrower than a route table: tables keep their columns and the console scrolls sideways. */
+html[data-system="windows"] .pane-console {
+  --term-bg: #0c0c0c;
+  --term-fg: #cccccc;
+  --term-bright: #f2f2f2;
+  --term-prompt: #cccccc;
+  --term-dim: #8f8f8f;
+  --term-line: #3a3a3a;
+  --term-glow: none;
+  --mono: Consolas, "Cascadia Mono", "Lucida Console", "Liberation Mono", monospace;
+}
+
+html[data-system="windows"] .console-screen {
+  background-image: none;
+  color-scheme: dark;
+}
+
+/* Room for the 76 columns of a route table: a wider console and, below 1500px, smaller text. */
+@media (min-width: 801px) {
+  html[data-system="windows"] .layout {
+    grid-template-columns: max(40%, min(560px, 55%)) 1fr;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1499px) {
+  html[data-system="windows"] .console-screen {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 1500px) {
+  html[data-system="windows"] .layout {
+    grid-template-columns: max(40%, 645px) 1fr;
+  }
+}
+
+html[data-system="windows"] .console-screen ::selection {
+  background: rgba(204, 204, 204, 0.3);
+}
+
+/* The welcome note is the game talking, not a program: it still wraps. */
+html[data-system="windows"] .console-out:not(.note) {
+  min-width: 76ch;
+  word-break: normal;
 }
 
 /* ---------- topology ---------- */
@@ -823,6 +917,10 @@ html[lang="en"] .flag-uk {
   .tutor.collapsed .tutor-body,
   .tutor.collapsed .tutor-actions {
     display: none;
+  }
+
+  .system-option {
+    padding: 5px 16px;
   }
 
   .story {

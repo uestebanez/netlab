@@ -16,7 +16,7 @@ code are our own.
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
 | Language | UI and level texts in Spanish (default and reference) with an English translation, see "Languages"; code, identifiers and comments in English. |
 | Progress | `localStorage` (solved levels and best command count). |
-| Out of v1 | Closed questions, sandbox mode, level editor, Windows syntax. Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 5 and level group 2. |
+| Out of v1 | Closed questions, sandbox mode, level editor. Windows syntax arrived later (see "Windows mode"). Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 5 and level group 2. |
 
 ## Architecture
 
@@ -27,6 +27,8 @@ js/main.js                 bootstraps the app
 js/engine/ip.js            IPv4 / CIDR helpers (parse, format, contains, prefix compare)
 js/engine/network.js       Network model built from a level; routing table ops; packet path
 js/shell/linux.js          Linux dialect: parses a command line, calls the engine, formats output
+js/shell/windows.js        Windows dialect (cmd): same contract, output in the game language
+js/shell/common.js         pieces both dialects share (ssh, exit, packet timings, MAC addresses)
 js/i18n.js                 current language, UI strings, overlay of the English level texts (no DOM)
 js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
@@ -42,8 +44,8 @@ README.md                  how to run
 Rules:
 - The engine (`js/engine/*`) knows nothing about the DOM or about command syntax.
   It must be importable from Node as well as from the browser.
-- `js/shell/linux.js` is the only place with Linux syntax and output formats. A future
-  `js/shell/windows.js` would plug in the same way (`execute(line, ctx) -> { output, effects }`).
+- `js/shell/linux.js` and `js/shell/windows.js` are the only places with the syntax and output formats of each
+  system. Both offer `execute(line, ctx) -> { output, effects }` and `prompt(hostName, remote)`.
 - UI modules only talk to `game.js` / the engine through small functions; no global state soup.
 
 ## Engine model
@@ -127,6 +129,108 @@ Failures: `From 10.0.1.10 icmp_seq=1 Destination Host Unreachable` (one line per
 `Destination Net Unreachable` and `Time to live exceeded`. A silently dropped packet prints nothing per
 packet: `4 packets transmitted, 0 received, 100% packet loss, time 3070ms`.
 Times can be pseudo-random but deterministic (seeded) so output is stable.
+
+## Windows mode (approved 2026-12-22, stage 1 implemented)
+
+The player chooses the system: in Windows mode **every** machine is Windows, in Linux mode every machine is Linux.
+Networks, faults, goals, story and logs are the same; the console and the texts that mention commands change.
+
+### Decisions
+
+| Topic | Decision |
+|---|---|
+| Commands | The classic ones: `ipconfig`, `route`, `ping`, `tracert`, `ssh`. No PowerShell. `netsh` only where `route` cannot do the job (forwarding, level 3). |
+| Asking for a route | Windows has no classic equivalent of `ip route get`. `tracert` takes its place: it shows the real path, but it does send packets. |
+| Shell | `cmd`, run as administrator (`route add` needs it; one sentence in the Academia says so). |
+| Output language | Follows the game language, because real Windows output is translated. Linux output stays in English. |
+| Switch | "Linux / Windows" selector in a thin bar above the console: it is what it affects, and the top bar is full. Stored in `netlab.system.v1`; Linux is the default. |
+| Switching during a challenge | Restarts the challenge: the history and ssh sessions belong to the other system. |
+| Progress | Shared: a challenge solved in one system counts in both. |
+| Look | Black with light grey text, like `cmd`. The green phosphor stays for Linux. |
+
+### Commands
+
+Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\admin>` inside `ssh`.
+
+| Command | Notes |
+|---|---|
+| `ipconfig` | Per adapter: IPv4 address, mask and default gateway. Adapters keep the names of the drawing (`eth0`). |
+| `ipconfig /all` | Adds the physical (MAC) address. |
+| `route print [-4] [pattern]` | IPv4 table only; the lab has no IPv6. Pattern as in Windows: `route print 10.*`. |
+| `route add <net> mask <mask> <gateway>` | Prints `Correcto` / `OK!`. Without `mask` it is `255.255.255.255` (one address). `-p` is accepted and changes nothing. |
+| `route change <net> mask <mask> <gateway>` | Changes the gateway of an existing route. |
+| `route delete <net> [mask <mask>] [gateway]` | |
+| `ping [-n N] <ip>` | Sends 4 and stops by itself, so there is no `^C`. TTL starts at 128. |
+| `tracert [-d] [-h N] <ip>` | One line per router. After three silent hops the game prints `^C` (the real one goes on up to 30). |
+| `ssh`, `exit`, `cls`, `help` | As in Linux mode (`cls` instead of `clear`). |
+
+### Differences that affect the lessons
+
+- **An error counts as received.** When a router answers "destination unreachable", Windows `ping` counts that answer:
+  `Received = 4, Lost = 0 (0% loss)` although nothing arrived. Keep it and explain it in Academia step 4: read the
+  lines, not the total.
+- **No route at all**: `ping` prints `PING: transmit failed. General failure.` (challenge 1-1).
+- **Extra rows.** `route print` adds, for each interface, its own address, the broadcast address and the
+  `224.0.0.0` and `255.255.255.255` rows, plus three `127.x` rows. Show them; the Academia says which ones to ignore.
+- **On-link.** A route without gateway shows `En vínculo` / `On-link` as its gateway, and the interface column shows
+  the machine's own IP address.
+- **Two routes to the same network.** Windows accepts them if the gateways differ, and the metric decides. The engine
+  allows one route per prefix, so the game rejects the second one and says, in a line signed by netlab, that real
+  Windows would accept it (accepted deviation).
+- **Width.** A `route print` row takes 75 characters. In Windows mode the console column is wider and, below 1500 px,
+  its text smaller, so the table fits from 1024 px up. Lines wrap at 76 characters; phones scroll sideways.
+
+### Challenges
+
+| Level | Change in Windows |
+|---|---|
+| 0-1 | `ipconfig`; `/all` for the MAC address. `127.0.0.1` exists but is not listed. Introduces the long mask (`255.255.255.0` = `/24`). |
+| 0-2 | `route print`: which rows matter, what On-link means. |
+| 0-3 | Different lesson: "Follow the path: tracert". Same two destinations. |
+| 0-4 | `ping`, with the "received" trap. |
+| 0-5 | `ssh`, `route print`, `exit`. |
+| 1-1 | `route add 10.0.2.0 mask 255.255.255.0 10.0.1.1` |
+| 1-2 | `route add 0.0.0.0 mask 0.0.0.0 10.0.1.1` |
+| 1-3 | `route delete 10.0.6.0` and `route add … 10.0.1.1`. |
+| 1-4 | `route add 10.0.9.0 mask 255.255.255.0 10.0.1.2`; `tracert` shows which router it uses. |
+| 1-5 | `tracert` stops at rt-emergencia; `route delete 10.20.0.0`. |
+| 2-1, 2-2 | Default route on hab-srv and rt-norte. |
+| 2-3 | `route delete 10.0.0.0`, or `route change` to the right gateway. |
+
+Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=enabled`. 6 (`ip rule`) and 7
+(`blackhole`, `prohibit`) have no direct equivalent in `route`: decide when designing them whether they are Linux only.
+
+### Implementation
+
+- `js/shell/windows.js`: same contract as `linux.js` (`execute(line, ctx) -> { output, effects }`). `game.js` picks
+  the shell. Command-line pieces used by both move to a shared module.
+- `tracert` needs, for each hop, whether that router's answer finds its way back; a hop without return shows `*`.
+  Level 4 (`traceroute`) reuses it.
+- `commandRun` goals accept a list: `"command": ["ip-route-get", "tracert"]`. Each system can only produce its own.
+- Texts: `levels/windows/<level id>.json` (Spanish) and `levels/en/windows/<level id>.json`, same format as
+  `levels/en/`, with only the fields that change. Here `intro` replaces the whole list, whatever its length.
+- Order in English + Windows: Spanish, English, Spanish Windows, English Windows. A missing translation then shows the
+  right commands in Spanish rather than the wrong commands in English.
+
+### Stages
+
+1. Shell, selector, Academia and 1-1, in Spanish: done, waiting for Unai to play them. Until stage 2, the other
+   challenges show their Linux texts in Windows mode, so do not publish before it.
+2. The rest of level 1 and level 2, in Spanish.
+3. English texts.
+
+### Checked and still open
+
+Checked on a Spanish Windows 11, by running queries and reading the message files of the programs: the layout of
+`ipconfig`, `route print`, `ping` and `tracert`, the default mask, `On-link`, `Correcto` and the bad-gateway error.
+No route was added or changed. Still to check while implementing:
+
+- `route change` from On-link to a gateway, and the exact text when deleting a missing route or adding a duplicate
+  one (they need an administrator console and touch the real table; use a virtual machine).
+- `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
+- The `cmd` prompt inside an `ssh` session.
+- Both systems: `ping` shows a router's error even when that router has no way back to the sender; `tracert` shows
+  `*` in that case, which is right.
 
 ## Game rules
 

@@ -52,11 +52,12 @@ export function createConsole(root, options) {
   root.append(screen);
 
   /**
-   * Scrolls the terminal to the bottom.
+   * Scrolls the terminal to the bottom, and back to the left in case long lines were being read.
    * @returns {void}
    */
   function scrollToEnd() {
     screen.scrollTop = screen.scrollHeight;
+    screen.scrollLeft = 0;
   }
 
   /**

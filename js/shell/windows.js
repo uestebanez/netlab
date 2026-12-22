@@ -1,0 +1,669 @@
+/**
+ * Windows dialect of the console: parses a command line, calls the engine and formats the output
+ * like `ipconfig`, `route`, `ping` and `tracert` do in `cmd`. This is the only module that knows
+ * Windows syntax and output formats. Its output is translated, as real Windows is, so it follows
+ * the language the game is in when the command runs.
+ * @module shell/windows
+ */
+
+import {
+  parseIp,
+  formatIp,
+  prefixMask,
+  broadcastAddress,
+  comparePrefix,
+  hasHostBits,
+} from '../engine/ip.js';
+import {
+  INITIAL_TTL,
+  getHost,
+  findInterface,
+  addRoute,
+  delRoute,
+  ping,
+  probePath,
+} from '../engine/network.js';
+import { t } from '../i18n.js';
+import {
+  PING_COUNT_LIMIT,
+  result,
+  splitWords,
+  createRandom,
+  hashString,
+  macAddress,
+  runSsh,
+  runExit,
+} from './common.js';
+
+/** @typedef {import('./common.js').ShellResult} ShellResult */
+/** @typedef {import('./common.js').ShellContext} ShellContext */
+
+/** Interface number Windows gives to the first adapter; the next ones follow. */
+const FIRST_INTERFACE_NUMBER = 12;
+/** Interface number of the loopback. */
+const LOOPBACK_NUMBER = 1;
+const RULE = '='.repeat(75);
+/** Column widths of `route print`: destination, netmask, gateway, interface and metric. */
+const ROUTE_WIDTHS = [17, 17, 17, 17, 7];
+const METRIC_GATEWAY = 26;
+const METRIC_ON_LINK = 281;
+const METRIC_LOOPBACK = 331;
+/** TTL Windows puts in the packets it sends. */
+const WINDOWS_TTL = 128;
+const DEFAULT_PING_COUNT = 4;
+const DEFAULT_MAX_HOPS = 30;
+/** Highest value accepted by `tracert -h`. */
+const MAX_HOPS_LIMIT = 255;
+/** Silent hops in a row after which the trace is cut, as if the player pressed Ctrl+C. */
+const SILENT_HOPS_LIMIT = 3;
+
+/** String keys of the ICMP errors as `ping` reports them, by trace outcome. */
+const PING_ERROR_KEYS = {
+  net_unreachable: 'win.ping.netUnreachable',
+  host_unreachable: 'win.ping.hostUnreachable',
+  ttl_exceeded: 'win.ping.ttlExpired',
+};
+
+/** String keys of the ICMP errors as `tracert` reports them, by trace outcome. */
+const TRACERT_ERROR_KEYS = {
+  net_unreachable: 'win.tracert.netUnreachable',
+  host_unreachable: 'win.tracert.hostUnreachable',
+};
+
+/**
+ * Prompt of this dialect. Inside an ssh session it says which machine the console is on.
+ * @param {string} hostName - Host the console is on.
+ * @param {boolean} remote - True inside an ssh session.
+ * @returns {string} Prompt text.
+ */
+export function prompt(hostName, remote) {
+  return remote ? `admin@${hostName} C:\\Users\\admin>` : 'C:\\Users\\admin>';
+}
+
+/**
+ * Executes one command line in the console host. Command names and options are case-insensitive.
+ * @param {string} line - Text typed by the player.
+ * @param {ShellContext} ctx - Network and console host.
+ * @returns {ShellResult} Output text and side effects.
+ */
+export function execute(line, ctx) {
+  const tokens = splitWords(line);
+  if (tokens.length === 0) {
+    return result('');
+  }
+  const [command, ...args] = tokens;
+  switch (command.toLowerCase()) {
+    case 'ipconfig':
+      return runIpconfig(args, ctx);
+    case 'route':
+      return runRoute(args, ctx);
+    case 'ping':
+      return runPing(args, ctx);
+    case 'tracert':
+      return runTracert(args, ctx);
+    case 'ssh':
+      return runSsh(args, ctx);
+    case 'exit':
+      return runExit(ctx, (ip) => `Connection to ${ip} closed.`);
+    case 'cls':
+      return result('', [{ type: 'clear' }]);
+    case 'help':
+      return result(t('win.help'));
+    default:
+      return result(t('win.unknownCommand', { command }));
+  }
+}
+
+/**
+ * Handles `ipconfig [/all]`.
+ * @param {string[]} args - Arguments after "ipconfig".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runIpconfig(args, ctx) {
+  const all = args.length === 1 && ['/all', '-all'].includes(args[0].toLowerCase());
+  if (args.length > 0 && !all) {
+    return result(t('win.ipconfig.badArguments'));
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const defaultRoute = host.routes.find((route) => route.prefixLen === 0);
+  const lines = ['', t('win.ipconfig.title'), ''];
+  host.interfaces.forEach((iface, i) => {
+    lines.push('', t('win.ipconfig.adapter', { name: iface.name }), '');
+    if (all) {
+      const mac = macAddress(ctx.network, host, i).replaceAll(':', '-').toUpperCase();
+      lines.push(`${t('win.ipconfig.mac')}${mac}`);
+    }
+    const hasGateway = defaultRoute !== undefined && defaultRoute.dev === iface.name && defaultRoute.via !== null;
+    lines.push(
+      `${t('win.ipconfig.ipv4')}${formatIp(iface.ip)}`,
+      `${t('win.ipconfig.mask')}${formatIp(prefixMask(iface.prefixLen))}`,
+      `${t('win.ipconfig.gateway')}${hasGateway ? formatIp(defaultRoute.via) : ''}`,
+    );
+  });
+  return result(lines.join('\n'), [{ type: 'ran', command: 'ip-addr', dst: null }]);
+}
+
+/**
+ * Handles `route ...`.
+ * @param {string[]} args - Arguments after "route".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runRoute(args, ctx) {
+  const rest = [];
+  for (const arg of args) {
+    const option = arg.toLowerCase();
+    // -p (persistent) and -4 (IPv4 only) change nothing in this lab.
+    if (option === '-p' || option === '-4') {
+      continue;
+    }
+    if (option.startsWith('-')) {
+      return badArgument(arg);
+    }
+    rest.push(arg);
+  }
+  if (rest.length === 0) {
+    return result(t('win.route.usage'));
+  }
+  const [verb, ...tail] = rest;
+  switch (verb.toLowerCase()) {
+    case 'print':
+      return routePrint(tail, ctx);
+    case 'add':
+      return routeSet('add', tail, ctx);
+    case 'change':
+      return routeSet('change', tail, ctx);
+    case 'delete':
+      return routeDelete(tail, ctx);
+    default:
+      return badArgument(verb);
+  }
+}
+
+/**
+ * Result for an argument `route` does not understand.
+ * @param {string} argument - The argument, as typed.
+ * @returns {ShellResult} Error output.
+ */
+function badArgument(argument) {
+  return result(t('win.route.badArgument', { argument }));
+}
+
+/**
+ * Builds the rows of the routing table as Windows lists it: the routes of the host plus the ones
+ * Windows creates by itself for the loopback, each own address, broadcast and multicast.
+ * @param {import('../engine/network.js').Host} host - The host.
+ * @returns {{dst: number, prefixLen: number, via: (number|null), ip: number, metric: number}[]} Rows in
+ *   display order; `ip` is the address of the interface the route leaves through.
+ */
+function routeRows(host) {
+  const rows = [];
+  const onLink = (dst, prefixLen, ip, metric) => {
+    rows.push({ dst, prefixLen, via: null, ip, metric });
+  };
+  const loopback = parseIp('127.0.0.1');
+  const multicast = parseIp('224.0.0.0');
+  const broadcast = parseIp('255.255.255.255');
+  onLink(parseIp('127.0.0.0'), 8, loopback, METRIC_LOOPBACK);
+  onLink(loopback, 32, loopback, METRIC_LOOPBACK);
+  onLink(parseIp('127.255.255.255'), 32, loopback, METRIC_LOOPBACK);
+  onLink(multicast, 4, loopback, METRIC_LOOPBACK);
+  onLink(broadcast, 32, loopback, METRIC_LOOPBACK);
+  for (const iface of host.interfaces) {
+    onLink(iface.ip, 32, iface.ip, METRIC_ON_LINK);
+    onLink(broadcastAddress(iface.ip, iface.prefixLen), 32, iface.ip, METRIC_ON_LINK);
+    onLink(multicast, 4, iface.ip, METRIC_ON_LINK);
+    onLink(broadcast, 32, iface.ip, METRIC_ON_LINK);
+  }
+  for (const route of host.routes) {
+    rows.push({
+      dst: route.dst,
+      prefixLen: route.prefixLen,
+      via: route.via,
+      ip: findInterface(host, route.dev).ip,
+      metric: route.via === null ? METRIC_ON_LINK : METRIC_GATEWAY,
+    });
+  }
+  // The sort is stable: rows with the same prefix keep the order above (loopback first).
+  return rows.sort((a, b) => comparePrefix(a.dst, a.prefixLen, b.dst, b.prefixLen));
+}
+
+/**
+ * Turns a `route print` destination pattern (with * and ?) into a regular expression.
+ * @param {string} pattern - Pattern as typed.
+ * @returns {RegExp} Expression that matches the whole destination text.
+ */
+function patternRegExp(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${escaped.replaceAll('*', '.*').replaceAll('?', '.')}$`);
+}
+
+/**
+ * Handles `route print [pattern]`.
+ * @param {string[]} args - Arguments after "print".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function routePrint(args, ctx) {
+  if (args.length > 1) {
+    return badArgument(args[1]);
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const match = args.length === 1 ? patternRegExp(args[0]) : null;
+  const rows = routeRows(host).filter((row) => match === null || match.test(formatIp(row.dst)));
+
+  const lines = [RULE, t('win.route.interfaceList')];
+  host.interfaces.forEach((iface, i) => {
+    const number = String(FIRST_INTERFACE_NUMBER + i).padStart(3);
+    lines.push(`${number}...${macAddress(ctx.network, host, i).replaceAll(':', ' ')} ......${iface.name}`);
+  });
+  lines.push(
+    `${String(LOOPBACK_NUMBER).padStart(3)}${'.'.repeat(27)}Software Loopback Interface 1`,
+    RULE,
+    '',
+    t('win.route.tableTitle'),
+    RULE,
+    t('win.route.active'),
+  );
+  if (rows.length === 0) {
+    lines.push(t('win.route.none'));
+  } else {
+    lines.push(t('win.route.columns'));
+    for (const row of rows) {
+      const cells = [
+        formatIp(row.dst),
+        formatIp(prefixMask(row.prefixLen)),
+        // Windows puts "On-link" one column to the left of an address.
+        row.via === null ? `${t('win.route.onLink').padStart(ROUTE_WIDTHS[2] - 1)} ` : formatIp(row.via),
+        formatIp(row.ip),
+        String(row.metric),
+      ];
+      lines.push(cells.map((cell, i) => cell.padStart(ROUTE_WIDTHS[i])).join(''));
+    }
+  }
+  lines.push(RULE, t('win.route.persistent'), t('win.route.none'));
+  return result(lines.join('\n'), [{ type: 'ran', command: 'ip-route-show', dst: null }]);
+}
+
+/**
+ * Returns the prefix length of a netmask.
+ * @param {number} mask - Netmask as an unsigned 32-bit value.
+ * @returns {number|null} Length 0..32, or null when the ones of the mask are not contiguous.
+ */
+function maskLength(mask) {
+  for (let length = 0; length <= 32; length += 1) {
+    if (prefixMask(length) === mask) {
+      return length;
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses what follows `route add|change|delete`: a destination and then, optionally, `mask <mask>`,
+ * a gateway, `metric <n>` and `if <n>`.
+ * @param {string[]} args - Arguments after the verb.
+ * @returns {{error: string}|{badMask: true}|{dst: number, prefixLen: number, hasMask: boolean, gateway: (number|null), ifNumber: (number|null)}}
+ *   Error text, a mask that does not fit the destination, or the parsed values (`prefixLen` is 32 without a mask).
+ */
+function parseRouteArgs(args) {
+  if (args.length === 0) {
+    return { error: t('win.route.usage') };
+  }
+  const dst = parseIp(args[0]);
+  if (dst === null) {
+    return { error: t('win.route.badArgument', { argument: args[0] }) };
+  }
+  const spec = { dst, prefixLen: 32, hasMask: false, gateway: null, ifNumber: null };
+  for (let i = 1; i < args.length; i += 1) {
+    const key = args[i].toLowerCase();
+    if (key === 'mask' || key === 'metric' || key === 'if') {
+      i += 1;
+      const value = args[i];
+      if (value === undefined) {
+        return { error: t('win.route.usage') };
+      }
+      if (key === 'mask') {
+        const mask = parseIp(value);
+        if (mask === null) {
+          return { error: t('win.route.badArgument', { argument: value }) };
+        }
+        const length = maskLength(mask);
+        if (length === null) {
+          return { badMask: true };
+        }
+        spec.prefixLen = length;
+        spec.hasMask = true;
+      } else if (!/^\d+$/.test(value)) {
+        return { error: t('win.route.badArgument', { argument: value }) };
+      } else if (key === 'if') {
+        spec.ifNumber = Number(value);
+      }
+    } else if (spec.gateway === null) {
+      spec.gateway = parseIp(args[i]);
+      if (spec.gateway === null) {
+        return { error: t('win.route.badGatewayAddress', { argument: args[i] }) };
+      }
+    } else {
+      return { error: t('win.route.badArgument', { argument: args[i] }) };
+    }
+  }
+  if (hasHostBits(spec.dst, spec.prefixLen)) {
+    return { badMask: true };
+  }
+  return spec;
+}
+
+/**
+ * Result of a route change that could not be made.
+ * @param {string} failureKey - String key of the sentence that says which operation failed.
+ * @param {string} reasonKey - String key of the reason.
+ * @returns {ShellResult} Error output.
+ */
+function routeFailure(failureKey, reasonKey) {
+  return result(t(failureKey, { reason: t(reasonKey) }));
+}
+
+/**
+ * Handles `route add` and `route change`. A gateway that is one of the machine's own addresses
+ * means an on-link route on that interface.
+ * @param {string} verb - "add" or "change".
+ * @param {string[]} args - Arguments after the verb.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function routeSet(verb, args, ctx) {
+  const failureKey = verb === 'add' ? 'win.route.addFailed' : 'win.route.changeFailed';
+  const parsed = parseRouteArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  if ('badMask' in parsed) {
+    return routeFailure(failureKey, 'win.route.badMask');
+  }
+  const { dst, prefixLen, gateway, ifNumber } = parsed;
+  if (gateway === null) {
+    return result(t('win.route.usage'));
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const own = host.interfaces.find((iface) => iface.ip === gateway);
+  let dev = null;
+  if (ifNumber !== null) {
+    const iface = host.interfaces[ifNumber - FIRST_INTERFACE_NUMBER];
+    if (iface === undefined || (own !== undefined && own !== iface)) {
+      return routeFailure(failureKey, 'win.route.badGateway');
+    }
+    dev = iface.name;
+  }
+  const spec = { dst, prefixLen, via: own === undefined ? gateway : null, dev: own === undefined ? dev : own.name };
+  const existing = host.routes.find((route) => route.dst === dst && route.prefixLen === prefixLen);
+  if (verb === 'change' && existing === undefined) {
+    return routeFailure(failureKey, 'win.route.notFound');
+  }
+  const mode = verb === 'add' ? 'add' : 'replace';
+  const outcome = addRoute(ctx.network, ctx.hostName, spec, mode);
+  if (outcome.ok) {
+    return result(t('win.route.ok'), [{ type: 'mutate', command: mode }]);
+  }
+  if (outcome.error !== 'EXISTS') {
+    return routeFailure(failureKey, 'win.route.badGateway');
+  }
+  const same = existing.via === spec.via && (spec.via !== null || existing.dev === spec.dev);
+  // Real Windows would keep both routes; the engine holds one per prefix, so the game says so itself.
+  return same ? routeFailure(failureKey, 'win.route.exists') : result(t('win.route.conflict'));
+}
+
+/**
+ * Handles `route delete <net> [mask <mask>] [gateway]`. Without a mask, every route to that
+ * destination address goes.
+ * @param {string[]} args - Arguments after "delete".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function routeDelete(args, ctx) {
+  const parsed = parseRouteArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  if ('badMask' in parsed) {
+    return routeFailure('win.route.deleteFailed', 'win.route.badMask');
+  }
+  const { dst, prefixLen, hasMask, gateway } = parsed;
+  const host = getHost(ctx.network, ctx.hostName);
+  const matches = host.routes.filter((route) => route.dst === dst
+    && (!hasMask || route.prefixLen === prefixLen)
+    && (gateway === null || (route.via ?? findInterface(host, route.dev).ip) === gateway));
+  if (matches.length === 0) {
+    return routeFailure('win.route.deleteFailed', 'win.route.notFound');
+  }
+  for (const route of matches) {
+    delRoute(ctx.network, ctx.hostName, { dst: route.dst, prefixLen: route.prefixLen });
+  }
+  return result(t('win.route.ok'), [{ type: 'mutate', command: 'del' }]);
+}
+
+/**
+ * Parses the arguments of `ping [-n N] <ip>`.
+ * @param {string[]} args - Arguments after "ping".
+ * @returns {{error: string}|{count: number, target: string}} Error text or the parsed options.
+ */
+function parsePingArgs(args) {
+  let count = DEFAULT_PING_COUNT;
+  let target = null;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg.toLowerCase() === '-n') {
+      i += 1;
+      const value = args[i];
+      if (value === undefined) {
+        return { error: t('win.ping.needValue', { option: arg }) };
+      }
+      count = Number(value);
+      if (!/^\d+$/.test(value) || count < 1 || count > PING_COUNT_LIMIT) {
+        return { error: t('win.ping.badCount', { option: arg, max: PING_COUNT_LIMIT }) };
+      }
+    } else if (arg.startsWith('-') || target !== null) {
+      return { error: t('win.ping.badOption', { option: arg }) };
+    } else {
+      target = arg;
+    }
+  }
+  if (target === null) {
+    return { error: t('win.ping.noTarget') };
+  }
+  return { count, target };
+}
+
+/**
+ * Handles `ping`.
+ * @param {string[]} args - Arguments after "ping".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runPing(args, ctx) {
+  const parsed = parsePingArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  const { count, target } = parsed;
+  const dstIp = parseIp(target);
+  if (dstIp === null) {
+    return result(t('win.ping.unknownHost', { target }));
+  }
+
+  const outcome = ping(ctx.network, ctx.hostName, dstIp);
+  const effects = [
+    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok },
+    { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
+  ];
+  const lines = ['', t('win.ping.header', { target })];
+  /** Round trip times in ms of the echo replies that came back. */
+  const times = [];
+  /** Answers of any kind: Windows counts an ICMP error as a packet received. */
+  let received = 0;
+  const errorKey = PING_ERROR_KEYS[outcome.request.outcome];
+
+  if (outcome.ok) {
+    const ttl = WINDOWS_TTL - (INITIAL_TTL - outcome.reply.ttlLeft);
+    const random = createRandom(dstIp ^ hashString(ctx.hostName) ^ (count << 8));
+    for (let i = 0; i < count; i += 1) {
+      const ms = random() < 0.2 ? 1 : 0;
+      times.push(ms);
+      const time = t(ms === 0 ? 'win.ping.timeBelow' : 'win.ping.timeOne');
+      lines.push(t('win.ping.reply', { ip: formatIp(dstIp), time, ttl }));
+    }
+    received = count;
+  } else if (outcome.request.outcome === 'net_unreachable_local') {
+    lines.push(...Array(count).fill(t('win.ping.transmitFailed')));
+  } else if (errorKey !== undefined) {
+    lines.push(...Array(count).fill(t(errorKey, { ip: outcome.request.reporter.ip })));
+    received = count;
+  } else {
+    // Dropped on the way, or the reply was lost: silence.
+    lines.push(...Array(count).fill(t('win.timeout')));
+  }
+
+  const lost = count - received;
+  lines.push(
+    '',
+    t('win.ping.statistics', { target }),
+    t('win.ping.packets', { sent: count, received, lost, percent: Math.round((100 * lost) / count) }),
+  );
+  if (times.length > 0) {
+    const average = Math.floor(times.reduce((sum, ms) => sum + ms, 0) / times.length);
+    lines.push(
+      t('win.ping.times'),
+      t('win.ping.summary', { min: Math.min(...times), max: Math.max(...times), average }),
+    );
+  }
+  return result(lines.join('\n'), effects);
+}
+
+/**
+ * Parses the arguments of `tracert [-d] [-h N] <ip>`.
+ * @param {string[]} args - Arguments after "tracert".
+ * @returns {{error: string}|{maxHops: number, target: string}} Error text or the parsed options.
+ */
+function parseTracertArgs(args) {
+  let maxHops = DEFAULT_MAX_HOPS;
+  let target = null;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    const option = arg.toLowerCase();
+    if (option === '-h') {
+      i += 1;
+      const value = args[i] ?? '';
+      maxHops = Number(value);
+      if (!/^\d+$/.test(value) || maxHops < 1 || maxHops > MAX_HOPS_LIMIT) {
+        return { error: t('win.tracert.badValue', { option: arg }) };
+      }
+    } else if (option === '-d') {
+      // Do not resolve addresses to names: the lab has no names to resolve.
+      continue;
+    } else if (arg.startsWith('-') || target !== null) {
+      return { error: t('win.tracert.badOption', { option: arg }) };
+    } else {
+      target = arg;
+    }
+  }
+  if (target === null) {
+    return { error: t('win.tracert.usage') };
+  }
+  return { maxHops, target };
+}
+
+/**
+ * Lists what `tracert` hears for each TTL, starting at 1, along the path of its packets.
+ * @param {import('../engine/network.js').Network} network - The network.
+ * @param {number} dstIp - Destination address.
+ * @param {{request: import('../engine/network.js').TraceResult, answers: boolean[]}} probe - Result of probePath.
+ * @returns {({ip: string, errorKey: (string|undefined)}|null)[]} One entry per TTL: the address that
+ *   answers, with the string key of its ICMP error if it sends one, or null when nothing comes back.
+ */
+function hopAnswers(network, dstIp, { request, answers }) {
+  const last = request.hops.length - 1;
+  const delivered = request.outcome === 'delivered';
+  const heard = [];
+  for (let i = 1; i <= last; i += 1) {
+    const hop = request.hops[i];
+    // A router without a route answers with its error straight away, not with a normal line first.
+    if (i === last && request.outcome === 'net_unreachable') {
+      break;
+    }
+    // A machine that does not forward drops the packet without a word.
+    if (i === last && request.outcome === 'dropped') {
+      heard.push(null);
+      break;
+    }
+    const ip = i === last && delivered ? dstIp : findInterface(getHost(network, hop.host), hop.inIface).ip;
+    heard.push(answers[i] ? { ip: formatIp(ip) } : null);
+  }
+  const errorKey = TRACERT_ERROR_KEYS[request.outcome];
+  if (errorKey !== undefined) {
+    heard.push(answers[last] ? { ip: request.reporter.ip, errorKey } : null);
+  }
+  // One of the machine's own addresses: it answers itself.
+  if (delivered && last === 0) {
+    heard.push({ ip: formatIp(dstIp) });
+  }
+  return heard;
+}
+
+/**
+ * Handles `tracert`.
+ * @param {string[]} args - Arguments after "tracert".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runTracert(args, ctx) {
+  const parsed = parseTracertArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  const { maxHops, target } = parsed;
+  const dstIp = parseIp(target);
+  if (dstIp === null) {
+    return result(t('win.tracert.unknownHost', { target }));
+  }
+
+  const probe = probePath(ctx.network, ctx.hostName, dstIp);
+  const { request } = probe;
+  const effects = [
+    { type: 'animate', request, reply: null, ok: request.outcome === 'delivered' },
+    { type: 'ran', command: 'tracert', dst: formatIp(dstIp) },
+  ];
+  const lines = ['', t('win.tracert.header', { target, hops: maxHops }), ''];
+  const done = ['', t('win.tracert.done')];
+  if (request.outcome === 'net_unreachable_local') {
+    lines.push(`  1  ${t('win.tracert.generalFailure')}`, ...done);
+    return result(lines.join('\n'), effects);
+  }
+
+  const heard = hopAnswers(ctx.network, dstIp, probe);
+  const last = heard[heard.length - 1];
+  // The trace is over when the destination or an error answers; otherwise tracert keeps asking.
+  const finished = Boolean(last) && (last.errorKey !== undefined || request.outcome === 'delivered');
+  const random = createRandom(dstIp ^ hashString(ctx.hostName));
+  const column = () => (random() < 0.2 ? '1 ms' : '<1 ms').padStart(9);
+  let silent = 0;
+  for (let ttl = 1; ttl <= maxHops && !(finished && ttl > heard.length); ttl += 1) {
+    const number = String(ttl).padStart(3);
+    const answer = heard[ttl - 1];
+    if (!answer) {
+      lines.push(`${number}     *        *        *     ${t('win.timeout')}`);
+      silent += 1;
+      if (silent === SILENT_HOPS_LIMIT) {
+        lines.push('^C');
+        return result(lines.join('\n'), effects);
+      }
+    } else {
+      silent = 0;
+      lines.push(answer.errorKey === undefined
+        ? `${number}${column()}${column()}${column()}  ${answer.ip} `
+        : `${number}  ${answer.ip} ${t(answer.errorKey)}`);
+    }
+  }
+  lines.push(...done);
+  return result(lines.join('\n'), effects);
+}

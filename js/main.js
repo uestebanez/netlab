@@ -16,6 +16,7 @@ import {
   loadStoredLanguage,
   storeLanguage,
   overlayLevel,
+  overlayWindowsLevel,
   overlayIndex,
   overlayMap,
   overlayStory,
@@ -29,24 +30,21 @@ const game = createGame();
 let currentView = null;
 /** Number of ssh animations still on their way; while any runs, the console highlight waits for it to arrive. */
 let pendingHostMoves = 0;
-/** Level on screen with its texts in the current language (null until one is loaded). */
+/** Level on screen with its texts in the current language and system (null until one is loaded). */
 let shownLevel = null;
 /** Why the game could not be loaded, kept to show the message again in another language. */
 let loadError = null;
 /** Grows on every text refresh, so a slower, older one is discarded. */
 let textRefresh = 0;
+/** System chosen last. The game switches to it when the level restarted for it reaches the screen. */
+let wantedSystem = game.getSystem();
+/** Level asked for last, which may still be loading (null until the first one is asked for). */
+let wantedLevelId = null;
+/** Grows on every level start, so a slower, older one is discarded. */
+let levelRequest = 0;
 
 // Before any widget is created, so they start in the chosen language.
 setLanguage(loadStoredLanguage());
-
-/**
- * Returns the prompt of the host the console is on now ("root@A:~# ").
- * @returns {string} Prompt text.
- */
-function getPrompt() {
-  const name = currentView ? currentView.consoleHost : 'A';
-  return `root@${name}:~# `;
-}
 
 /**
  * Runs a command typed in the console and applies its effects to the UI.
@@ -78,9 +76,10 @@ function handleCommand(line) {
 }
 
 applyStaticTexts();
+applySystemLook();
 
 const topology = createTopology(document.getElementById('topology'));
-const terminal = createConsole(document.getElementById('console'), { getPrompt, onCommand: handleCommand });
+const terminal = createConsole(document.getElementById('console'), { getPrompt: () => game.getPrompt(), onCommand: handleCommand });
 
 const tutor = createTutor(document.getElementById('tutor'), {
   onUndo() {
@@ -111,10 +110,46 @@ const tutor = createTutor(document.getElementById('tutor'), {
 /**
  * Builds the welcome line shown at the top of the console.
  * @param {import('./engine/network.js').Level} level - Current level.
- * @returns {string} Note in the current language.
+ * @returns {string} Note of the current system in the current language.
  */
 function bannerFor(level) {
-  return t('console.banner', { host: level.console });
+  return t(game.getSystem() === 'windows' ? 'win.banner' : 'console.banner', { host: level.console });
+}
+
+/**
+ * Gives the console the look of the system being played (the style reads it from <html data-system>).
+ * @returns {void}
+ */
+function applySystemLook() {
+  document.documentElement.dataset.system = game.getSystem();
+}
+
+/**
+ * Marks the button of the chosen system in the selector.
+ * @returns {void}
+ */
+function renderSystemSwitch() {
+  for (const button of document.querySelectorAll('.system-option')) {
+    button.setAttribute('aria-pressed', String(button.dataset.system === wantedSystem));
+  }
+}
+
+/**
+ * Switches to the other system: the level restarts, because its console history and ssh sessions
+ * belong to the system left behind. Choosing the system already chosen does nothing.
+ * @param {import('./game.js').System} system - System chosen.
+ * @returns {void}
+ */
+function chooseSystem(system) {
+  if (system === wantedSystem) {
+    return;
+  }
+  wantedSystem = system;
+  renderSystemSwitch();
+  // With no level asked for yet, the first one already starts on the chosen system.
+  if (wantedLevelId !== null) {
+    startLevel(wantedLevelId);
+  }
 }
 
 /**
@@ -136,16 +171,13 @@ function applyStaticTexts() {
 }
 
 /**
- * Loads a file of the English translation, when English is the current language.
- * @param {string} file - File name inside levels/en/.
- * @returns {Promise<Object|null>} Its contents, or null in Spanish or when it is missing or broken.
+ * Loads a file that may not exist: a translation or a Windows variant of the texts.
+ * @param {string} path - Path of the file.
+ * @returns {Promise<Object|null>} Its contents, or null when it is missing or broken.
  */
-async function loadEnglish(file) {
-  if (getLanguage() !== 'en') {
-    return null;
-  }
+async function loadOptional(path) {
   try {
-    const response = await fetch(`levels/en/${file}`, { cache: 'no-cache' });
+    const response = await fetch(path, { cache: 'no-cache' });
     return response.ok ? await response.json() : null;
   } catch {
     return null;
@@ -153,18 +185,57 @@ async function loadEnglish(file) {
 }
 
 /**
+ * Loads the files that change the texts of a file of levels/ for the current language and a system.
+ * @param {string} file - File name inside levels/.
+ * @param {import('./game.js').System} system - System the texts are for.
+ * @returns {Promise<(Object|null)[]>} English, Windows and English Windows files, in the order they
+ *   apply; null for those that are not needed or do not exist.
+ */
+function loadTexts(file, system) {
+  const english = getLanguage() === 'en';
+  const windows = system === 'windows';
+  return Promise.all([
+    english ? loadOptional(`levels/en/${file}`) : null,
+    windows ? loadOptional(`levels/windows/${file}`) : null,
+    english && windows ? loadOptional(`levels/en/windows/${file}`) : null,
+  ]);
+}
+
+/**
+ * Puts the texts of the current language and system on a level.
+ * @param {Object} level - Level file as stored (Spanish, Linux).
+ * @param {(Object|null)[]} texts - Files returned by loadTexts.
+ * @returns {Object} The level with its texts.
+ */
+function localizeLevel(level, [english, windows, englishWindows]) {
+  return overlayWindowsLevel(overlayWindowsLevel(overlayLevel(level, english), windows), englishWindows);
+}
+
+/**
+ * Puts the texts of the current language and system on the level index.
+ * @param {import('./game.js').LevelIndex} index - Index as stored.
+ * @param {(Object|null)[]} texts - Files returned by loadTexts.
+ * @returns {import('./game.js').LevelIndex} The index with its texts.
+ */
+function localizeIndex(index, texts) {
+  return texts.reduce((localized, translation) => overlayIndex(localized, translation), index);
+}
+
+/**
  * Loads a file of levels/ with its texts in the current language.
  * @param {string} file - File name inside levels/.
- * @param {function(Object, (Object|null)): Object} overlay - Applies the translation to the Spanish data.
- * @returns {Promise<Object>} The data; rejects when the Spanish file cannot be loaded.
+ * @param {function(Object, (Object|null)[]): Object} apply - Puts the files of loadTexts on the data.
+ * @param {import('./game.js').System} [system] - System the texts are for; files without a Windows
+ *   variant leave it out.
+ * @returns {Promise<Object>} The data; rejects when the file itself cannot be loaded.
  */
-async function loadLocalized(file, overlay) {
+async function loadLocalized(file, apply, system = 'linux') {
   const response = await fetch(`levels/${file}`, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(`levels/${file}: HTTP ${response.status}`);
   }
-  const [base, english] = await Promise.all([response.json(), loadEnglish(file)]);
-  return overlay(base, english);
+  const [base, texts] = await Promise.all([response.json(), loadTexts(file, system)]);
+  return apply(base, texts);
 }
 
 /**
@@ -176,20 +247,21 @@ async function refreshTexts() {
   textRefresh += 1;
   const token = textRefresh;
   const levelId = currentView === null ? null : currentView.level.id;
-  const [indexText, levelText] = levelId === null
+  const system = game.getSystem();
+  const [indexTexts, levelTexts] = levelId === null
     ? [null, null]
-    : await Promise.all([loadEnglish('index.json'), loadEnglish(`${levelId}.json`)]);
+    : await Promise.all([loadTexts('index.json', system), loadTexts(`${levelId}.json`, system)]);
   if (token !== textRefresh) {
     return;
   }
-  if (levelId !== (currentView === null ? null : currentView.level.id)) {
-    // Another level was started while loading: translate that one instead.
+  if (levelId !== (currentView === null ? null : currentView.level.id) || system !== game.getSystem()) {
+    // Another level or system was started while loading: translate that one instead.
     await refreshTexts();
     return;
   }
   if (levelId !== null) {
-    cachedIndex = overlayIndex(baseIndex, indexText);
-    shownLevel = overlayLevel(currentView.level, levelText);
+    cachedIndex = localizeIndex(baseIndex, indexTexts);
+    shownLevel = localizeLevel(currentView.level, levelTexts);
   }
   applyStaticTexts();
   terminal.relabel();
@@ -391,7 +463,7 @@ function renderTabs(index) {
 let indexPromise = null;
 /** @type {import('./game.js').LevelIndex|null} Index as stored (Spanish). */
 let baseIndex = null;
-/** @type {import('./game.js').LevelIndex|null} Index with its texts in the current language. */
+/** @type {import('./game.js').LevelIndex|null} Index with its texts in the current language and system. */
 let cachedIndex = null;
 
 /**
@@ -424,11 +496,14 @@ function showLoadError(error) {
 }
 
 /**
- * Loads and starts a level.
+ * Loads and starts a level on the chosen system. Only the latest call reaches the screen.
  * @param {string} id - Level id.
- * @returns {Promise<void>} Resolves when the level is on screen.
+ * @returns {Promise<void>} Resolves when the level is on screen, or when a later call took over.
  */
 async function startLevel(id) {
+  levelRequest += 1;
+  const request = levelRequest;
+  wantedLevelId = id;
   try {
     const index = await fetchIndexOnce();
     if (!game.isLevelUnlocked(id)) {
@@ -438,13 +513,18 @@ async function startLevel(id) {
       const fallback = group !== undefined && game.groupState(group.id) === 'open' ? game.firstUnsolvedLevelOf(group.id) : null;
       id = fallback !== null ? fallback : index.groups[0].levels[0].id;
     }
-    // The translation is loaded first, so the level appears on screen already translated.
+    // The texts are loaded first, so the level appears on screen already with them.
     const language = getLanguage();
-    const [indexText, levelText] = await Promise.all([loadEnglish('index.json'), loadEnglish(`${id}.json`)]);
-    const view = await game.loadLevel(id);
+    const system = wantedSystem;
+    const [indexTexts, levelTexts] = await Promise.all([loadTexts('index.json', system), loadTexts(`${id}.json`, system)]);
+    const view = await game.loadLevel(id, system, () => request === levelRequest);
+    if (view === null) {
+      return;
+    }
     currentView = view;
-    cachedIndex = overlayIndex(index, indexText);
-    shownLevel = overlayLevel(view.level, levelText);
+    cachedIndex = localizeIndex(index, indexTexts);
+    shownLevel = localizeLevel(view.level, levelTexts);
+    applySystemLook();
     topology.render(shownLevel);
     terminal.reset(bannerFor(shownLevel));
     tutor.setSkipTab(skipTabFor(cachedIndex, view.level.id));
@@ -458,7 +538,9 @@ async function startLevel(id) {
       refreshTexts();
     }
   } catch (error) {
-    showLoadError(error);
+    if (request === levelRequest) {
+      showLoadError(error);
+    }
     return;
   }
   // The story belongs to the challenges, not to the training: it opens on the first challenge level
@@ -508,7 +590,7 @@ async function openStory() {
     // Loaded again if the language changes on the way.
     do {
       language = getLanguage();
-      story = await loadLocalized('story.json', overlayStory);
+      story = await loadLocalized('story.json', (base, [english]) => overlayStory(base, english));
     } while (language !== getLanguage());
   } catch {
     return;
@@ -547,14 +629,16 @@ async function openMap() {
     let map;
     let levels;
     let language;
-    // Loaded again if the language changes on the way.
+    let system;
+    // Loaded again if the language or the system changes on the way.
     do {
       language = getLanguage();
+      system = wantedSystem;
       [map, ...levels] = await Promise.all([
-        loadLocalized(`${group.map}.json`, overlayMap),
-        ...group.levels.map((l) => loadLocalized(`${l.id}.json`, overlayLevel)),
+        loadLocalized(`${group.map}.json`, (base, [english]) => overlayMap(base, english)),
+        ...group.levels.map((l) => loadLocalized(`${l.id}.json`, localizeLevel, system)),
       ]);
-    } while (language !== getLanguage());
+    } while (language !== getLanguage() || system !== wantedSystem);
     showMap({ map, levels, solved: game.getProgress().solved, onClose: () => terminal.focus() });
   } catch {
     // A missing map file only disables the map; the game itself keeps working.
@@ -580,5 +664,11 @@ languageButton.addEventListener('click', () => {
   storeLanguage();
   refreshTexts();
 });
+
+for (const button of document.querySelectorAll('.system-option')) {
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('click', () => chooseSystem(button.dataset.system));
+}
+renderSystemSwitch();
 
 boot();

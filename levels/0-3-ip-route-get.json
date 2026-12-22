@@ -55,8 +55,8 @@
     }
   ],
   "goals": [
-    { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.1.20" },
-    { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
+    { "type": "commandRun", "command": ["ip-route-get", "tracert"], "dst": "10.0.1.20" },
+    { "type": "commandRun", "command": ["ip-route-get", "tracert"], "dst": "10.0.2.20" }
   ],
   "goalText": [
     "Pregunta la ruta hacia B: ip route get 10.0.1.20",
