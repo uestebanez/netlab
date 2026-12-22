@@ -1,0 +1,21 @@
+{
+  "intro": [
+    {
+      "title": "The story so far",
+      "body": "<p>You have come to the Thule-9 colony to find out what happened to its 158 colonists. There is nobody in sight. All you have is the network: every machine you reach lets you read its log, and the logs are telling you what happened.</p><p>The last one came from the north sector. The prospectors found something under the ice, and HQ ordered the sector sealed and nobody told.</p><p>Right after you read it, both of the colony's routers went dark: the main one and the emergency one. Someone does not want you to keep reading.</p>"
+    },
+    {
+      "title": "Your mission",
+      "body": "<p>Without routers you are cut off: from the dock you can only reach the machines connected to your own cable. To carry on investigating you need another path.</p><p>The first stop is the maintenance server (<b>mant-srv</b>, 10.0.5.20). Its team looked after the network: if anyone in the colony knew what was happening to the routers, they will have written it down there.</p><p>There is a way to get there. The workshop server (<b>taller-srv</b>) is on your cable and has another one that goes to maintenance. Someone has even left the routes ready to go through it. But <code>ping 10.0.5.20</code> gets no answer. Find out why.</p>"
+    },
+    {
+      "title": "Knowing the way is not letting through",
+      "body": "<p>A route says <b>which way</b> to send a packet. It does not make the machine in the middle pass it on.</p><p>Passing on packets meant for others is called <b>forwarding</b>. Routers always do it. An ordinary machine comes with it turned off: if it receives a packet that is not for it, it drops it without a word.</p><p><b>Analogy:</b> a letter for your neighbour reaches you by mistake. You know where they live, but delivering other people's post is not your job.</p>"
+    },
+    {
+      "title": "The switch",
+      "body": "<p>On Windows, forwarding is turned on separately for each <b>interface</b> (each network connection of the machine). The setting of an interface decides whether what <b>comes in</b> through it is forwarded. You handle it with <code>netsh</code>, the program that reads and changes the network configuration.</p><p>To see it: <code>netsh interface ipv4 show interface eth0</code> (look for the “Forwarding” line)<br>To change it: <code>netsh interface ipv4 set interface eth0 forwarding=&lt;value&gt;</code></p><p>The values are <code>enabled</code> (on) and <code>disabled</code> (off). Remember that a ping goes there and back: which interface does the request come in through, and which one the reply?</p>"
+    }
+  ],
+  "hint": "The routes are fine: you do not need to add any. Ping taller-srv (10.0.1.40) and you will see that it answers, because that packet is meant for it. Get in with ssh and check whether it forwards the packets of others. It has two interfaces: the request comes in through one and the reply through the other."
+}

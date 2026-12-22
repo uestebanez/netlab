@@ -1,0 +1,123 @@
+{
+  "id": "3-1-forwarding-off",
+  "title": "Dos puertas, ningún paso",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        230,
+        140
+      ],
+      "to": [
+        230,
+        260
+      ]
+    },
+    {
+      "id": "lanMt",
+      "label": "10.0.5.0/24",
+      "from": [
+        530,
+        140
+      ],
+      "to": [
+        530,
+        260
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [
+        90,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.5.0/24 via 10.0.1.40"
+      ]
+    },
+    {
+      "name": "taller-srv",
+      "pos": [
+        380,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.40/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.5.40/24",
+          "segment": "lanMt"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "mant-srv",
+      "pos": [
+        670,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.5.20/24",
+          "segment": "lanMt"
+        }
+      ],
+      "routes": [
+        "10.0.1.0/24 via 10.0.5.40"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Hasta ahora",
+      "body": "<p>Has venido a la colonia Thule-9 a averiguar qué ha sido de sus 158 colonos. No queda nadie a la vista. Solo tienes la red: cada máquina que alcanzas te deja leer su registro, y los registros van contando lo que pasó.</p><p>El último venía del sector norte. Los prospectores encontraron algo bajo el hielo, y la sede ordenó sellar el sector y no decírselo a nadie.</p><p>Justo después de leerlo, se han apagado los dos routers de la colonia: el principal y el de emergencia. Alguien no quiere que sigas leyendo.</p>"
+    },
+    {
+      "title": "Tu misión",
+      "body": "<p>Sin routers estás aislado: desde el muelle solo alcanzas las máquinas conectadas a tu mismo cable. Para seguir investigando necesitas otro camino.</p><p>El primer destino es el servidor de mantenimiento (<b>mant-srv</b>, 10.0.5.20). Su equipo cuidaba de la red: si alguien de la colonia supo qué les pasaba a los routers, lo habrá dejado escrito allí.</p><p>Hay una forma de llegar. El servidor del taller (<b>taller-srv</b>) está en tu cable y tiene otro que va a mantenimiento. Alguien ha dejado incluso las rutas preparadas para pasar por él. Pero <code>ping 10.0.5.20</code> no recibe respuesta. Averigua por qué.</p>"
+    },
+    {
+      "title": "Saber el camino no es dejar pasar",
+      "body": "<p>Una ruta dice <b>por dónde</b> enviar un paquete. No obliga a la máquina del medio a pasarlo.</p><p>Pasar paquetes que son para otros se llama <b>reenviar</b>. Los routers lo hacen siempre. Una máquina normal lo trae apagado: si recibe un paquete que no es para ella, lo tira sin avisar.</p><p><b>Analogía:</b> te llega por error una carta para tu vecino. Sabes dónde vive, pero repartir correo ajeno no es tu trabajo.</p>"
+    },
+    {
+      "title": "El interruptor",
+      "body": "<p>En Linux, el reenvío es un ajuste del sistema llamado <code>net.ipv4.ip_forward</code>: <code>0</code> es apagado y <code>1</code>, encendido. Se maneja con <code>sysctl</code>, el programa que lee y cambia esos ajustes.</p><p>Para verlo: <code>sysctl net.ipv4.ip_forward</code><br>Para cambiarlo: <code>sysctl -w net.ipv4.ip_forward=&lt;valor&gt;</code></p><p>Cada máquina tiene el suyo. ¿En cuál tienes que cambiarlo?</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.0.5.20"
+    }
+  ],
+  "goalText": [
+    "Haz que muelle-term, tu consola, llegue con ping a mant-srv (10.0.5.20)."
+  ],
+  "hint": "Las rutas están bien: no hace falta añadir ninguna. Haz ping a taller-srv (10.0.1.40) y verás que contesta, porque ese paquete sí es para él. Entra con ssh y mira si reenvía los paquetes de los demás.",
+  "logSource": "mant-srv",
+  "log": "Día 56: El router principal ya no nos obedece. Estamos preparando otro camino por el servidor del taller. Las rutas están puestas. Solo falta",
+  "outro": "<p>Un router es una máquina que reenvía. Las rutas dicen por dónde, y el reenvío decide si se pasa o no. Si una máquina contesta, pero no llegas a lo que hay detrás, mira su reenvío.</p>",
+  "optimal": 1
+}

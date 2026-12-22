@@ -1,0 +1,23 @@
+{
+  "title": "An improvised router",
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>The dock lights are flickering. If the power plant stops, the servers will go down too, and with them what is left of the logs.</p><p>The plant (<b>energia-srv</b>, 10.0.8.20) hung off the main router, which is still dark. But the greenhouse server (<b>invernadero-srv</b>, 10.0.1.50) shares a cable with you and has another one that reaches the plant.</p><p>This time nobody has prepared anything. You build the path.</p>"
+    },
+    {
+      "title": "The three pieces",
+      "body": "<p>For a machine to act as a router between two others, three things are needed:</p><ul><li><b>The way there:</b> the sender has a route that goes through it.</li><li><b>The way through:</b> it has forwarding turned on.</li><li><b>The way back:</b> the one that answers has a route through it too.</li></ul><p><b>Analogy:</b> to cross a river by a new bridge, the people on one bank have to know it exists, the bridge has to be open, and the people on the other bank have to know about it too in order to come back.</p>"
+    },
+    {
+      "title": "The message changes",
+      "body": "<p>Try <code>ping 10.0.8.20</code> now and after each fix.</p><p>At first you will see <code>Destination Host Unreachable</code>: your console is still looking for the dark router and nobody answers. Once you fix the way there, that notice will disappear and only silence will be left.</p><p>Silence is a clue too: the packet now leaves your console, but gets lost further on. And fixing one piece does not always show, because another may still be missing.</p>"
+    }
+  ],
+  "goalText": [
+    "Make muelle-term, your console, reach energia-srv (10.0.8.20) with ping."
+  ],
+  "hint": "Go piece by piece. On your console, add a route to 10.0.8.0/24 through invernadero-srv (10.0.1.50). Get into it and turn forwarding on. From there, jump to energia-srv and look at its table with ip route: does its default route point to a machine that is still on? You can change it with ip route replace.",
+  "log": "Day 57: Power use in the habitat has dropped to zero. Almost all the power now goes to the north sector. Nobody here ordered it.",
+  "outro": "<p>An improvised router needs three pieces: a route there, forwarding and a route back. If one is missing, the ping fails just the same, so check them one by one.</p>"
+}

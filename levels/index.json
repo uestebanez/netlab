@@ -78,8 +78,21 @@
     {
       "id": "3",
       "tab": "Nivel 3",
-      "title": "Nivel 3",
-      "levels": []
+      "title": "Nivel 3: Hacer de router",
+      "levels": [
+        {
+          "id": "3-1-forwarding-off",
+          "title": "Dos puertas, ningún paso"
+        },
+        {
+          "id": "3-2-improvised-router",
+          "title": "Un router improvisado"
+        },
+        {
+          "id": "3-3-open-door",
+          "title": "La puerta que nadie abrió"
+        }
+      ]
     },
     {
       "id": "4",

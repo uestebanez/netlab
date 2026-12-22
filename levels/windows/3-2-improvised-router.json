@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Las luces del muelle parpadean. Si la central de energía se para, se apagarán también los servidores, y con ellos lo que queda de los registros.</p><p>La central (<b>energia-srv</b>, 10.0.8.20) colgaba del router principal, que sigue apagado. Pero el servidor del invernadero (<b>invernadero-srv</b>, 10.0.1.50) comparte cable contigo y tiene otro que llega hasta ella.</p><p>Esta vez nadie ha preparado nada. El camino lo montas tú.</p>"
+    },
+    {
+      "title": "Las tres piezas",
+      "body": "<p>Para que una máquina haga de router entre otras dos hacen falta tres cosas:</p><ul><li><b>La ida:</b> quien envía tiene una ruta que pasa por ella.</li><li><b>El paso:</b> ella tiene el reenvío encendido.</li><li><b>La vuelta:</b> quien responde también tiene una ruta que pasa por ella.</li></ul><p><b>Analogía:</b> para cruzar un río por un puente nuevo, la gente de una orilla tiene que saber que existe, el puente tiene que estar abierto y la gente de la otra orilla también tiene que saberlo para volver.</p>"
+    },
+    {
+      "title": "El mensaje cambia",
+      "body": "<p>Prueba <code>ping 10.0.8.20</code> ahora y después de cada arreglo.</p><p>Al principio verás <code>Host de destino inaccesible</code>: tu consola aún busca el router apagado y nadie contesta. Cuando arregles la ida, ese aviso desaparecerá y solo quedará el silencio: <code>Tiempo de espera agotado para esta solicitud.</code></p><p>El silencio también es una pista: el paquete ya sale de tu consola, pero se pierde más adelante. Y arreglar una pieza no siempre se nota, porque puede faltar otra.</p>"
+    }
+  ],
+  "hint": "Ve pieza a pieza. En tu consola, añade una ruta hacia 10.0.8.0 (máscara 255.255.255.0) por invernadero-srv (10.0.1.50). Entra en él y enciende el reenvío en sus dos interfaces. Desde ahí, salta a energia-srv y mira su tabla con route print: ¿su ruta por defecto apunta a una máquina que siga encendida? Puedes cambiarla con route change."
+}

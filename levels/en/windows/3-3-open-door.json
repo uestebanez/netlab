@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Situation",
+      "body": "<p>You can reach the power plant now, but you are not the only one. <b>energia-srv</b> (10.0.8.20) is still receiving orders that are not yours.</p><p>They come from <b>hk-nodo</b> (10.30.3.66), a machine in the north sector. HQ ordered that sector sealed: nothing in there should be able to reach the colony.</p><p>Check it: get into energia-srv with <code>ssh 10.0.8.20</code> and run <code>ping 10.30.3.66</code>. It answers. Someone has left a door open.</p>"
+    },
+    {
+      "title": "The same trick, turned around",
+      "body": "<p>A moment ago you turned forwarding on to open a path. Whoever controls hk-nodo has done the same.</p><p>Forwarding does not ask who you are. A machine that forwards lets through anyone who has a route through it, and that is why it comes turned off.</p><p><b>Analogy:</b> an open bridge is there for you to cross, and for everyone else too.</p>"
+    },
+    {
+      "title": "Close the door, not the bridge",
+      "body": "<p>In the drawing, two machines are marked as <b>router</b>. One is the path you need to reach the power plant. The other one is the door.</p><p>Close it where it is open. Deleting a route on another machine would cut the conversation too, but the door would still be open for the next time. The command is the one you already know, with the opposite value, and on <b>both</b> interfaces: if you close only one, the other still lets packets through in one direction.</p><p>A machine with forwarding turned off is still on: it answers whatever is addressed to it and you can get in with <code>ssh</code>. The only thing it stops doing is passing on the packets of others.</p>"
+    }
+  ],
+  "hint": "The door is esclusa-srv (10.0.1.60): it has one cable on your network and another in the sealed sector. Get in with ssh and turn its forwarding off with netsh, setting disabled on both of its interfaces (eth0 and eth1). Leave invernadero-srv alone: that is your path to the power plant."
+}

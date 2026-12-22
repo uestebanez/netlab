@@ -206,6 +206,9 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | 1-5 | `tracert` stops at rt-emergencia; `route delete 10.20.0.0`. |
 | 2-1, 2-2 | Default route on hab-srv and rt-norte. |
 | 2-3 | `route delete 10.0.0.0`, or `route change` to the right gateway. |
+| 3-1 | `netsh interface ipv4 set interface … forwarding=enabled` on `eth0` and on `eth1`. |
+| 3-2 | `route add`, the same `netsh` pair and `route change` on energia-srv. |
+| 3-3 | The same `netsh` pair with `disabled`. |
 
 Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=enabled`. 6 (`ip rule`) and 7
 (`blackhole`, `prohibit`) have no direct equivalent in `route`. Rule (Unai, 2026-12-22): both systems go hand in hand,
@@ -274,6 +277,8 @@ No route was added or changed. Still to check while implementing:
 { "type": "ping", "from": "A", "to": "10.0.2.20", "via": ["R2"], "notVia": ["R1"] }
 { "type": "routeExists", "host": "A", "dst": "default" }
 { "type": "routeAbsent", "host": "A", "dst": "10.20.0.0/16" }
+{ "type": "noPing", "from": "A", "to": "10.0.2.20" }
+{ "type": "forwardingOff", "host": "A" }
 ```
 ```json
 { "type": "maxStaticRoutes", "host": "A", "max": 1, "constraint": true }
@@ -283,6 +288,7 @@ No route was added or changed. Still to check while implementing:
 ```
 `routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged). With the
 optional `gateway`, only a route to `dst` through that gateway counts, so correcting it with `replace` is also accepted.
+`noPing` holds while the ping fails, whatever the reason. `forwardingOff` holds when no interface of `host` forwards.
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
@@ -408,7 +414,7 @@ Concepts may still be retouched when each level is designed in detail.
 |---|---|---|
 | 1 ✓ | The routing table: how a machine picks where to send a packet. | Arrival; the detour route made by `hk-protocolo-7`. |
 | 2 | The return path: the reply needs a route too. Moving between machines with `ssh`. | The colonists received HQ's messages, but their replies never left the colony. |
-| 3 | Linux as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
+| 3 ✓ | A machine as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
 | 4 | Exploring the network: discover what surrounds a machine (`ip neigh`, `nmap -sn`, `traceroute`, reading routers' tables); routing loops as one challenge. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
 | 5 | Designing the address plan: splitting a network into subnets, summarising routes. Weakest fit with the "type and watch" format; may be merged with another level. | Reconnecting isolated modules without address clashes. |
 | 6 | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
@@ -530,4 +536,33 @@ trap that reviews level 1 (2-3). Risk to watch in play-testing: if 2-1 still fee
 (see "Linux dialect"); reachability for `ssh` reuses the ping logic from the current host; the topology
 highlights the host the console is on; Reset returns the console to the level's `console` host (proposed: Undo
 restores routing state only and leaves the console where it is); `commandRun` gains `ssh`, `exit` and `host`
-for Academia 0-5; new group 2 entries in `levels/index.json` and `levels/map-2.json`.
+for Academia 0-5; new group 2 entries in `levels/index.json` and the colony map.
+
+## Level group 3 — "Hacer de router" (implemented 2026-12-22)
+
+**Concept.** A route says which way; forwarding decides whether the machine in the middle passes the packet on. It is
+off by default in Linux and Windows, and a machine with it off still answers what is addressed to it. Do not say
+"redirect": the levels say *reenviar* / *forward*.
+
+**Story.** rt-principal and rt-emergencia go dark right after 2-3 (both `downIn` group 3 on the map), so only the machines on the dock cable are reachable. Some of them
+have a second cable towards another module. The player improvises routers, then finds that `hk-protocolo-7` did the same.
+
+**Address additions:**
+
+| Network | Prefix | Machines |
+|---|---|---|
+| Dock | 10.0.1.0/24 | taller-srv .40, invernadero-srv .50, esclusa-srv .60 (eth0 of each) |
+| Maintenance | 10.0.5.0/24 | taller-srv .40 (eth1), mant-srv .20 (from level 1) |
+| Power plant | 10.0.8.0/24 | invernadero-srv .50 (eth1), energia-srv .20; .1 was rt-principal, now off |
+| North: sealed sector | 10.30.3.0/24 | esclusa-srv .1 (eth1), hk-nodo .66 |
+
+**Challenges.** All: console on muelle-term.
+
+1. **Dos puertas, ningún paso** — every route is in place and taller-srv does not forward. Solution: `ssh 10.0.1.40`
+   and turn forwarding on. Goal: ping muelle-term → 10.0.5.20. Log: mant-srv, day 56 (cut off on purpose).
+2. **Un router improvisado** — nothing is prepared: route on muelle-term, forwarding on invernadero-srv, and the default
+   route of energia-srv, which still points to the dead router. Goal: ping muelle-term → 10.0.8.20. Log: energia-srv,
+   day 57. The error changes from "host unreachable" to silence once the way there is fixed.
+3. **La puerta que nadie abrió** — esclusa-srv forwards between the sealed sector and the colony. Goals: `noPing`
+   hk-nodo → 10.0.8.20 and `forwardingOff` esclusa-srv, so deleting a route elsewhere is not enough; constraint: ping
+   muelle-term → 10.0.8.20, so turning off invernadero-srv is not the answer. Log: esclusa-srv, day 58.

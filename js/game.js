@@ -133,6 +133,14 @@ export function evaluateGoal(network, goal, ranCommands = []) {
     }
     return true;
   }
+  if (goal.type === 'noPing') {
+    const dst = parseIp(goal.to);
+    return dst !== null && !ping(network, goal.from, dst).ok;
+  }
+  if (goal.type === 'forwardingOff') {
+    const host = network.hosts.find((h) => h.name === goal.host);
+    return host !== undefined && host.interfaces.every((iface) => !iface.forward);
+  }
   if (goal.type === 'routeExists') {
     return hasRoute(network, goal.host, goal.dst);
   }

@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Ya llegas a la central de energía, pero no eres el único. <b>energia-srv</b> (10.0.8.20) sigue recibiendo órdenes que no son tuyas.</p><p>Vienen de <b>hk-nodo</b> (10.30.3.66), una máquina del sector norte. La sede mandó sellar ese sector: desde allí no debería poder llegar nada a la colonia.</p><p>Compruébalo: entra en energia-srv con <code>ssh 10.0.8.20</code> y haz <code>ping 10.30.3.66</code>. Contesta. Alguien ha dejado una puerta abierta.</p>"
+    },
+    {
+      "title": "El mismo truco, al revés",
+      "body": "<p>Hace un momento encendiste el reenvío para abrir un camino. Quien controla hk-nodo ha hecho lo mismo.</p><p>El reenvío no pregunta quién eres. Una máquina que reenvía deja pasar a cualquiera que tenga una ruta por ella, y por eso viene apagado de serie.</p><p><b>Analogía:</b> un puente abierto sirve para que cruces tú y también para que crucen los demás.</p>"
+    },
+    {
+      "title": "Cierra la puerta, no el puente",
+      "body": "<p>En el dibujo hay dos máquinas marcadas como <b>router</b>. Una es el camino que tú necesitas para llegar a la energía. La otra es la puerta.</p><p>Ciérrala donde está abierta. Borrar una ruta en otra máquina también cortaría la conversación, pero la puerta seguiría abierta para la próxima vez. El comando es el que ya conoces, con el valor contrario, y en las <b>dos</b> interfaces: si solo cierras una, la otra sigue dejando pasar en un sentido.</p><p>Una máquina con el reenvío apagado sigue encendida: contesta a lo que va dirigido a ella y puedes entrar con <code>ssh</code>. Lo único que deja de hacer es pasar paquetes de otros.</p>"
+    }
+  ],
+  "hint": "La puerta es esclusa-srv (10.0.1.60): tiene un cable en tu red y otro en el sector sellado. Entra con ssh y apaga su reenvío con netsh, poniendo disabled en sus dos interfaces (eth0 y eth1). No toques invernadero-srv: ese es tu camino a la energía."
+}

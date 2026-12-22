@@ -1,0 +1,186 @@
+{
+  "id": "3-3-open-door",
+  "title": "La puerta que nadie abrió",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        220,
+        70
+      ],
+      "to": [
+        220,
+        330
+      ]
+    },
+    {
+      "id": "lanE",
+      "label": "10.0.8.0/24",
+      "from": [
+        530,
+        50
+      ],
+      "to": [
+        530,
+        150
+      ]
+    },
+    {
+      "id": "lanS",
+      "label": "10.30.3.0/24",
+      "from": [
+        530,
+        250
+      ],
+      "to": [
+        530,
+        350
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [
+        80,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.8.0/24 via 10.0.1.50"
+      ]
+    },
+    {
+      "name": "invernadero-srv",
+      "pos": [
+        380,
+        100
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.50/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.8.50/24",
+          "segment": "lanE"
+        }
+      ],
+      "routes": [
+        "10.30.3.0/24 via 10.0.1.60"
+      ]
+    },
+    {
+      "name": "energia-srv",
+      "pos": [
+        675,
+        100
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.8.20/24",
+          "segment": "lanE"
+        }
+      ],
+      "routes": [
+        "default via 10.0.8.50"
+      ]
+    },
+    {
+      "name": "esclusa-srv",
+      "pos": [
+        380,
+        300
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.60/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.30.3.1/24",
+          "segment": "lanS"
+        }
+      ],
+      "routes": [
+        "10.0.8.0/24 via 10.0.1.50"
+      ]
+    },
+    {
+      "name": "hk-nodo",
+      "pos": [
+        675,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.30.3.66/24",
+          "segment": "lanS"
+        }
+      ],
+      "routes": [
+        "default via 10.30.3.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Situación",
+      "body": "<p>Ya llegas a la central de energía, pero no eres el único. <b>energia-srv</b> (10.0.8.20) sigue recibiendo órdenes que no son tuyas.</p><p>Vienen de <b>hk-nodo</b> (10.30.3.66), una máquina del sector norte. La sede mandó sellar ese sector: desde allí no debería poder llegar nada a la colonia.</p><p>Compruébalo: entra en energia-srv con <code>ssh 10.0.8.20</code> y haz <code>ping 10.30.3.66</code>. Contesta. Alguien ha dejado una puerta abierta.</p>"
+    },
+    {
+      "title": "El mismo truco, al revés",
+      "body": "<p>Hace un momento encendiste el reenvío para abrir un camino. Quien controla hk-nodo ha hecho lo mismo.</p><p>El reenvío no pregunta quién eres. Una máquina que reenvía deja pasar a cualquiera que tenga una ruta por ella, y por eso viene apagado de serie.</p><p><b>Analogía:</b> un puente abierto sirve para que cruces tú y también para que crucen los demás.</p>"
+    },
+    {
+      "title": "Cierra la puerta, no el puente",
+      "body": "<p>En el dibujo hay dos máquinas marcadas como <b>router</b>. Una es el camino que tú necesitas para llegar a la energía. La otra es la puerta.</p><p>Ciérrala donde está abierta. Borrar una ruta en otra máquina también cortaría la conversación, pero la puerta seguiría abierta para la próxima vez. El comando es el que ya conoces, con el valor contrario.</p><p>Una máquina con el reenvío apagado sigue encendida: contesta a lo que va dirigido a ella y puedes entrar con <code>ssh</code>. Lo único que deja de hacer es pasar paquetes de otros.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "noPing",
+      "from": "hk-nodo",
+      "to": "10.0.8.20"
+    },
+    {
+      "type": "forwardingOff",
+      "host": "esclusa-srv"
+    },
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.0.8.20",
+      "constraint": true
+    }
+  ],
+  "goalText": [
+    "Haz que hk-nodo (10.30.3.66) deje de llegar a energia-srv (10.0.8.20).",
+    "Cierra la puerta donde está abierta: la máquina que une el sector sellado con la colonia no debe reenviar.",
+    "Que tu consola siga llegando con ping a energia-srv (10.0.8.20)."
+  ],
+  "hint": "La puerta es esclusa-srv (10.0.1.60): tiene un cable en tu red y otro en el sector sellado. Entra con ssh y apaga su reenvío con sysctl, poniendo el valor 0. No toques invernadero-srv: ese es tu camino a la energía.",
+  "logSource": "esclusa-srv",
+  "log": "Día 58: Reenvío activado por orden remota. Autor: <code>hk-protocolo-7</code>, bot de la sede. Motivo: «mantener el acceso de la sede». En el panel de la colonia, la esclusa consta como sellada.",
+  "outro": "<p>El reenvío abre el paso a cualquiera, no solo a ti. Enciéndelo donde haga falta y apágalo donde no. Al apagarlo, la máquina sigue funcionando: solo deja de pasar paquetes de otros.</p>",
+  "optimal": 1
+}

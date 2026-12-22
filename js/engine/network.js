@@ -114,16 +114,16 @@ const MAX_TRACE_STEPS = 80;
 /**
  * A goal of a level.
  * @typedef {Object} Goal
- * @property {string} type - "ping", "routeExists", "routeAbsent", "maxStaticRoutes" or "commandRun".
+ * @property {string} type - "ping", "noPing", "routeExists", "routeAbsent", "maxStaticRoutes", "forwardingOff" or "commandRun".
  * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
  * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
  * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes).
- * @property {string} [from] - Origin host (ping).
- * @property {string} [to] - Destination IP text (ping).
+ * @property {string} [from] - Origin host (ping, noPing).
+ * @property {string} [to] - Destination IP text (ping, noPing).
  * @property {string[]} [via] - Hosts that must be on the request path (ping).
  * @property {string[]} [notVia] - Hosts that must not be on the request path (ping).
- * @property {string} [host] - Host owning the routes (routeExists, routeAbsent, maxStaticRoutes).
+ * @property {string} [host] - Host the goal looks at (routeExists, routeAbsent, maxStaticRoutes, forwardingOff).
  * @property {string} [gateway] - Gateway IP text (routeAbsent): only a route to `dst` through this gateway counts as present, so correcting it is as good as deleting it.
  */
 
