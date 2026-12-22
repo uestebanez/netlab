@@ -194,13 +194,14 @@ function badArgument(argument) {
  * Builds the rows of the routing table as Windows lists it: the routes of the host plus the ones
  * Windows creates by itself for the loopback, each own address, broadcast and multicast.
  * @param {import('../engine/network.js').Host} host - The host.
- * @returns {{dst: number, prefixLen: number, via: (number|null), ip: number, metric: number}[]} Rows in
- *   display order; `ip` is the address of the interface the route leaves through.
+ * @returns {{dst: number, prefixLen: number, via: (number|null), ip: number, metric: number, automatic: boolean}[]}
+ *   Rows in display order; `ip` is the address of the interface the route leaves through and `automatic`
+ *   marks the rows that only Windows lists, which do not matter in the lab.
  */
 function routeRows(host) {
   const rows = [];
   const onLink = (dst, prefixLen, ip, metric) => {
-    rows.push({ dst, prefixLen, via: null, ip, metric });
+    rows.push({ dst, prefixLen, via: null, ip, metric, automatic: true });
   };
   const loopback = parseIp('127.0.0.1');
   const multicast = parseIp('224.0.0.0');
@@ -223,6 +224,7 @@ function routeRows(host) {
       via: route.via,
       ip: findInterface(host, route.dev).ip,
       metric: route.via === null ? METRIC_ON_LINK : METRIC_GATEWAY,
+      automatic: false,
     });
   }
   // The sort is stable: rows with the same prefix keep the order above (loopback first).
@@ -253,6 +255,8 @@ function routePrint(args, ctx) {
   const match = args.length === 1 ? patternRegExp(args[0]) : null;
   const rows = routeRows(host).filter((row) => match === null || match.test(formatIp(row.dst)));
 
+  /** Lines of the automatic rows, shown greyed out so that the useful ones stand out. */
+  const dimmed = [];
   const lines = [RULE, t('win.route.interfaceList')];
   host.interfaces.forEach((iface, i) => {
     const number = String(FIRST_INTERFACE_NUMBER + i).padStart(3);
@@ -279,11 +283,17 @@ function routePrint(args, ctx) {
         formatIp(row.ip),
         String(row.metric),
       ];
+      if (row.automatic) {
+        dimmed.push(lines.length);
+      }
       lines.push(cells.map((cell, i) => cell.padStart(ROUTE_WIDTHS[i])).join(''));
     }
   }
   lines.push(RULE, t('win.route.persistent'), t('win.route.none'));
-  return result(lines.join('\n'), [{ type: 'ran', command: 'ip-route-show', dst: null }]);
+  return result(lines.join('\n'), [
+    { type: 'dim', lines: dimmed },
+    { type: 'ran', command: 'ip-route-show', dst: null },
+  ]);
 }
 
 /**

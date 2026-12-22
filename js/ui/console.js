@@ -11,6 +11,7 @@ import { t } from '../i18n.js';
  * @typedef {Object} CommandResponse
  * @property {string} output - Text to print after the command (may be empty).
  * @property {boolean} clear - True when the log must be emptied instead of printing.
+ * @property {number[]} dimLines - Positions (from 0) of the output lines shown greyed out.
  */
 
 /**
@@ -72,12 +73,22 @@ export function createConsole(root, options) {
    * Appends a block of text to the log.
    * @param {string} text - Text to show (plain text, newlines kept).
    * @param {string} [kind] - Optional extra CSS class ("echo" or "note").
+   * @param {number[]} [dimLines] - Positions (from 0) of the lines shown greyed out.
    * @returns {void}
    */
-  function print(text, kind) {
+  function print(text, kind, dimLines = []) {
     const block = document.createElement('div');
     block.className = kind ? `console-out ${kind}` : 'console-out';
-    block.textContent = text;
+    if (dimLines.length === 0) {
+      block.textContent = text;
+    } else {
+      text.split('\n').forEach((line, i) => {
+        const span = document.createElement('span');
+        span.className = dimLines.includes(i) ? 'dim' : '';
+        span.textContent = line;
+        block.append(i === 0 ? '' : '\n', span);
+      });
+    }
     log.append(block);
     scrollToEnd();
   }
@@ -129,7 +140,7 @@ export function createConsole(root, options) {
       clear();
     }
     if (response.output) {
-      print(response.output);
+      print(response.output, undefined, response.dimLines);
     }
     scrollToEnd();
   }
