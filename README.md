@@ -13,10 +13,10 @@ Thule-9. The UI and the level texts are in Spanish; the commands follow Linux sy
 ## Run locally
 
 No dependencies and no build step. Modules and `fetch` need `http`, not `file://`, so serve
-the project root with any static server, for example:
+the project root with the included server (it also makes the browser check for newer files):
 
 ```sh
-uv run python -m http.server 8000
+uv run serve.py
 ```
 
 Then open <http://localhost:8000>.

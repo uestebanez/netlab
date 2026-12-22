@@ -20,7 +20,7 @@ const DEFAULT_LANGUAGE = 'es';
 const STRINGS = {
   es: {
     'app.title': 'netlab - aprende enrutamiento IP',
-    'app.loadError': 'No se pudo cargar el juego ({message}). Abre la página desde un servidor local: ejecuta "uv run python -m http.server 8000" en la carpeta del proyecto y visita http://localhost:8000.',
+    'app.loadError': 'No se pudo cargar el juego ({message}). Abre la página desde un servidor local: ejecuta "uv run serve.py" en la carpeta del proyecto y visita http://localhost:8000.',
     // The language button offers the other language, in that language.
     'language.code': 'EN',
     'language.switch': 'Switch to English',
@@ -196,7 +196,7 @@ const STRINGS = {
   },
   en: {
     'app.title': 'netlab - learn IP routing',
-    'app.loadError': 'The game could not be loaded ({message}). Open the page from a local server: run "uv run python -m http.server 8000" in the project folder and visit http://localhost:8000.',
+    'app.loadError': 'The game could not be loaded ({message}). Open the page from a local server: run "uv run serve.py" in the project folder and visit http://localhost:8000.',
     'language.code': 'ES',
     'language.switch': 'Cambiar a español',
 

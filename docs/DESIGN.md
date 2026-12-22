@@ -10,7 +10,7 @@ code are our own.
 | Topic | Decision |
 |---|---|
 | Stack | Plain HTML + CSS + JavaScript ES modules. No dependencies, no build step. |
-| Serving | `uv run python -m http.server 8000` from the project root (modules and `fetch` need http, not `file://`). |
+| Serving | `uv run serve.py` from the project root (modules and `fetch` need http, not `file://`). |
 | Tutor | Deterministic, scripted text stored in each level file. No LLM. |
 | Challenges | Action-only: the game checks the state of the simulated network (only the optional "Academia" tutorial checks that a command was run, see `commandRun`). No multiple-choice questions in v1. |
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
