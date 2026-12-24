@@ -386,10 +386,11 @@ Static `routes` use the same syntax as `ip route add` arguments; connected route
 goals are not met, `waiting` (why it is stuck). When they are met it happens by itself: the strip turns green with the
 first line of `done`, and the outro card shows every line of `done`, one after another, then the log, then the lesson.
 Undoing the solution makes it stuck again. The player never types a command for the task: only real commands exist.
-`logTitle` (optional) replaces "Registro recuperado" as the title of the fragment.
-`log` (optional, basic HTML) is the story fragment shown in the outro card under "Registro recuperado".
-`logSource` (optional) names the host the fragment comes from ("Registro recuperado · <host>"): reaching a
-machine unlocks its logs. Level group 1 uses the colony host names and one address plan shared by all its levels
+`log` (optional, basic HTML) is the story fragment shown in the outro card.
+`logSource` (optional) names the host the fragment comes from. It gives the log its heading, the same in the card and in
+the map (`js/ui/log.js`): "Registro de bitácora de <host> (servidor), obtenido al acceder". Reaching a machine unlocks
+its logs.
+`logTitle` (optional) is the small title over the text of the log ("Registro recuperado" by default). Level group 1 uses the colony host names and one address plan shared by all its levels
 (no address means two different things); each level shows only its part of the colony network.
 
 A level file may carry `"optional": true` (tutorial levels). Their intro pager then shows an extra button
