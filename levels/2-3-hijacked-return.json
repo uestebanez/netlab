@@ -46,7 +46,7 @@
   "intro": [
     {
       "title": "El puesto de prospección",
-      "body": "<p>Último tramo del norte: el puesto de prospección (<b>prosp-srv</b>, 10.30.2.20), detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
+      "body": "<p>Alguien se ha llevado las muestras. Queda el lugar del que salieron: la excavación. El puesto de prospección (<b>prosp-srv</b>, 10.30.2.20) tiene una cámara que apunta al pozo. La has conectado, pero no llega imagen.</p><p>El puesto está detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
     },
     {
       "title": "Pregunta a quien responde",
@@ -66,6 +66,12 @@
     "Quita en prosp-srv la ruta que secuestra las respuestas: bórrala o corrígela (taparla con otra no basta)."
   ],
   "hint": "Entra en rt-norte (ssh directo funciona esta vez) y desde allí en prosp-srv. Allí pregunta: ip route get 10.0.1.10. ¿Sale por el gateway de la ruta por defecto, o por otro? Busca en ip route la regla más específica que apunta a un gateway que nadie contesta, y bórrala o corrígela escribiendo su prefijo tal como aparece.",
+  "task": {
+    "text": "Conectando con la cámara de la excavación",
+    "waiting": "sin imagen",
+    "done": ["Imagen recibida: el pozo está abierto", "Señal perdida"]
+  },
+  "logTitle": "Diario de la excavación",
   "logSource": "prosp-srv",
   "log": "Día 55: Lo que hay bajo el hielo no es mineral. La sede ordena sellar el sector norte y no comunicarlo.",
   "outro": "<p>En la vuelta también gana la ruta más específica. Pregunta con <code>ip route get</code> desde la máquina que responde y borra o corrige la ruta mala.</p>",

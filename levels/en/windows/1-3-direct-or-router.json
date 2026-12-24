@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>Your terminal does have a route to the outer sensors, but it does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
+      "title": "Looking outside",
+      "body": "<p>Nobody answered the roll call. If the colonists are not inside, they may be outside. The colony has outer sensors that detect movement, and their server (<b>sensores-srv</b>) keeps the readings.</p><p>You have asked for the latest one, but it does not arrive. Your terminal does have a route to the sensors; it just does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
     },
     {
       "title": "Two kinds of route",

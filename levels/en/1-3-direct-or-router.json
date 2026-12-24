@@ -2,8 +2,8 @@
   "title": "Direct or through a router?",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>Your terminal does have a route to the outer sensors, but it does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
+      "title": "Looking outside",
+      "body": "<p>Nobody answered the roll call. If the colonists are not inside, they may be outside. The colony has outer sensors that detect movement, and their server (<b>sensores-srv</b>) keeps the readings.</p><p>You have asked for the latest one, but it does not arrive. Your terminal does have a route to the sensors; it just does not work. According to the history, someone changed it in a hurry on the last night before the silence, and left it written wrong.</p>"
     },
     {
       "title": "Two kinds of route",
@@ -22,6 +22,12 @@
     "Reach the outer sensor server (sensores-srv, 10.0.6.20) with ping."
   ],
   "hint": "Your terminal's route to 10.0.6.0/24 says “it is on my cable” (dev eth0), but sensores-srv is on the other side of the main router. Change it to a route that hands the packets to rt-principal (10.0.1.1) with via; replace will swap one for the other.",
+  "task": {
+    "text": "Looking for movement with the outer sensors",
+    "waiting": "no reading",
+    "done": ["Reading received", "Movement in the north sector"]
+  },
+  "logTitle": "Sensor log",
   "log": "Day 50: the outer sensors pick up movement in the north sector. Nobody is assigned there.",
   "outro": "<p>A route without <code>via</code> says “the destination is on my own cable” and looks for it with ARP; with <code>via</code>, it hands it to the router. A <code>dev</code> where there should be a <code>via</code> is a classic mistake.</p>"
 }

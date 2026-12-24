@@ -2,7 +2,7 @@
   "intro": [
     {
       "title": "El puesto de prospección",
-      "body": "<p>Último tramo del norte: el puesto de prospección (<b>prosp-srv</b>, 10.30.2.20), detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
+      "body": "<p>Alguien se ha llevado las muestras. Queda el lugar del que salieron: la excavación. El puesto de prospección (<b>prosp-srv</b>, 10.30.2.20) tiene una cámara que apunta al pozo. La has conectado, pero no llega imagen.</p><p>El puesto está detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
     },
     {
       "title": "Pregunta a quien responde",

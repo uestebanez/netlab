@@ -89,8 +89,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Tu terminal sí tiene una ruta hacia los sensores exteriores, pero no funciona. Según el historial, alguien la modificó a toda prisa la última noche antes del silencio y la dejó mal escrita.</p>"
+      "title": "Buscar fuera",
+      "body": "<p>Nadie ha contestado al pase de lista. Si los colonos no están dentro, quizá estén fuera. La colonia tiene sensores exteriores que detectan movimiento, y su servidor (<b>sensores-srv</b>) guarda las lecturas.</p><p>Has pedido la última, pero no llega. Tu terminal sí tiene una ruta hacia los sensores, solo que no funciona. Según el historial, alguien la modificó a toda prisa la última noche antes del silencio y la dejó mal escrita.</p>"
     },
     {
       "title": "Dos tipos de ruta",
@@ -116,6 +116,12 @@
     "Llega con ping al servidor de sensores exteriores (sensores-srv, 10.0.6.20)."
   ],
   "hint": "La ruta de tu terminal hacia 10.0.6.0/24 dice 'está en mi cable' (dev eth0), pero sensores-srv está al otro lado del router principal. Cámbiala por una ruta que entregue los paquetes a rt-principal (10.0.1.1) con via; replace sirve para sustituirla.",
+  "task": {
+    "text": "Buscando movimiento con los sensores exteriores",
+    "waiting": "sin lectura",
+    "done": ["Lectura recibida", "Movimiento en el sector norte"]
+  },
+  "logTitle": "Registro de los sensores",
   "logSource": "sensores-srv",
   "log": "Día 50: los sensores exteriores detectan movimiento en el sector norte. No hay nadie asignado allí.",
   "outro": "<p>Una ruta sin <code>via</code> dice «el destino está en mi mismo cable» y lo busca con ARP; con <code>via</code>, se lo entrega al router. Un <code>dev</code> donde debería ir un <code>via</code> es un fallo clásico.</p>",

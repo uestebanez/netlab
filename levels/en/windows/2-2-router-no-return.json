@@ -2,7 +2,7 @@
   "intro": [
     {
       "title": "Heading north",
-      "body": "<p>The sensors reported movement in the north sector, where the prospecting team worked. The sector has its own router, <b>rt-norte</b>, plugged into the main router by a cable of its own: the <b>north link</b> (10.0.7.0/24). Behind rt-norte is the sample store (<b>muestras-srv</b>, 10.30.1.20).</p><p>Try <code>ping 10.30.1.20</code>: nothing comes back. And yet rt-principal does know how to send packets north, and muestras-srv does know how to send its replies to rt-norte.</p>"
+      "body": "<p>There is nobody left in the habitat. Everything else points to the north sector: the movement, the wristbands and the samples HQ did not want on the inventory. Those samples are kept in the north store, and you want to see what they are. You have given the order to open its door, but the door does not confirm.</p><p>The sector has its own router, <b>rt-norte</b>, plugged into the main router by a cable of its own: the <b>north link</b> (10.0.7.0/24). Behind rt-norte is the server of the store (<b>muestras-srv</b>, 10.30.1.20).</p><p>Try <code>ping 10.30.1.20</code>: nothing comes back. And yet rt-principal does know how to send packets north, and muestras-srv does know how to send its replies to rt-norte.</p>"
     },
     {
       "title": "Every router along the way",

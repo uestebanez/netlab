@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>You have deleted the detour and the antenna answers again. What matters most is still missing: the 158 colonists. If any trace of them is left, it will be in the habitat, where they lived.</p><p>A while ago, its server (<b>hab-srv</b>) was answering your pings. Now it is not. It is still on and your packets reach it, but nothing comes back.</p><p>You have not touched that machine. Someone, or something, has.</p>"
+      "title": "A voice in the habitat",
+      "body": "<p>HQ has replied, but did not ask about the 158 colonists. You do want to find them. Before heading north you have one thing left to try: the habitat, where they lived. Nobody pressed the button in the roll call, but someone may hear a voice. You have sent a message over the loudspeakers.</p><p>The habitat does not confirm that it was played. A while ago, its server (<b>hab-srv</b>) was answering your pings. Now it is not. It is still on and your packets reach it, but nothing comes back.</p><p>You have not touched that machine. Someone, or something, has.</p>"
     },
     {
       "title": "A ping goes there and back",

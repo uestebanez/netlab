@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>El servidor de la enfermería rechaza cualquier conexión que llegue por el router principal: solo acepta las que entran por el router de emergencia. Alguien lo configuró así en los últimos días. Haz que tu tráfico hacia la enfermería vaya por ahí, sin cortar el resto: el hábitat tiene que seguir llegando por el router principal.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino.</p>"
+      "title": "Las pulseras de los pacientes",
+      "body": "<p>Hay movimiento en el sector norte, pero no sabes de quién. Recuerda la nota del laboratorio: dos prospectores ingresaron en la enfermería con fiebre alta. Los pacientes llevan una pulsera médica que indica dónde están, y el servidor de la enfermería (<b>enfermeria-srv</b>) puede localizarlas.</p><p>El servidor rechaza tu petición. No acepta nada que llegue por el router principal: solo lo que entra por el router de emergencia. Alguien lo configuró así en los últimos días. Haz que tu tráfico hacia la enfermería vaya por ahí, sin cortar el resto: el hábitat tiene que seguir llegando por el router principal.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino.</p>"
     },
     {
       "title": "Varias rutas encajan a la vez",

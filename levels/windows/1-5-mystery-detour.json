@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Llegas a la red de comunicaciones exteriores. La radiobaliza de emergencia responde, pero la antena de largo alcance no. Desde dentro de la colonia nadie ha podido hablar con el exterior en nueve días. Algo en tu tabla de rutas desvía ese tráfico.</p>"
+      "title": "Informar a la sede",
+      "body": "<p>Nadie responde dentro y los dos pacientes acabaron en el sector norte. Es hora de contárselo a la sede de Halvorsen-Kade, que es quien te ha enviado. Tu informe tiene que salir por la antena de largo alcance (<b>antena-srv</b>).</p><p>Pero no sale. La radiobaliza de emergencia responde y la antena no. Desde dentro de la colonia nadie ha podido hablar con el exterior en nueve días. Algo en tu tabla de rutas desvía ese tráfico.</p>"
     },
     {
       "title": "Detective de rutas",

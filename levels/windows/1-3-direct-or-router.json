@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Tu terminal sí tiene una ruta hacia los sensores exteriores, pero no funciona. Según el historial, alguien la modificó a toda prisa la última noche antes del silencio y la dejó mal escrita.</p>"
+      "title": "Buscar fuera",
+      "body": "<p>Nadie ha contestado al pase de lista. Si los colonos no están dentro, quizá estén fuera. La colonia tiene sensores exteriores que detectan movimiento, y su servidor (<b>sensores-srv</b>) guarda las lecturas.</p><p>Has pedido la última, pero no llega. Tu terminal sí tiene una ruta hacia los sensores, solo que no funciona. Según el historial, alguien la modificó a toda prisa la última noche antes del silencio y la dejó mal escrita.</p>"
     },
     {
       "title": "Dos tipos de ruta",

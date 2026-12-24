@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Según el control del muelle, todos los módulos de la colonia (hábitat, laboratorio, mantenimiento…) se conectan al router principal, que está junto a tu terminal. Pero tu terminal no tiene ninguna ruta hacia ellos, y apuntarlos uno a uno sería eterno: la colonia tiene decenas de redes.</p>"
+      "title": "Pasar lista",
+      "body": "<p>Ya puedes entrar, pero los pasillos están vacíos. Antes de recorrer la colonia a ciegas, decides pasar lista: una llamada a los tres módulos donde debería haber gente, el hábitat, el laboratorio y mantenimiento. Quien esté allí solo tiene que pulsar un botón.</p><p>La llamada no sale. Todos los módulos se conectan al router principal, que está junto a tu terminal, pero tu terminal no tiene ninguna ruta hacia ellos. Apuntarlos uno a uno sería eterno: la colonia tiene decenas de redes.</p>"
     },
     {
       "title": "Demasiadas redes",

@@ -157,8 +157,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Según el control del muelle, todos los módulos de la colonia (hábitat, laboratorio, mantenimiento…) se conectan al router principal, que está junto a tu terminal. Pero tu terminal no tiene ninguna ruta hacia ellos, y apuntarlos uno a uno sería eterno: la colonia tiene decenas de redes.</p>"
+      "title": "Pasar lista",
+      "body": "<p>Ya puedes entrar, pero los pasillos están vacíos. Antes de recorrer la colonia a ciegas, decides pasar lista: una llamada a los tres módulos donde debería haber gente, el hábitat, el laboratorio y mantenimiento. Quien esté allí solo tiene que pulsar un botón.</p><p>La llamada no sale. Todos los módulos se conectan al router principal, que está junto a tu terminal, pero tu terminal no tiene ninguna ruta hacia ellos. Apuntarlos uno a uno sería eterno: la colonia tiene decenas de redes.</p>"
     },
     {
       "title": "Demasiadas redes",
@@ -203,6 +203,12 @@
     "Usar una sola ruta añadida a mano (las que crea Linux al configurar la IP no cuentan)."
   ],
   "hint": "Hay una sola regla que sirve para las tres redes a la vez, sin escribir cada una. Usa la palabra default en lugar de un prefijo, y como gateway la dirección del router principal en tu red.",
+  "task": {
+    "text": "Pasando lista en hábitat, laboratorio y mantenimiento",
+    "waiting": "módulos sin conexión",
+    "done": ["Lista completada", "Respuestas: 0 de 158"]
+  },
+  "logTitle": "Nota del laboratorio",
   "logSource": "lab-srv",
   "log": "Día 49: dos prospectores ingresan en la enfermería con fiebre alta. El laboratorio pide aislarlos. La sede lo deniega: «No hay motivo para alarmar a la colonia».",
   "outro": "<p><code>default</code> (0.0.0.0/0) es la ruta de último recurso: encaja con todo, pero pierde contra cualquier ruta más específica. Casi todos los equipos domésticos solo tienen la ruta de su propia red y esta.</p>",

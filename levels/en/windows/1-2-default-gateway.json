@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>According to dock control, every module in the colony (habitat, laboratory, maintenance…) connects to the main router, which is right next to your terminal. But your terminal has no route to any of them, and noting them down one by one would take for ever: the colony has dozens of networks.</p>"
+      "title": "Roll call",
+      "body": "<p>You can get in now, but the corridors are empty. Before wandering the colony blind, you decide to hold a roll call: one call to the three modules where there should be people, the habitat, the laboratory and maintenance. Anyone there only has to press a button.</p><p>The call does not go out. Every module connects to the main router, which is right next to your terminal, but your terminal has no route to any of them. Noting them down one by one would take for ever: the colony has dozens of networks.</p>"
     },
     {
       "title": "Too many networks",

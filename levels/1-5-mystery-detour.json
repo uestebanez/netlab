@@ -142,8 +142,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Llegas a la red de comunicaciones exteriores. La radiobaliza de emergencia responde, pero la antena de largo alcance no. Desde dentro de la colonia nadie ha podido hablar con el exterior en nueve días. Algo en tu tabla de rutas desvía ese tráfico.</p>"
+      "title": "Informar a la sede",
+      "body": "<p>Nadie responde dentro y los dos pacientes acabaron en el sector norte. Es hora de contárselo a la sede de Halvorsen-Kade, que es quien te ha enviado. Tu informe tiene que salir por la antena de largo alcance (<b>antena-srv</b>).</p><p>Pero no sale. La radiobaliza de emergencia responde y la antena no. Desde dentro de la colonia nadie ha podido hablar con el exterior en nueve días. Algo en tu tabla de rutas desvía ese tráfico.</p>"
     },
     {
       "title": "Detective de rutas",
@@ -181,6 +181,12 @@
     "Elimina la ruta que provoca el desvío; un parche que la esquive no basta."
   ],
   "hint": "Haz ping a 10.20.1.10 y fíjate en quién responde 'Destination Net Unreachable' (From ...). Después usa ip route get 10.20.1.10: ¿qué ruta de tu terminal manda ese tráfico a rt-emergencia, que no conoce esa red? Esa es la que sobra.",
+  "task": {
+    "text": "Enviando tu informe a la sede",
+    "waiting": "sin salida al exterior",
+    "done": ["Informe enviado", "Respuesta de la sede: «Recibido. La prioridad son los registros»"]
+  },
+  "logTitle": "Registro de la antena",
   "logSource": "antena-srv",
   "log": "La ruta que desviaba las comunicaciones no fue un error. La creó <code>hk-protocolo-7</code>, un bot de Halvorsen-Kade, con autorización de la sede central. Motivo: «contención».<br>Durante nueve días, cada llamada de socorro de la colonia acabó en un router que no sabía enviarla a ninguna parte. Nadie las oyó.",
   "outro": "<p>Diagnostica antes de tocar: ping para ver el síntoma, <code>ip route get</code> para ver qué ruta se usa y <code>ip route</code> para encontrar la culpable. Borrar la ruta que sobra suele ser mejor que añadir otra para esquivarla.</p>",

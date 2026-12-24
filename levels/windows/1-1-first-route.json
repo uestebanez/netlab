@@ -1,8 +1,8 @@
 {
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Te conectas a un terminal del muelle. La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. El servidor de control del muelle está al otro lado del router principal, pero este terminal ha perdido sus rutas: no sabe llegar.</p>"
+      "title": "La compuerta del muelle",
+      "body": "<p>Tu lanzadera ha atracado, pero la compuerta que separa el muelle del resto de la colonia está cerrada. Para entrar tienes que abrirla.</p><p>Te conectas a un terminal del muelle (<b>muelle-term</b>). La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. Desde ahí das la orden de abrir, pero la compuerta la maneja el servidor de control del muelle (<b>muelle-ctl</b>), que está al otro lado del router principal. Este terminal ha perdido sus rutas: no sabe llegar.</p><p>Enséñale el camino y la orden saldrá sola.</p>"
     },
     {
       "title": "Qué es una ruta",

@@ -145,8 +145,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>El servidor de la enfermería rechaza cualquier conexión que llegue por el router principal: solo acepta las que entran por el router de emergencia. Alguien lo configuró así en los últimos días. Haz que tu tráfico hacia la enfermería vaya por ahí, sin cortar el resto: el hábitat tiene que seguir llegando por el router principal.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino.</p>"
+      "title": "Las pulseras de los pacientes",
+      "body": "<p>Hay movimiento en el sector norte, pero no sabes de quién. Recuerda la nota del laboratorio: dos prospectores ingresaron en la enfermería con fiebre alta. Los pacientes llevan una pulsera médica que indica dónde están, y el servidor de la enfermería (<b>enfermeria-srv</b>) puede localizarlas.</p><p>El servidor rechaza tu petición. No acepta nada que llegue por el router principal: solo lo que entra por el router de emergencia. Alguien lo configuró así en los últimos días. Haz que tu tráfico hacia la enfermería vaya por ahí, sin cortar el resto: el hábitat tiene que seguir llegando por el router principal.</p><p>Que el ping funcione no basta: importa <b>por dónde</b> va. La animación del dibujo te muestra el camino.</p>"
     },
     {
       "title": "Varias rutas encajan a la vez",
@@ -184,6 +184,12 @@
     "La ruta por defecto de tu terminal sigue existiendo."
   ],
   "hint": "La ruta por defecto manda todo al router principal. Añade una ruta más específica solo para la red 10.0.9.0/24 (o solo para la dirección 10.0.9.5) cuyo gateway sea rt-emergencia en tu red (10.0.1.2). Ganará por tener un prefijo más largo.",
+  "task": {
+    "text": "Localizando las pulseras de los pacientes",
+    "waiting": "rechazado por la enfermería",
+    "done": ["2 pulseras localizadas", "Última posición: sector norte"]
+  },
+  "logTitle": "Historial de la enfermería",
   "logSource": "enfermeria-srv",
   "log": "Última entrada de la doctora Reyes: «El tráfico médico va por el router de emergencia. El principal ya no es nuestro».",
   "outro": "<p>Entre todas las rutas que encajan, gana la de prefijo más largo, no la primera ni la más reciente. Por eso una ruta por defecto puede convivir con excepciones más concretas.</p>",

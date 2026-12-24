@@ -2,8 +2,8 @@
   "title": "Your first route",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>You connect to a terminal on the dock. The last session is Technician Okafor's, from 9 days ago, and it is still open. The dock control server is on the other side of the main router, but this terminal has lost its routes: it does not know how to get there.</p>"
+      "title": "The dock gate",
+      "body": "<p>Your shuttle has docked, but the gate between the dock and the rest of the colony is shut. To get in, you have to open it.</p><p>You connect to a terminal on the dock (<b>muelle-term</b>). The last session is Technician Okafor's, from 9 days ago, and it is still open. From there you give the order to open, but the gate is run by the dock control server (<b>muelle-ctl</b>), which is on the other side of the main router. This terminal has lost its routes: it does not know how to get there.</p><p>Show it the way and the order will go out by itself.</p>"
     },
     {
       "title": "What a route is",
@@ -30,6 +30,12 @@
     "Reach the dock control server (muelle-ctl, 10.0.2.20) with ping."
   ],
   "hint": "Your terminal only knows its own network (10.0.1.0/24). It is missing a rule for the server's network, 10.0.2.0/24. The format is: ip route add <network> via <gateway>. Which neighbour of yours, on your network, knows the way out to the other one?",
+  "task": {
+    "text": "Opening the dock gate",
+    "waiting": "no route",
+    "done": ["Gate open", "Nobody is waiting on the other side"]
+  },
+  "logTitle": "Dock log",
   "log": "Day 47: the prospecting shuttle docks with samples from the north sector. HQ orders that they be kept off the inventory.",
   "outro": "<p>A route says “to reach this network, hand the packet to this neighbour”. And that neighbour (the gateway) must always be on a network you are already directly connected to.</p>"
 }

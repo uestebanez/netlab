@@ -87,8 +87,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Te conectas a un terminal del muelle. La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. El servidor de control del muelle está al otro lado del router principal, pero este terminal ha perdido sus rutas: no sabe llegar.</p>"
+      "title": "La compuerta del muelle",
+      "body": "<p>Tu lanzadera ha atracado, pero la compuerta que separa el muelle del resto de la colonia está cerrada. Para entrar tienes que abrirla.</p><p>Te conectas a un terminal del muelle (<b>muelle-term</b>). La última sesión es de la técnica Okafor, hace 9 días, y sigue abierta. Desde ahí das la orden de abrir, pero la compuerta la maneja el servidor de control del muelle (<b>muelle-ctl</b>), que está al otro lado del router principal. Este terminal ha perdido sus rutas: no sabe llegar.</p><p>Enséñale el camino y la orden saldrá sola.</p>"
     },
     {
       "title": "Qué es una ruta",
@@ -122,6 +122,12 @@
     "Llega con ping al servidor de control del muelle (muelle-ctl, 10.0.2.20)."
   ],
   "hint": "Tu terminal solo conoce su propia red (10.0.1.0/24). Falta una regla para la red del servidor, 10.0.2.0/24. El formato es: ip route add <red> via <gateway>. ¿Qué vecino tuyo, en tu red, sabe salir hacia la otra?",
+  "task": {
+    "text": "Abriendo la compuerta del muelle",
+    "waiting": "sin ruta",
+    "done": ["Compuerta abierta", "Al otro lado no hay nadie esperando"]
+  },
+  "logTitle": "Registro del muelle",
   "logSource": "muelle-ctl",
   "log": "Día 47: atraca la lanzadera de prospección con muestras del sector norte. La sede ordena que no consten en el inventario.",
   "outro": "<p>Una ruta dice «para llegar a esta red, entrega el paquete a este vecino». Y ese vecino (el gateway) tiene que estar siempre en una red a la que ya estás conectado directamente.</p>",

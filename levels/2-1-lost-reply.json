@@ -34,8 +34,8 @@
   ],
   "intro": [
     {
-      "title": "Situación",
-      "body": "<p>Has borrado el desvío y la antena vuelve a responder. Falta lo más importante: los 158 colonos. Si queda algún rastro de ellos, estará en el hábitat, donde vivían.</p><p>Hace un rato, su servidor (<b>hab-srv</b>) contestaba a tus pings. Ahora no. Sigue encendido y tus paquetes le llegan, pero de allí no vuelve nada.</p><p>Tú no has tocado esa máquina. Alguien, o algo, sí.</p>"
+      "title": "Una voz en el hábitat",
+      "body": "<p>La sede ha contestado, pero no ha preguntado por los 158 colonos. Tú sí quieres encontrarlos. Antes de ir al norte te queda un intento: el hábitat, donde vivían. En el pase de lista nadie pulsó el botón, pero quizá alguien oiga una voz. Has mandado un mensaje por megafonía.</p><p>El hábitat no confirma que haya sonado. Hace un rato, su servidor (<b>hab-srv</b>) contestaba a tus pings. Ahora no. Sigue encendido y tus paquetes le llegan, pero de allí no vuelve nada.</p><p>Tú no has tocado esa máquina. Alguien, o algo, sí.</p>"
     },
     {
       "title": "Un ping es ida y vuelta",
@@ -61,6 +61,12 @@
     "Haz que muelle-term, tu consola, llegue con ping a hab-srv (10.0.3.20)."
   ],
   "hint": "Con ping y con ssh directo desde muelle-term no llegas: hab-srv te oye, pero no sabe contestarte. Entra primero en la máquina vecina que comparte cable con hab-srv y salta desde ella. Una vez dentro de hab-srv, mira su tabla con ip route: tiene su propia red, pero ¿tiene alguna ruta para devolver paquetes a otras redes?",
+  "task": {
+    "text": "Llamando al hábitat por megafonía",
+    "waiting": "sin confirmación",
+    "done": ["Confirmado: el mensaje ha sonado en todo el hábitat", "Micrófonos: silencio"]
+  },
+  "logTitle": "Guardado en el hábitat",
   "logSource": "hab-srv",
   "log": "Día 51: Recibimos cada mensaje de la sede. Contestamos a todos. Ninguna respuesta salió de la colonia.",
   "outro": "<p>La respuesta también necesita una ruta de vuelta. Si no puedes entrar en la máquina que tienes que arreglar, salta desde un vecino que sí llegue.</p>",

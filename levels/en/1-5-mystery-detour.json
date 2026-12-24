@@ -2,8 +2,8 @@
   "title": "The mystery detour",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>You reach the external communications network. The emergency radio beacon answers, but the long-range antenna does not. For nine days, nobody inside the colony has been able to talk to the outside. Something in your routing table is sending that traffic off course.</p>"
+      "title": "Reporting to HQ",
+      "body": "<p>Nobody answers inside, and the two patients ended up in the north sector. It is time to tell Halvorsen-Kade headquarters, who sent you here. Your report has to go out through the long-range antenna (<b>antena-srv</b>).</p><p>But it does not go out. The emergency radio beacon answers and the antenna does not. For nine days, nobody inside the colony has been able to talk to the outside. Something in your routing table is sending that traffic off course.</p>"
     },
     {
       "title": "Route detective",
@@ -24,6 +24,12 @@
     "Remove the route that causes the detour; a patch that gets round it is not enough."
   ],
   "hint": "Ping 10.20.1.10 and see who replies “Destination Net Unreachable” (From ...). Then use ip route get 10.20.1.10: which route on your terminal sends that traffic to rt-emergencia, which does not know that network? That is the one to get rid of.",
+  "task": {
+    "text": "Sending your report to HQ",
+    "waiting": "no way out",
+    "done": ["Report sent", "HQ replies: “Received. The logs are the priority”"]
+  },
+  "logTitle": "Antenna log",
   "log": "The route that diverted communications was no mistake. It was created by <code>hk-protocolo-7</code>, a Halvorsen-Kade bot, with authorisation from central headquarters. Reason: “containment”.<br>For nine days, every distress call from the colony ended up at a router that had nowhere to send it. No one heard them.",
   "outro": "<p>Diagnose before you touch: ping to see the symptom, <code>ip route get</code> to see which route is used and <code>ip route</code> to find the culprit. Deleting the route that should not be there is usually better than adding another to get round it.</p>"
 }

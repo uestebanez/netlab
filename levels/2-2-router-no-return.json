@@ -46,7 +46,7 @@
   "intro": [
     {
       "title": "Rumbo al norte",
-      "body": "<p>Los sensores avisaron de movimiento en el sector norte, donde trabajaba el equipo de prospección. El sector tiene su propio router, <b>rt-norte</b>, enchufado al router principal por un cable propio: el <b>enlace norte</b> (10.0.7.0/24). Detrás de rt-norte está el almacén de muestras (<b>muestras-srv</b>, 10.30.1.20).</p><p>Prueba <code>ping 10.30.1.20</code>: no vuelve nada. Y sin embargo rt-principal sí sabe mandar paquetes al norte, y muestras-srv sí sabe mandar sus respuestas a rt-norte.</p>"
+      "body": "<p>En el hábitat no queda nadie. Todo lo demás apunta al sector norte: el movimiento, las pulseras y las muestras que la sede no quiso poner en el inventario. Esas muestras se guardan en el almacén del norte, y quieres ver qué son. Has dado la orden de abrir su puerta, pero la puerta no confirma.</p><p>El sector tiene su propio router, <b>rt-norte</b>, enchufado al router principal por un cable propio: el <b>enlace norte</b> (10.0.7.0/24). Detrás de rt-norte está el servidor del almacén (<b>muestras-srv</b>, 10.30.1.20).</p><p>Prueba <code>ping 10.30.1.20</code>: no vuelve nada. Y sin embargo rt-principal sí sabe mandar paquetes al norte, y muestras-srv sí sabe mandar sus respuestas a rt-norte.</p>"
     },
     {
       "title": "Todos los routers del camino",
@@ -64,6 +64,12 @@
     "Haz que muelle-term, tu consola, llegue con ping a muestras-srv (10.30.1.20)."
   ],
   "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu consola fallaría) y mira allí su tabla con ip route. ¿Qué vecino suyo lleva hacia tu red?",
+  "task": {
+    "text": "Abriendo la puerta del almacén norte",
+    "waiting": "la puerta no confirma",
+    "done": ["Puerta abierta", "Muestras en el almacén: 0 de 12"]
+  },
+  "logTitle": "Registro de la puerta",
   "logSource": "muestras-srv",
   "log": "Día 53: Llegan al almacén norte las muestras de la lanzadera, las que no constan en el inventario. Desde hoy, el personal de la colonia no puede entrar. Solo tienen acceso los bots de la sede. El último en abrir la puerta fue <code>hk-protocolo-7</code>.",
   "outro": "<p>La respuesta necesita ruta de vuelta en cada router del camino. Para encontrar el que falla, recorre la vuelta salto a salto.</p>",

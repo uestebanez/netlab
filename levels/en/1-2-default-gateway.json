@@ -2,8 +2,8 @@
   "title": "The default gateway",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>According to dock control, every module in the colony (habitat, laboratory, maintenance…) connects to the main router, which is right next to your terminal. But your terminal has no route to any of them, and noting them down one by one would take for ever: the colony has dozens of networks.</p>"
+      "title": "Roll call",
+      "body": "<p>You can get in now, but the corridors are empty. Before wandering the colony blind, you decide to hold a roll call: one call to the three modules where there should be people, the habitat, the laboratory and maintenance. Anyone there only has to press a button.</p><p>The call does not go out. Every module connects to the main router, which is right next to your terminal, but your terminal has no route to any of them. Noting them down one by one would take for ever: the colony has dozens of networks.</p>"
     },
     {
       "title": "Too many networks",
@@ -25,6 +25,12 @@
     "Use only one route added by hand (the ones Linux creates when the IP address is set up do not count)."
   ],
   "hint": "A single rule covers all three networks at once, without writing out each one. Use the word default instead of a prefix, and as the gateway the address of the main router on your network.",
+  "task": {
+    "text": "Roll call in habitat, laboratory and maintenance",
+    "waiting": "modules not connected",
+    "done": ["Roll call finished", "Answers: 0 of 158"]
+  },
+  "logTitle": "Laboratory note",
   "log": "Day 49: two prospectors are admitted to the infirmary with a high fever. The laboratory asks for them to be isolated. HQ refuses: “There is no reason to alarm the colony”.",
   "outro": "<p><code>default</code> (0.0.0.0/0) is the route of last resort: it matches everything, but loses to any more specific route. Almost every home device has only the route to its own network and this one.</p>"
 }

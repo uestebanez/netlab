@@ -2,8 +2,8 @@
   "title": "The most specific wins",
   "intro": [
     {
-      "title": "Situation",
-      "body": "<p>The infirmary server refuses any connection that arrives through the main router: it only accepts those that come in through the emergency router. Someone set it up that way in the last few days. Send your infirmary traffic that way, without cutting off the rest: the habitat must still be reached through the main router.</p><p>A ping that works is not enough: what matters is <b>which way</b> it goes. The animation in the drawing shows you the path.</p>"
+      "title": "The patients' wristbands",
+      "body": "<p>There is movement in the north sector, but you do not know who it is. Remember the laboratory note: two prospectors were admitted to the infirmary with a high fever. Patients wear a medical wristband that shows where they are, and the infirmary server (<b>enfermeria-srv</b>) can locate them.</p><p>The server refuses your request. It takes nothing that arrives through the main router: only what comes in through the emergency router. Someone set it up that way in the last few days. Send your infirmary traffic that way, without cutting off the rest: the habitat must still be reached through the main router.</p><p>A ping that works is not enough: what matters is <b>which way</b> it goes. The animation in the drawing shows you the path.</p>"
     },
     {
       "title": "Several routes match at once",
@@ -20,6 +20,12 @@
     "Your terminal's default route still exists."
   ],
   "hint": "The default route sends everything to the main router. Add a more specific route just for the network 10.0.9.0/24 (or just for the address 10.0.9.5) whose gateway is rt-emergencia on your network (10.0.1.2). It will win because its prefix is longer.",
+  "task": {
+    "text": "Locating the patients' wristbands",
+    "waiting": "refused by the infirmary",
+    "done": ["2 wristbands located", "Last position: north sector"]
+  },
+  "logTitle": "Infirmary records",
   "log": "Dr Reyes, last entry: “Medical traffic goes through the emergency router. The main one is not ours any more”.",
   "outro": "<p>Of all the routes that match, the one with the longest prefix wins, not the first one or the newest one. That is why a default route can live alongside more specific exceptions.</p>"
 }

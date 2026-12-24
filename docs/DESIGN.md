@@ -412,6 +412,8 @@ to hide what the prospecting team found; the player was sent to recover the data
   (`netlab.storyHidden.v1`). The "Historia" button reopens it.
 - Each challenge level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
   detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
+- Every challenge has a `task` (format in the level file section): want something → the network prevents it → fix it → it
+  happens. The log is what turns up on the way, not the prize.
 - Rule: the concept drives each level; the story adapts to it, never the other way round.
 
 ## Campaign roadmap (approved 2026-12-21, provisional)
@@ -483,6 +485,16 @@ Intro cards for each level (2-4 cards, Spanish): concept in plain words, an anal
 command, and what to look at in the drawing. Explain every technical term the first time it appears
 (prefix, mask, gateway, ARP, ICMP…). Outro: one sentence of "what you just learned".
 
+**Tasks.** The question of the group: where is everybody?
+
+| # | Task | What happens |
+|---|---|---|
+| 1 | Open the dock gate | It opens; nobody is waiting |
+| 2 | Roll call in habitat, laboratory and maintenance | 0 answers of 158 |
+| 3 | Look for movement with the outer sensors | Movement in the north sector |
+| 4 | Locate the wristbands of the two feverish prospectors (log of 1-2) | Last position: north sector |
+| 5 | Report to HQ through the antenna | HQ replies "the logs are the priority" and does not ask about the colonists: a hint of the ending, not to be confirmed before level 7 |
+
 ## Level group 2 — "El camino de vuelta" (approved 2026-12-21, not implemented)
 
 **Concept.** A ping is a round trip: the destination and every router on the way back need a route to the
@@ -494,9 +506,17 @@ Academia step 5; 2-1 carries a short reminder card ("`ssh` para entrar, `exit` p
 **Story.** The player heads to the north sector (sensores-srv reported movement there; the prospecting team
 worked there), behind its own router. The colonists received every HQ message and answered, but no reply left
 the colony: the level's concept told as story.
-Continuity: hab-srv answered pings in level 1 (1-2, 1-4) and is mute in 2-1. The "Situación" card of 2-1 uses this
+Continuity: hab-srv answered pings in level 1 (1-2, 1-4) and is mute in 2-1. The first card of 2-1 uses this
 as its hook ("Tú no has tocado esa máquina. Alguien, o algo, sí."): the network changes while the player is inside.
 Later levels must respect this thread; who or what does it stays unexplained until level 7.
+
+Tasks. The question of the group: what happened in the north?
+
+| # | Task | What happens |
+|---|---|---|
+| 1 | Call the habitat over the loudspeakers (the message arrives, the confirmation does not: the concept as story) | Played; the microphones pick up silence |
+| 2 | Open the north store | 0 of 12 samples left. Open thread: who took them |
+| 3 | Connect to the camera at the dig | The shaft is open, then the signal is lost: it leads to the blackout of 3-1 |
 
 **Address additions** (colony plan; no clash with level 1):
 
@@ -554,8 +574,7 @@ off by default in Linux and Windows, and a machine with it off still answers wha
 
 **Story.** rt-principal and rt-emergencia go dark right after 2-3 (both `downIn` group 3 on the map), so only the machines on the dock cable are reachable. Some of them
 have a second cable towards another module. The player improvises routers, then finds that `hk-protocolo-7` did the same.
-Every challenge has a `task`, so the story moves because the network works, not as a prize: want something → the network
-prevents it → fix it → it happens. Each one leads to the next:
+Tasks, each one leading to the next:
 
 | # | Task | What happens |
 |---|---|---|
@@ -563,7 +582,7 @@ prevents it → fix it → it happens. Each one leads to the next:
 | 2 | Start the backup generator | The lights come back; the panel shows the habitat at 0 % and the north sector at 94 % |
 | 3 | Give the habitat its power back, which hk-nodo keeps overriding | It lasts, and the habitat's power use starts rising |
 
-Open thread for group 4: what is using power in the habitat. Groups 1 and 2 have no tasks yet.
+Open thread for group 4: what is using power in the habitat.
 
 **Address additions:**
 
