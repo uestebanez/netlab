@@ -326,6 +326,17 @@ broken, so it can be true from the start without looking like progress.
 - Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
 - Own visual style: clean, light topology area, dark console, one accent colour. Keyboard focus stays in the console.
 
+## Usage statistics
+
+`js/stats.js` counts hits in GoatCounter (`netlab.goatcounter.com`, dashboard private to its owner) by requesting
+its counting endpoint with `sendBeacon`; no third-party script is loaded and no cookies are used.
+- One visit (`/`) per page load, and the events `<level id>/<system>/started` and `<level id>/<system>/solved`.
+- A level counts as started when it is shown and not yet solved in that system. It counts as solved only if it was
+  counted as started since the page loaded, so replays do not distort the comparison. Each one is sent once per load.
+- What the player types is never sent. A footer line says what is counted.
+- Development copies (localhost and private addresses) send nothing: they write the address with `console.debug`.
+- A blocked or failed request never affects the game.
+
 ## Level file format
 
 ```json

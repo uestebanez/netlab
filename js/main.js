@@ -10,6 +10,7 @@ import { createTopology } from './ui/topology.js';
 import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
 import { showMap } from './ui/map.js';
+import { countVisit, countLevelStarted, countLevelSolved } from './stats.js';
 import {
   t,
   getLanguage,
@@ -304,6 +305,9 @@ function applyView(view, options = {}) {
   }
   tutor.setGoals(view.goalStates);
   tutor.setStatus({ canUndo: view.canUndo });
+  if (view.justSolved) {
+    countLevelSolved(view.level.id, game.getSystem());
+  }
   if (view.justSolved && cachedIndex !== null) {
     tutor.showOutro(buildOutroData(cachedIndex, view));
     renderLocation(cachedIndex);
@@ -538,6 +542,9 @@ async function startLevel(id) {
     renderLocation(cachedIndex);
     renderTabs(cachedIndex);
     document.title = `netlab - ${shownLevel.title}`;
+    if (game.getProgress().solved[view.level.id] === undefined) {
+      countLevelStarted(view.level.id, game.getSystem());
+    }
     terminal.focus();
     if (language !== getLanguage()) {
       refreshTexts();
@@ -675,4 +682,5 @@ for (const button of document.querySelectorAll('.system-option')) {
 }
 renderSystemSwitch();
 
+countVisit();
 boot();
