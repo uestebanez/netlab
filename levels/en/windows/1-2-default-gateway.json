@@ -10,7 +10,7 @@
     },
     {
       "title": "How to write it",
-      "body": "<p>You write it with the network <code>0.0.0.0</code> and the mask <code>0.0.0.0</code> (the <b>mask</b> says which part of the address is the network):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>That mask means “zero bits have to match” (it is the <code>/0</code>), so it fits any address in the world. As always, the last item is the <b>gateway</b>: the neighbour that receives the packets, and it must be on a network you are connected to.</p><p>Careful: it is the route of <i>last resort</i>. If another route matches the destination better, the other one wins (you will see this in challenge 4).</p>"
+      "body": "<p>You write it with the network <code>0.0.0.0</code> and the mask <code>0.0.0.0</code> (the <b>mask</b> says which part of the address is the network):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>That mask means “zero bits have to match” (it is the <code>/0</code>), so it fits any address in the world. As always, the last item is the <b>gateway</b>: the neighbour that receives the packets, and it must be on a network you are connected to.</p><p>Careful: it is the route of <i>last resort</i>. If another route matches the destination better, the other one wins (you will see this in challenge 5).</p>"
     },
     {
       "title": "Look at the drawing",

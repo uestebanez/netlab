@@ -10,7 +10,7 @@
     },
     {
       "title": "Cómo se escribe",
-      "body": "<p>Se escribe con la red <code>0.0.0.0</code> y la máscara <code>0.0.0.0</code> (la <b>máscara</b> dice qué parte de la dirección es la red):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>Esa máscara significa «cero bits tienen que coincidir» (es el <code>/0</code>), así que encaja con cualquier dirección del mundo. Como siempre, lo último es la <b>puerta de enlace</b>: el vecino que recibe los paquetes, y debe estar en una red a la que estés conectado.</p><p>Ojo: es la ruta de <i>último recurso</i>. Si otra ruta encaja mejor con el destino, gana la otra (lo verás en el reto 4).</p>"
+      "body": "<p>Se escribe con la red <code>0.0.0.0</code> y la máscara <code>0.0.0.0</code> (la <b>máscara</b> dice qué parte de la dirección es la red):</p><p><code>route add 0.0.0.0 mask 0.0.0.0 192.168.1.1</code></p><p>Esa máscara significa «cero bits tienen que coincidir» (es el <code>/0</code>), así que encaja con cualquier dirección del mundo. Como siempre, lo último es la <b>puerta de enlace</b>: el vecino que recibe los paquetes, y debe estar en una red a la que estés conectado.</p><p>Ojo: es la ruta de <i>último recurso</i>. Si otra ruta encaja mejor con el destino, gana la otra (lo verás en el reto 5).</p>"
     },
     {
       "title": "Mira el dibujo",

@@ -1,0 +1,32 @@
+{
+  "title": "The empty table",
+  "intro": [
+    {
+      "title": "Someone does not want you to look",
+      "body": "<p>Something is moving in the north sector. Next to the sensors there is an outdoor camera, and its server (<b>camaras-srv</b>) keeps the images. You ask for the one from that night.</p><p>The download starts and is cut off. Your terminal can no longer reach anything, not even the main router right next to it. Someone has deleted all its routes while you were watching. The order did not come from your keyboard.</p>"
+    },
+    {
+      "title": "You have an address, but no routes",
+      "body": "<p>Type <code>ip addr</code>: your address is still there, <code>10.0.1.10/24</code>. Type <code>ip route</code>: nothing comes out.</p><p>When an address is set, Linux creates the route to your own network by itself. From then on, to send a packet it <b>only looks at the routing table</b>. If that route is deleted, Linux does not create it again, even though the cable is still plugged in.</p><p><b>Analogy:</b> a mail carrier who only reads the signs. Take down the one for your street, and they do not know which door to leave through, even though the door is still there.</p>"
+    },
+    {
+      "title": "First the door, then the neighbour",
+      "body": "<ul><li><code>via</code> says <b>who</b> to hand the packet to.</li><li><code>dev</code> says <b>which interface</b> to leave through.</li></ul><p>To accept a route with <code>via</code>, Linux must already know how to reach that neighbour. If it does not, it replies <code>Error: Nexthop has invalid gateway.</code></p><p>A route to your own cable is written without <code>via</code>:</p><p><code>ip route add 192.168.1.0/24 dev eth0</code></p>"
+    }
+  ],
+  "goalText": [
+    "Reach the camera server (camaras-srv, 10.0.6.30) with ping."
+  ],
+  "hint": "You need two routes, and the order matters. First the one to your own network (10.0.1.0/24), without via. Then the one that hands everything else to rt-principal (10.0.1.1).",
+  "task": {
+    "text": "Downloading the image from the outdoor camera",
+    "waiting": "download interrupted",
+    "done": [
+      "Image received",
+      "Two people walking north"
+    ]
+  },
+  "logTitle": "Camera log",
+  "log": "Day 50, 03:12: two people walk north without outdoor suits. It is 61 degrees below zero outside. They are not running.",
+  "outro": "<p>A route with <code>via</code> relies on another one that says how to reach that neighbour. You do not usually notice, because Linux creates the one to your network when the address is set.</p>"
+}

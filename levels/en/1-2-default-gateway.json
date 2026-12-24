@@ -11,7 +11,7 @@
     },
     {
       "title": "How to write it",
-      "body": "<p>You write it with the word <code>default</code> instead of the prefix:</p><p><code>ip route add default via 192.168.1.1</code></p><p><code>default</code> is the same as <code>0.0.0.0/0</code>. That <code>/0</code> means “zero bits have to match”, so it fits any address in the world. As always, what follows <code>via</code> is the <b>gateway</b>: the neighbour that receives the packets, and it must be on a network you are connected to.</p><p>Careful: it is the route of <i>last resort</i>. If another route matches the destination better, the other one wins (you will see this in challenge 4).</p>"
+      "body": "<p>You write it with the word <code>default</code> instead of the prefix:</p><p><code>ip route add default via 192.168.1.1</code></p><p><code>default</code> is the same as <code>0.0.0.0/0</code>. That <code>/0</code> means “zero bits have to match”, so it fits any address in the world. As always, what follows <code>via</code> is the <b>gateway</b>: the neighbour that receives the packets, and it must be on a network you are connected to.</p><p>Careful: it is the route of <i>last resort</i>. If another route matches the destination better, the other one wins (you will see this in challenge 5).</p>"
     },
     {
       "title": "Look at the drawing",

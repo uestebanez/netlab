@@ -134,7 +134,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {string} title - Level title (Spanish).
  * @property {string} console - Name of the host whose console the player uses.
  * @property {{id: string, label: string, from: number[], to: number[]}[]} segments - Segments with drawing coordinates.
- * @property {{name: string, pos: number[], forward: boolean, interfaces: {name: string, address: string, segment: string}[], routes: string[]}[]} hosts - Hosts.
+ * @property {{name: string, pos: number[], forward: boolean, connectedRoutes?: boolean, interfaces: {name: string, address: string, segment: string}[], routes: string[]}[]} hosts - Hosts. `connectedRoutes: false` starts the host without the routes of its own networks, as if someone had deleted them.
  * @property {{title: string, body: string}[]} intro - Intro cards (basic HTML bodies).
  * @property {Goal[]} goals - Goals; all must hold.
  * @property {string[]} goalText - Spanish text of each goal.
@@ -212,15 +212,17 @@ export function createNetwork(level) {
         segment: ifDef.segment,
         forward: Boolean(def.forward),
       });
-      host.routes.push({
-        dst: networkAddress(parsed.ip, parsed.prefixLen),
-        prefixLen: parsed.prefixLen,
-        via: null,
-        dev: ifDef.name,
-        proto: 'kernel',
-        scope: 'link',
-        src: parsed.ip,
-      });
+      if (def.connectedRoutes !== false) {
+        host.routes.push({
+          dst: networkAddress(parsed.ip, parsed.prefixLen),
+          prefixLen: parsed.prefixLen,
+          via: null,
+          dev: ifDef.name,
+          proto: 'kernel',
+          scope: 'link',
+          src: parsed.ip,
+        });
+      }
     }
     network.hosts.push(host);
   }

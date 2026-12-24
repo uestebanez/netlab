@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "Alguien no quiere que mires",
+      "body": "<p>Algo se mueve en el sector norte. Junto a los sensores hay una cámara exterior, y su servidor (<b>camaras-srv</b>) guarda las imágenes. Pides la de esa noche.</p><p>La descarga empieza y se corta. Tu terminal ya no llega a ninguna parte, ni siquiera al router principal, que está a su lado. Alguien ha borrado todas sus rutas mientras mirabas. La orden no ha salido de tu teclado.</p>"
+    },
+    {
+      "title": "Tienes dirección, pero no rutas",
+      "body": "<p>Escribe <code>ipconfig</code>: tu dirección sigue ahí, <code>10.0.1.10</code>. Escribe <code>route print</code>: no aparece ninguna fila para <code>10.0.1.0</code>.</p><p>Al poner una dirección, Windows crea solo la ruta de tu propia red. A partir de ahí, para enviar un paquete <b>solo mira la tabla de rutas</b>. Si esa ruta se borra, no la vuelve a crear, aunque el cable siga enchufado.</p><p><b>Analogía:</b> el cartero solo lee los carteles. Si quitas el de tu calle, no sabe por qué puerta salir, aunque la puerta siga ahí.</p>"
+    },
+    {
+      "title": "Primero la puerta, después el vecino",
+      "body": "<p>Para aceptar una ruta hacia un router, Windows tiene que saber ya cómo llegar a él. Si no, responde que «la puerta de enlace no está en la misma red que la interfaz».</p><p>Para decir «esta red está en mi cable», pon <b>tu propia dirección</b> como puerta de enlace. Si la tuya fuera 192.168.1.34:</p><p><code>route add 192.168.1.0 mask 255.255.255.0 192.168.1.34</code></p><p>En <code>route print</code> saldrá como <code>En vínculo</code>.</p>"
+    }
+  ],
+  "hint": "Hacen falta dos rutas, y el orden importa. Primero la de tu propia red (10.0.1.0), con tu propia dirección (10.0.1.10) como puerta de enlace. Después, la que entrega el resto a rt-principal (10.0.1.1).",
+  "outro": "<p>Una ruta hacia un router se apoya en otra que dice cómo llegar a él. Normalmente no lo notas, porque Windows crea la de tu red al poner la dirección.</p>"
+}

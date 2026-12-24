@@ -1,0 +1,145 @@
+{
+  "id": "1-6-empty-table",
+  "title": "La tabla vacía",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        230,
+        140
+      ],
+      "to": [
+        230,
+        260
+      ]
+    },
+    {
+      "id": "lan2",
+      "label": "10.0.6.0/24",
+      "from": [
+        530,
+        90
+      ],
+      "to": [
+        530,
+        310
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [
+        90,
+        200
+      ],
+      "forward": false,
+      "connectedRoutes": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "rt-principal",
+      "pos": [
+        380,
+        200
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth5",
+          "address": "10.0.6.1/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "sensores-srv",
+      "pos": [
+        670,
+        130
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.6.20/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.6.1"
+      ]
+    },
+    {
+      "name": "camaras-srv",
+      "pos": [
+        670,
+        270
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.6.30/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.6.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Alguien no quiere que mires",
+      "body": "<p>Algo se mueve en el sector norte. Junto a los sensores hay una cámara exterior, y su servidor (<b>camaras-srv</b>) guarda las imágenes. Pides la de esa noche.</p><p>La descarga empieza y se corta. Tu terminal ya no llega a ninguna parte, ni siquiera al router principal, que está a su lado. Alguien ha borrado todas sus rutas mientras mirabas. La orden no ha salido de tu teclado.</p>"
+    },
+    {
+      "title": "Tienes dirección, pero no rutas",
+      "body": "<p>Escribe <code>ip addr</code>: tu dirección sigue ahí, <code>10.0.1.10/24</code>. Escribe <code>ip route</code>: no sale nada.</p><p>Al poner una dirección, Linux crea solo la ruta de tu propia red. A partir de ahí, para enviar un paquete <b>solo mira la tabla de rutas</b>. Si esa ruta se borra, no la vuelve a crear, aunque el cable siga enchufado.</p><p><b>Analogía:</b> el cartero solo lee los carteles. Si quitas el de tu calle, no sabe por qué puerta salir, aunque la puerta siga ahí.</p>"
+    },
+    {
+      "title": "Primero la puerta, después el vecino",
+      "body": "<ul><li><code>via</code> dice <b>a quién</b> entregar el paquete.</li><li><code>dev</code> dice <b>por qué interfaz</b> salir.</li></ul><p>Para aceptar una ruta con <code>via</code>, Linux tiene que saber ya cómo llegar a ese vecino. Si no lo sabe, responde <code>Error: Nexthop has invalid gateway.</code></p><p>Una ruta hacia tu propio cable se escribe sin <code>via</code>:</p><p><code>ip route add 192.168.1.0/24 dev eth0</code></p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.0.6.30"
+    }
+  ],
+  "goalText": [
+    "Llega con ping al servidor de las cámaras (camaras-srv, 10.0.6.30)."
+  ],
+  "hint": "Hacen falta dos rutas, y el orden importa. Primero la de tu propia red (10.0.1.0/24), sin via. Después, la que entrega el resto a rt-principal (10.0.1.1).",
+  "task": {
+    "text": "Descargando la imagen de la cámara exterior",
+    "waiting": "descarga interrumpida",
+    "done": [
+      "Imagen recibida",
+      "Dos personas caminan hacia el norte"
+    ]
+  },
+  "logTitle": "Registro de la cámara",
+  "logSource": "camaras-srv",
+  "log": "Día 50, 03:12: dos personas caminan hacia el norte sin traje de exterior. Fuera hay 61 grados bajo cero. No corren.",
+  "outro": "<p>Una ruta con <code>via</code> se apoya en otra que dice cómo llegar a ese vecino. Normalmente no lo notas, porque Linux crea la de tu red al poner la dirección.</p>",
+  "optimal": 2
+}

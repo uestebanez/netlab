@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "Someone does not want you to look",
+      "body": "<p>Something is moving in the north sector. Next to the sensors there is an outdoor camera, and its server (<b>camaras-srv</b>) keeps the images. You ask for the one from that night.</p><p>The download starts and is cut off. Your terminal can no longer reach anything, not even the main router right next to it. Someone has deleted all its routes while you were watching. The order did not come from your keyboard.</p>"
+    },
+    {
+      "title": "You have an address, but no routes",
+      "body": "<p>Type <code>ipconfig</code>: your address is still there, <code>10.0.1.10</code>. Type <code>route print</code>: there is no row for <code>10.0.1.0</code>.</p><p>When an address is set, Windows creates the route to your own network by itself. From then on, to send a packet it <b>only looks at the routing table</b>. If that route is deleted, Windows does not create it again, even though the cable is still plugged in.</p><p><b>Analogy:</b> a mail carrier who only reads the signs. Take down the one for your street, and they do not know which door to leave through, even though the door is still there.</p>"
+    },
+    {
+      "title": "First the door, then the neighbour",
+      "body": "<p>To accept a route to a router, Windows must already know how to reach it. If it does not, it replies that “the gateway does not lie on the same network as the interface”.</p><p>To say “this network is on my cable”, use <b>your own address</b> as the gateway. If yours were 192.168.1.34:</p><p><code>route add 192.168.1.0 mask 255.255.255.0 192.168.1.34</code></p><p><code>route print</code> will show it as <code>On-link</code>.</p>"
+    }
+  ],
+  "hint": "You need two routes, and the order matters. First the one to your own network (10.0.1.0), with your own address (10.0.1.10) as the gateway. Then the one that hands everything else to rt-principal (10.0.1.1).",
+  "outro": "<p>A route to a router relies on another one that says how to reach it. You do not usually notice, because Windows creates the one to your network when the address is set.</p>"
+}

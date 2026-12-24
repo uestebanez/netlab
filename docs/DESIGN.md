@@ -203,6 +203,7 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | 1-1 | `route add 10.0.2.0 mask 255.255.255.0 10.0.1.1` |
 | 1-2 | `route add 0.0.0.0 mask 0.0.0.0 10.0.1.1` |
 | 1-3 | `route delete 10.0.6.0` and `route add … 10.0.1.1`. |
+| 1-6 | `route add 10.0.1.0 mask 255.255.255.0 10.0.1.10` (own address as gateway = On-link), then the default route. |
 | 1-4 | `route add 10.0.9.0 mask 255.255.255.0 10.0.1.2`; `tracert` shows which router it uses. |
 | 1-5 | `tracert` stops at rt-emergencia; `route delete 10.20.0.0`. |
 | 2-1, 2-2 | Default route on hab-srv and rt-norte. |
@@ -238,6 +239,8 @@ No route was added or changed. Still to check while implementing:
   one (they need an administrator console and touch the real table; use a virtual machine).
 - `tracert` to an address nobody has on the own cable: the game prints the documented message (host unreachable,
   from the own address), but the Windows 11 used for the checks printed asterisks. The 2-3 card mentions both.
+- 1-6: whether a real Windows rejects a route through a router when the on-link route of its own network has been
+  deleted. The game rejects it; the check cuts the network of the computer, so use a virtual machine.
 - `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
 - The `cmd` prompt inside an `ssh` session.
 - Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
@@ -382,6 +385,7 @@ its counting endpoint with `sendBeacon`; no third-party script is loaded and no 
 }
 ```
 Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
+A host with `"connectedRoutes": false` starts without the routes of its own networks, as if someone had deleted them (1-6).
 `task` (optional) is what the player is trying to do in the story: a strip under the title shows `text` and, while the
 goals are not met, `waiting` (why it is stuck). When they are met it happens by itself: the strip turns green with the
 first line of `done`, and the outro card shows every line of `done`, one after another, then the log, then the lesson.
@@ -505,12 +509,18 @@ All levels: console on A; routers forward and already know how to return traffic
    Ping gives *Destination Host Unreachable*. Solution: `ip route replace 10.0.2.0/24 via 10.0.1.1`.
    Concept: a route without `via` means "the destination is on this cable, ask for it directly (ARP)";
    with `via`, A asks for the router instead. ARP explained in one plain sentence.
-4. **Gana el más específico** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. `lan9 10.0.9.0/24`: R1 eth1 .1,
+4. **La tabla vacía** (`1-6-empty-table`, played fourth) — muelle-term has its address but an empty table
+   (`connectedRoutes: false`). Goal: ping muelle-term → 10.0.6.30 (camaras-srv, next to sensores-srv). Solution:
+   `ip route add 10.0.1.0/24 dev eth0`, then the default route through 10.0.1.1 (optimal 2). Concept: a route with
+   `via` is only accepted when another route already says how to reach that neighbour. The table must start empty:
+   Linux checks this when the route is added, so a default route that already exists keeps working. The id is out of
+   order for the same reason as 0-6.
+5. **Gana el más específico** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. `lan9 10.0.9.0/24`: R1 eth1 .1,
    R2 eth1 .2, S .5 (S `default via 10.0.9.2`). `lan2 10.0.2.0/24`: R1 eth2 .1, W .20 (W `default via 10.0.2.1`).
    R2 has `default via 10.0.9.1`. A starts with `default via 10.0.1.1`. Goals: ping 10.0.9.5 via R2;
    ping 10.0.2.20; `routeExists default` on A. Solution: `ip route add 10.0.9.0/24 via 10.0.1.2`
    (or `10.0.9.5/32`). Concept: longest prefix match.
-5. **El desvío misterioso** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. R1 eth1 `10.20.1.1/24` with S1 .10;
+6. **El desvío misterioso** — `lan1 10.0.1.0/24`: A .10, R1 .1, R2 .2. R1 eth1 `10.20.1.1/24` with S1 .10;
    R2 eth1 `10.20.2.1/24` with S2 .10. S1/S2 default via their router. R1 and R2 have no route to each
    other's server LAN (only connected + nothing else). A starts with `default via 10.0.1.1`,
    `10.20.0.0/16 via 10.0.1.2`, `10.20.2.0/24 via 10.0.1.2`. Ping S1 fails with
@@ -529,8 +539,9 @@ command, and what to look at in the drawing. Explain every technical term the fi
 | 1 | Open the dock gate | It opens; nobody is waiting |
 | 2 | Roll call in habitat, laboratory and maintenance | 0 answers of 158 |
 | 3 | Look for movement with the outer sensors | Movement in the north sector |
-| 4 | Locate the wristbands of the two feverish prospectors (log of 1-2) | Last position: north sector |
-| 5 | Report to HQ through the antenna | HQ replies "the logs are the priority" and does not ask about the colonists: a hint of the ending, not to be confirmed before level 7 |
+| 4 | Download the image of the outdoor camera (1-6) | Two people walking north without outdoor suits; someone emptied the terminal's table meanwhile |
+| 5 | Locate the wristbands of the two feverish prospectors (log of 1-2) | Last position: north sector |
+| 6 | Report to HQ through the antenna | HQ replies "the logs are the priority" and does not ask about the colonists: a hint of the ending, not to be confirmed before level 7 |
 
 ## Level group 2 — "El camino de vuelta" (approved 2026-12-21, not implemented)
 

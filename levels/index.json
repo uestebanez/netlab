@@ -49,6 +49,10 @@
           "title": "¿Directo o por router?"
         },
         {
+          "id": "1-6-empty-table",
+          "title": "La tabla vacía"
+        },
+        {
           "id": "1-4-most-specific",
           "title": "Gana el más específico"
         },
