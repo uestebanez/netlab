@@ -6,6 +6,7 @@
  */
 
 import { t } from '../i18n.js';
+import { createLogHead } from './log.js';
 
 /**
  * Callbacks the tutor uses to talk to the rest of the app.
@@ -315,12 +316,11 @@ export function createTutor(root, handlers) {
     }
     if (level.log) {
       const log = el('div', 'card-log');
-      const logTitle = el('h4', 'card-log-title', level.logTitle ?? t('tutor.log'));
-      if (level.logSource) {
-        // Host names keep their real (lower) case, unlike the upper-case title.
-        logTitle.append(document.createTextNode(' · '), el('span', 'card-log-source', level.logSource));
+      const source = level.hosts.find((host) => host.name === level.logSource);
+      if (source !== undefined) {
+        log.append(createLogHead(source));
       }
-      log.append(logTitle);
+      log.append(el('p', 'card-log-title', level.logTitle ?? t('tutor.log')));
       const entry = el('p', 'card-log-text');
       entry.innerHTML = level.log;
       log.append(entry);

@@ -1114,10 +1114,31 @@ html[lang="en"] .flag-uk {
   cursor: pointer;
 }
 
+/* Heading of a log, in the victory card and in the map: a solid bar across the top of its box. */
+.log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin: -10px -12px 10px;
+  padding: 6px 12px;
+  background: var(--term-prompt);
+  color: #04120a;
+  font-family: var(--tech);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.log-head-origin {
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
 .card-log {
   margin: 14px 0 0;
   padding: 10px 12px;
-  border-left: 3px solid var(--term-line);
+  border: 1px solid var(--term-line);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--mono);
@@ -1267,11 +1288,6 @@ html[lang="en"] .flag-uk {
     padding: 18px 18px;
     font-size: 13px;
   }
-}
-
-.card-log-source {
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 /* Colony map overlay: hand-drawn map, revealed by solved levels, plus the diary of logs. */
@@ -1451,25 +1467,12 @@ html[lang="en"] .flag-uk {
 .map-log {
   margin-top: 10px;
   padding: 10px 12px;
-  border-left: 3px solid var(--term-line);
+  border: 1px solid var(--term-line);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--mono);
   font-size: 12.5px;
   line-height: 1.5;
-}
-
-.map-log-title {
-  margin-bottom: 4px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.map-log-source {
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .map-log-text,

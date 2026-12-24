@@ -142,7 +142,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {string} outro - Spanish closing sentence.
  * @property {{text: string, waiting: string, done: string[]}} [task] - What the player is trying to do in the story:
  *   the task, why it is stuck and what happens, line by line, when the goals are met.
- * @property {string} [logTitle] - Title of the recovered log in the victory card ("Registro recuperado" by default).
+ * @property {string} [logTitle] - Small title over the text of the log in the victory card ("Registro recuperado" by default).
  * @property {number} optimal - Minimum number of state-changing commands (unused by the game).
  * @property {boolean} [optional] - True for tutorial levels the player may skip (the intro then offers "Ir al <next group tab>").
  */

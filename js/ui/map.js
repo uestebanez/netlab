@@ -6,6 +6,7 @@
  */
 
 import { t } from '../i18n.js';
+import { createLogHead } from './log.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -133,11 +134,10 @@ export function showMap(data) {
       logBox.append(el('p', 'map-log-empty', t('map.pickMachine')));
       return;
     }
-    const title = el('div', 'map-log-title', `${t('map.logTitle')} · `);
-    title.append(el('span', 'map-log-source', host));
+    const source = map.nodes.find((node) => node.name === host);
     const text = el('p', 'map-log-text');
     text.innerHTML = logsByHost[host].html;
-    logBox.append(title, text);
+    logBox.append(createLogHead({ name: host, forward: source.kind === 'router' }), text);
   }
 
   for (const node of map.nodes) {

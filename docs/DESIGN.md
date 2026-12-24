@@ -440,6 +440,8 @@ to hide what the prospecting team found; the player was sent to recover the data
 - The opening transmission (`levels/story.json`: `header`, `paragraphs`, `signature`) opens by itself as an
   overlay on the first challenge level (non-optional) reached in each visit, with a "No volver a mostrar" checkbox stored in `localStorage`
   (`netlab.storyHidden.v1`). The "Historia" button reopens it.
+  It is written by HQ before the player lands: it only tells what HQ would know and admit, and says that the logs are
+  the priority, which HQ repeats in 1-5.
 - Each challenge level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
   detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
 - Every challenge has a `task` (format in the level file section): want something → the network prevents it → fix it → it
