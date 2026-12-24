@@ -10,6 +10,7 @@ import { createTopology } from './ui/topology.js';
 import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
 import { showMap } from './ui/map.js';
+import { isSoundOn, setSoundOn, playSound } from './sounds.js';
 import { countVisit, countLevelStarted, countLevelSolved } from './stats.js';
 import {
   t,
@@ -57,6 +58,9 @@ function handleCommand(line) {
   const outcome = game.run(line);
   // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
   const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
+  // ping and ip route get sound like a sonar; ssh moves its packet in silence.
+  const onEvent = /^\s*ssh(\.exe)?\s/i.test(line) ? undefined : playSound;
+  let animation = Promise.resolve();
   let clear = false;
   let dimLines = [];
   for (const effect of outcome.effects) {
@@ -72,11 +76,14 @@ function handleCommand(line) {
           topology.setConsoleHost(currentView.consoleHost);
         });
       } else {
-        topology.animate(effect);
+        animation = topology.animate(effect, { onEvent });
       }
     }
   }
   applyView(outcome.view);
+  if (outcome.view.justSolved) {
+    animation.then(() => playSound('solved'));
+  }
   return { output: outcome.output, clear, dimLines };
 }
 
@@ -666,6 +673,16 @@ const storyButton = document.getElementById('story-button');
 storyButton.addEventListener('mousedown', (event) => event.preventDefault());
 storyButton.addEventListener('click', () => {
   openStory();
+});
+
+const soundButton = document.getElementById('sound-button');
+soundButton.setAttribute('aria-pressed', String(isSoundOn()));
+soundButton.addEventListener('mousedown', (event) => event.preventDefault());
+soundButton.addEventListener('click', () => {
+  setSoundOn(!isSoundOn());
+  soundButton.setAttribute('aria-pressed', String(isSoundOn()));
+  // Lets the player hear what was switched on, and check the volume.
+  playSound('sent');
 });
 
 const languageButton = document.getElementById('language-button');

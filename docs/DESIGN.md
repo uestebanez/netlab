@@ -325,7 +325,21 @@ broken, so it can be true from the start without looking like progress.
   (`log`, `logSource`), never duplicated in the map file. Addresses in the map file are written by hand and must
   match the levels. A new level adds its machines to this file.
 - Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
-- Own visual style: clean, light topology area, dark console, one accent colour. Keyboard focus stays in the console.
+- Figures (`js/ui/figures.js`): the outline of a machine says what it is, so it is readable without colour or text.
+  Terminal: a monitor with keyboard (green). Router: a low, wide box with lights and two antennas (cyan). Server: a tall rack (amber) with
+  the emblem of its colony module. A server that forwards packets keeps its rack, turns cyan and grows side arrows.
+  `hk-nodo` has its own red outline. White corner brackets and "estás aquí" mark the machine the console is on. In every text the player reads, the word is "terminal", never "consola". A new terminal or a new
+  emblem is added to the `MACHINES` table; any other new host is drawn as a router (`forward`) or a plain server.
+- The name goes under the figure. `"nameSide": "top"` on a host puts it above (when a link leaves downwards) and
+  `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
+- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `ip route get` sound like a submarine sonar when
+  the packet leaves (a tone in a long reverberation). The same sonar sounds far away when the reply of a ping arrives, and
+  a low thud where a packet is lost. Solving a level plays three notes. The speaker button of the top bar switches the
+  sound; it starts on and the choice is stored in `netlab.sound.v1`.
+- Own visual style: cyberpunk (the genre, with original drawings and no downloaded fonts). Black panels separated by a
+  dark gutter; each has a frame with a cut corner in its own colour: green console (grey in Windows mode), cyan network,
+  magenta explanations, and a yellow line under the top bar. Yellow marks where you are and the main action. The colours
+  are variables at the top of `css/style.css`. Keyboard focus stays in the console.
 
 ## Usage statistics
 

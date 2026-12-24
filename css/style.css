@@ -964,7 +964,42 @@ html[data-system="windows"] .console-out:not(.note) {
 }
 
 .topbar-btn:hover {
-  border-color: #3bc9db;
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+/* Sound switch: a speaker with waves when it is on, crossed out when it is off. */
+.sound-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 8px;
+}
+
+.sound-button[aria-pressed="false"] {
+  border-color: #4b606d;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.sound-icon {
+  display: block;
+  width: 20px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-speaker {
+  fill: currentColor;
+}
+
+.sound-button[aria-pressed="false"] .sound-waves,
+.sound-button[aria-pressed="true"] .sound-muted {
+  display: none;
 }
 
 /* Language switch: flag of the language it leads to, plus its code. */

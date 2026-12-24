@@ -403,9 +403,10 @@ export function createTopology(root) {
    * @param {string} kind - "request" or "reply" (CSS class of the dot).
    * @param {number} token - Animation token.
    * @param {boolean} [markHit] - When true (default), the host that receives the packet is marked as reached.
+   * @param {function(PacketEvent): void} [notify] - Told when a reply arrives or the packet is lost.
    * @returns {Promise<void>} Resolves when the path has been played.
    */
-  async function playTrace(traceResult, kind, token, markHit = true) {
+  async function playTrace(traceResult, kind, token, markHit = true, notify = () => {}) {
     const hops = traceResult.hops;
     const start = hostPos[hops[0].host];
     const dot = svgEl('circle', { cx: start[0], cy: start[1], r: 7, class: `packet ${kind}` });
@@ -421,25 +422,37 @@ export function createTopology(root) {
       if (markHit) {
         hostGroups[last.host].classList.add('hit');
       }
+      if (kind === 'reply') {
+        notify('returned');
+      }
       await sleep(350);
       dot.remove();
     } else {
       dot.remove();
       showFailure(last.host, traceResult.outcome);
+      notify('lost');
     }
   }
 
   /**
+   * What happens to a packet on its way: it leaves, its reply gets back, or it is lost.
+   * @typedef {'sent'|'returned'|'lost'} PacketEvent
+   */
+
+  /**
    * Animates the packet path of a command (ping, ip route get or ssh).
    * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null)}} effect - The "animate" effect.
-   * @param {{requestOnly?: boolean}} [options] - Set requestOnly to play only the way to the destination, without marking it
-   *   as reached (a successful ssh: the console highlight moves there instead).
+   * @param {{requestOnly?: boolean, onEvent?: function(PacketEvent): void}} [options] - Set requestOnly to play only the way to the
+   *   destination, without marking it as reached (a successful ssh: the console highlight moves there instead). onEvent is
+   *   told what happens to the packet when it happens.
    * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
    */
   async function animate(effect, options = {}) {
     clearAnimation();
     const token = runToken;
-    await playTrace(effect.request, 'request', token, !options.requestOnly);
+    const notify = options.onEvent || (() => {});
+    notify('sent');
+    await playTrace(effect.request, 'request', token, !options.requestOnly, notify);
     if (options.requestOnly || token !== runToken || effect.request.outcome !== 'delivered' || !effect.reply) {
       return;
     }
@@ -448,7 +461,7 @@ export function createTopology(root) {
       return;
     }
     clearOverlay();
-    await playTrace(effect.reply, 'reply', token);
+    await playTrace(effect.reply, 'reply', token, true, notify);
   }
 
   return { render, animate, clearAnimation, setConsoleHost, setRouters, relabel };
