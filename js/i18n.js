@@ -245,8 +245,9 @@ const STRINGS = {
 
     'topology.diagram': 'Esquema de red del reto {title}',
     'topology.router': 'router',
-    'topology.host': 'equipo',
-    'topology.console': 'tu consola',
+    'topology.terminal': 'terminal',
+    'topology.server': 'servidor',
+    'topology.console': 'estás aquí',
     'topology.noRoute': 'sin ruta',
     'topology.noArp': 'ARP sin respuesta',
     'topology.ttlExpired': 'TTL agotado',
@@ -478,8 +479,9 @@ const STRINGS = {
 
     'topology.diagram': 'Network diagram of challenge {title}',
     'topology.router': 'router',
-    'topology.host': 'host',
-    'topology.console': 'your console',
+    'topology.terminal': 'terminal',
+    'topology.server': 'server',
+    'topology.console': 'you are here',
     'topology.noRoute': 'no route',
     'topology.noArp': 'no ARP reply',
     'topology.ttlExpired': 'TTL expired',

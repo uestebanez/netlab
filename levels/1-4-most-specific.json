@@ -6,47 +6,26 @@
     {
       "id": "lan1",
       "label": "10.0.1.0/24",
-      "from": [
-        215,
-        140
-      ],
-      "to": [
-        215,
-        350
-      ]
+      "from": [215, 130],
+      "to": [215, 345]
     },
     {
       "id": "lan9",
       "label": "10.0.9.0/24",
-      "from": [
-        560,
-        140
-      ],
-      "to": [
-        560,
-        350
-      ]
+      "from": [540, 134],
+      "to": [540, 345]
     },
     {
       "id": "lan2",
       "label": "10.0.3.0/24",
-      "from": [
-        290,
-        96
-      ],
-      "to": [
-        470,
-        96
-      ]
+      "from": [510, 28],
+      "to": [510, 82]
     }
   ],
   "hosts": [
     {
       "name": "muelle-term",
-      "pos": [
-        80,
-        250
-      ],
+      "pos": [80, 240],
       "forward": false,
       "interfaces": [
         {
@@ -61,10 +40,7 @@
     },
     {
       "name": "rt-principal",
-      "pos": [
-        380,
-        170
-      ],
+      "pos": [370, 165],
       "forward": true,
       "interfaces": [
         {
@@ -87,10 +63,7 @@
     },
     {
       "name": "rt-emergencia",
-      "pos": [
-        380,
-        330
-      ],
+      "pos": [370, 320],
       "forward": true,
       "interfaces": [
         {
@@ -108,10 +81,7 @@
     },
     {
       "name": "enfermeria-srv",
-      "pos": [
-        690,
-        250
-      ],
+      "pos": [680, 250],
       "forward": false,
       "interfaces": [
         {
@@ -126,10 +96,7 @@
     },
     {
       "name": "hab-srv",
-      "pos": [
-        330,
-        30
-      ],
+      "pos": [680, 55],
       "forward": false,
       "interfaces": [
         {

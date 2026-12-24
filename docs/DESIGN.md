@@ -304,7 +304,7 @@ broken, so it can be true from the start without looking like progress.
 ## UI
 
 - Layout: console on the left (~40% width); on the right, topology on top and tutor below.
-- Topology: SVG. Segments are horizontal or vertical bars labelled with the subnet; hosts are rounded boxes
+- Topology: SVG. Segments are horizontal or vertical bars labelled with the subnet; hosts are figures
   connected to their segments, each link labelled with interface name and IP. Positions come from the level
   file (`pos`, segment `from`/`to` coordinates) — no auto-layout in v1. The console host is highlighted.
 - Packet animation after `ping` and `ip route get`: a dot travels hop by hop along the request path

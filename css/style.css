@@ -1,24 +1,33 @@
-/* netlab - own visual style: warm paper drawing area, dark console, one accent (teal). */
+/* netlab - own visual style: cyberpunk. Black panels in a dark gutter, each with its neon colour and a cut corner:
+   yellow for the bar, green for the console, cyan for the network and magenta for the explanations. */
 
 :root {
-  --accent: #0b7285;
-  --accent-soft: #d3eef2;
-  --accent-strong: #095c6b;
-  --paper: #f7f4ec;
-  --paper-edge: #e4ded0;
-  --ink: #26323a;
-  --ink-soft: #5d6b74;
-  --good: #2b8a3e;
-  --bad: #c92a2a;
+  color-scheme: dark;
+  --void: #030507;
+  --signal: #f7e733;
+  --signal-ink: #101204;
+  --accent: #22e0ff;
+  --accent-soft: #0b2a38;
+  --accent-strong: #7cecff;
+  --tutor: #ff3d81;
+  /* Panel background, faint lines and text. */
+  --paper: #0b1118;
+  --paper-edge: #2a3b47;
+  --ink: #dce8ee;
+  --ink-soft: #97adb9;
+  --good: #5fe88a;
+  --bad: #ff6b7a;
   /* Green phosphor console: near-black with a green tint, text in shades of green. */
   --term-bg: #07120b;
   --term-fg: #43d96c;
   --term-bright: #9dffb8;
   --term-prompt: #5fe88a;
   --term-dim: #3a9a58;
-  --term-line: #2a7a45;
+  --term-line: #2f9d55;
   --term-glow: 0 0 4px rgba(67, 217, 108, 0.35);
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+  /* Narrow technical lettering for bars, titles and buttons; no font is downloaded. */
+  --tech: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
   --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -37,7 +46,48 @@ body {
   flex-direction: column;
   font-family: var(--sans);
   color: var(--ink);
-  background: var(--paper);
+  background: var(--void);
+}
+
+/* ---------- panel frame ---------- */
+
+/* A border in the colour of the panel, with the bottom right corner cut. */
+.pane-console,
+.pane-topology,
+.pane-tutor {
+  --cut: 16px;
+  position: relative;
+  border: 1.5px solid var(--frame);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+
+/* The slanted stroke of the cut corner. */
+.pane-console::after,
+.pane-topology::after,
+.pane-tutor::after {
+  content: "";
+  position: absolute;
+  right: -1.5px;
+  bottom: -1.5px;
+  width: var(--cut);
+  height: var(--cut);
+  background: linear-gradient(to bottom right, transparent calc(50% - 2.5px), var(--frame) calc(50% - 2px), var(--frame) 50%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Name tag of a panel. */
+.pane-label,
+.pane-topology::before {
+  padding: 4px 12px 2px 8px;
+  line-height: 1.15;
+  background: var(--frame);
+  color: #04090c;
+  font-family: var(--tech);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
 }
 
 /* ---------- top bar ---------- */
@@ -48,19 +98,23 @@ body {
   align-items: center;
   gap: 6px 16px;
   padding: 8px 18px;
-  background: #1c262d;
-  color: #e8efe9;
+  background: var(--paper);
+  border-bottom: 2px solid var(--signal);
+  color: var(--ink);
+  font-family: var(--tech);
   flex: 0 0 auto;
 }
 
 .brand {
   font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.04em;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--signal);
 }
 
 .brand-mark {
-  color: #3bc9db;
+  color: var(--tutor);
   font-size: 12px;
   margin-right: 2px;
 }
@@ -78,35 +132,36 @@ body {
   font: inherit;
   font-size: 13px;
   padding: 4px 12px;
-  border: 1px solid #4a5d66;
-  border-radius: 8px;
+  border: 1px solid #4b606d;
+  letter-spacing: 0.03em;
   background: transparent;
-  color: #e8efe9;
+  color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .tab:hover:not(.active):not(.locked) {
-  border-color: #3bc9db;
+  border-color: var(--signal);
   color: #ffffff;
 }
 
 .tab.active {
-  background: var(--accent);
-  border-color: #3bc9db;
-  color: #ffffff;
-  font-weight: 600;
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 700;
   cursor: default;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
 }
 
 .tab.done:not(.active) {
-  color: #8fe0ea;
+  color: var(--good);
 }
 
 .tab.locked {
   border-style: dashed;
-  border-color: #4a5d66;
-  color: #6f8189;
+  border-color: #34444e;
+  color: #7f929d;
   cursor: not-allowed;
 }
 
@@ -122,7 +177,8 @@ body {
 
 .location-dots {
   display: flex;
-  gap: 5px;
+  gap: 9px;
+  padding-left: 4px;
 }
 
 .location-dot {
@@ -133,8 +189,7 @@ body {
   background: transparent;
   font: inherit;
   cursor: pointer;
-  border-radius: 50%;
-  border: 1.5px solid #9fb1b8;
+  border: 1.5px solid var(--ink-soft);
 }
 
 .location-dot:hover {
@@ -142,8 +197,8 @@ body {
 }
 
 .location-dot.solved {
-  background: #3bc9db;
-  border-color: #3bc9db;
+  background: var(--good);
+  border-color: var(--good);
 }
 
 .location-dot.locked {
@@ -153,12 +208,12 @@ body {
 }
 
 .location-dot.locked:hover {
-  border-color: #9fb1b8;
+  border-color: var(--ink-soft);
 }
 
 .location-dot.current {
-  border-color: #e8efe9;
-  box-shadow: 0 0 0 2px #1c262d, 0 0 0 3.5px #e8efe9;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--signal);
 }
 
 /* ---------- layout ---------- */
@@ -168,6 +223,8 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(300px, 40%) 1fr;
+  gap: 8px;
+  padding: 8px;
 }
 
 .pane-console {
@@ -175,31 +232,43 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--term-bg);
-  border-right: 3px solid var(--term-line);
+  --frame: var(--term-line);
 }
 
 .pane-right {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .pane-topology {
   flex: 1 1 52%;
   min-height: 180px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--paper-edge);
+  background:
+    linear-gradient(#14232f 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #14232f 1px, transparent 1px) 0 0 / 20px 20px,
+    #0a1118;
+  --frame: #1aa9c2;
   padding: 6px 10px;
 }
 
 .pane-tutor {
   flex: 1 1 48%;
   min-height: 0;
-  background: #fffdf8;
+  background: var(--paper);
+  --frame: #c9326a;
   display: flex;
   flex-direction: column;
 }
 
+.pane-topology::before {
+  content: attr(aria-label);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
 
 /* ---------- console ---------- */
 
@@ -207,16 +276,17 @@ body {
 .system-bar {
   flex: 0 0 auto;
   display: flex;
-  justify-content: flex-end;
-  padding: 5px 10px;
-  background: #1c262d;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 8px 5px 0;
+  background: var(--paper);
   border-bottom: 1px solid var(--term-line);
 }
 
 .system-switch {
   display: inline-flex;
-  border: 1px solid #4a5d66;
-  border-radius: 8px;
+  margin-top: 5px;
+  border: 1px solid var(--term-line);
   overflow: hidden;
 }
 
@@ -226,24 +296,25 @@ body {
   padding: 2px 12px;
   border: 0;
   background: transparent;
-  color: #e8efe9;
+  color: var(--ink);
+  font-family: var(--tech);
   cursor: pointer;
 }
 
 .system-option + .system-option {
-  border-left: 1px solid #4a5d66;
+  border-left: 1px solid var(--term-line);
 }
 
 .system-option[aria-pressed="true"] {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--term-prompt);
+  color: #04120a;
   font-weight: 600;
   cursor: default;
 }
 
 /* The switch clips its corners, so the focus ring goes inside the button. */
 .system-option:focus-visible {
-  outline: 2px solid #3bc9db;
+  outline: 2px solid var(--signal);
   outline-offset: -2px;
 }
 
@@ -326,7 +397,7 @@ html[data-system="windows"] .pane-console {
   --term-bright: #f2f2f2;
   --term-prompt: #cccccc;
   --term-dim: #8f8f8f;
-  --term-line: #3a3a3a;
+  --term-line: #8a8a8a;
   --term-glow: none;
   --mono: Consolas, "Cascadia Mono", "Lucida Console", "Liberation Mono", monospace;
 }
@@ -367,6 +438,19 @@ html[data-system="windows"] .console-out:not(.note) {
 
 /* ---------- topology ---------- */
 
+/* Neon on black. Each kind of machine has its own outline (js/ui/figures.js) and its own colour. */
+.pane-topology {
+  --net-bg: #0a1118;
+  --net-text: #e3f1f7;
+  --net-dim: #93b2c2;
+  --net-terminal: #43d96c;
+  --net-router: #22e0ff;
+  --net-server: #ffb000;
+  --net-corporate: #ff4055;
+  --net-packet: #ff3d81;
+  --net-reply: #ffe14d;
+}
+
 .topo-svg {
   width: 100%;
   height: 100%;
@@ -374,82 +458,169 @@ html[data-system="windows"] .console-out:not(.note) {
 }
 
 .segment-bar {
-  stroke: #8aa0a8;
-  stroke-width: 8;
-  stroke-linecap: round;
+  stroke: #3f5b6d;
+  stroke-width: 7;
 }
 
 .segment-label {
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 700;
-  fill: var(--accent-strong);
+  fill: var(--net-text);
+  paint-order: stroke;
+  stroke: var(--net-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .link-line {
-  stroke: #9aa9ae;
+  stroke: #4f6f82;
   stroke-width: 2;
 }
 
 .link-label {
   font-family: var(--mono);
   font-size: 11px;
-  fill: var(--ink-soft);
+  fill: var(--net-dim);
   paint-order: stroke;
-  stroke: var(--paper);
+  stroke: var(--net-bg);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
 
 .link-label.link-ip {
-  fill: var(--ink);
+  fill: var(--net-text);
 }
 
-.host-box {
-  fill: #ffffff;
-  stroke: #6b7c84;
-  stroke-width: 2;
+.host {
+  --neon: var(--net-server);
+  --neon-fill: #2b2008;
 }
 
-.host.router .host-box {
-  fill: #e9f4f6;
-  stroke: var(--accent);
+.host.shape-terminal {
+  --neon: var(--net-terminal);
+  --neon-fill: #123420;
 }
 
-.host:not(.console-host) .console-caption {
+.host.shape-corporate {
+  --neon: var(--net-corporate);
+  --neon-fill: #2b0a10;
+}
+
+/* Also a server that has started to forward packets. */
+.host.router {
+  --neon: var(--net-router);
+  --neon-fill: #0b2a38;
+}
+
+.figure path {
+  fill: none;
+  stroke: var(--neon);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.figure .figure-body {
+  fill: var(--neon-fill);
+  stroke-width: 2.2;
+}
+
+.figure .figure-screen {
+  fill: #07120b;
+  stroke-width: 1.2;
+}
+
+.figure .figure-detail {
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.figure .figure-mark {
+  stroke-width: 2.4;
+}
+
+.figure .figure-antennas {
+  stroke-width: 4;
+}
+
+.shape-router .figure .figure-lights {
+  stroke-width: 5;
+}
+
+.figure .figure-keys {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linecap: butt;
+}
+
+.figure .figure-lights {
+  stroke: var(--net-packet);
+  stroke-width: 3;
+}
+
+.figure .figure-eye {
+  fill: var(--neon);
+}
+
+.figure .figure-pupil {
+  stroke: var(--neon-fill);
+  stroke-width: 4;
+}
+
+.host:not(.router) .figure-wings {
   display: none;
 }
 
-.host.console-host .host-box {
-  stroke: var(--accent);
-  stroke-width: 4;
-  fill: var(--accent-soft);
+/* A router that does not forward packets. */
+.host.shape-router:not(.router) {
+  --neon: #7d95a3;
+  --neon-fill: #17222b;
 }
 
-.host.hit .host-box {
-  fill: #d3f0dc;
-  stroke: var(--good);
-  stroke-width: 4;
+.host.shape-router:not(.router) .figure-traffic {
+  opacity: 0.35;
+}
+
+.figure .figure-focus {
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
+.host:not(.console-host) .figure-focus,
+.host:not(.console-host) .console-caption,
+.host.console-host .host-kind {
+  display: none;
+}
+
+.host.hit .figure {
+  filter: drop-shadow(0 0 5px var(--neon));
+}
+
+.host.hit .figure-body {
+  fill: #14663a;
+  stroke: #9dffb8;
+  stroke-width: 3.5;
 }
 
 .host-name {
   font-family: var(--sans);
   font-size: 13px;
   font-weight: 700;
-  fill: var(--ink);
+  fill: var(--net-text);
 }
 
-.host-kind {
-  font-family: var(--sans);
-  font-size: 10px;
-  fill: var(--ink-soft);
-}
-
+.host-kind,
 .console-caption {
   font-family: var(--sans);
   font-size: 11px;
-  font-style: italic;
-  fill: var(--accent-strong);
+  fill: var(--neon);
+}
+
+.console-caption {
+  font-weight: 700;
+  fill: #ffffff;
 }
 
 .packet {
@@ -458,16 +629,18 @@ html[data-system="windows"] .console-out:not(.note) {
 }
 
 .packet.request {
-  fill: #f08c00;
+  fill: var(--net-packet);
+  filter: drop-shadow(0 0 5px var(--net-packet));
 }
 
 .packet.reply {
-  fill: var(--accent);
+  fill: var(--net-reply);
+  filter: drop-shadow(0 0 5px var(--net-reply));
 }
 
 .failure-pill {
-  fill: #fff0f0;
-  stroke: var(--bad);
+  fill: #3a0a12;
+  stroke: var(--net-corporate);
   stroke-width: 1.5;
 }
 
@@ -475,14 +648,14 @@ html[data-system="windows"] .console-out:not(.note) {
   font-family: var(--sans);
   font-size: 13px;
   font-weight: 700;
-  fill: var(--bad);
+  fill: #ff8a97;
 }
 
 .failure-text {
   font-family: var(--sans);
   font-size: 12px;
   font-weight: 600;
-  fill: var(--bad);
+  fill: #ffd3d8;
 }
 
 /* ---------- tutor ---------- */
@@ -499,7 +672,10 @@ html[data-system="windows"] .console-out:not(.note) {
 
 .tutor-title {
   margin: 0;
-  font-size: 17px;
+  font-family: var(--tech);
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  color: #ff7fab;
 }
 
 .tutor-meta {
@@ -515,8 +691,9 @@ html[data-system="windows"] .console-out:not(.note) {
   justify-content: space-between;
   gap: 12px;
   padding: 7px 18px;
-  background: var(--term-bg);
-  color: #ffd8a8;
+  background: #171308;
+  border-bottom: 1px solid var(--paper-edge);
+  color: #ffd166;
   font-family: var(--mono);
   font-size: 12.5px;
 }
@@ -592,12 +769,13 @@ html[data-system="windows"] .console-out:not(.note) {
   gap: 8px;
   padding: 10px 18px;
   border-top: 1px solid var(--paper-edge);
-  background: var(--paper);
+  background: #0f1821;
 }
 
 .card-title {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-family: var(--tech);
+  font-size: 17px;
   color: var(--accent-strong);
 }
 
@@ -620,9 +798,10 @@ html[data-system="windows"] .console-out:not(.note) {
 .goal-text code {
   font-family: var(--mono);
   font-size: 0.92em;
-  background: #eef2f3;
-  border: 1px solid #d9e1e4;
-  border-radius: 4px;
+  background: #12232e;
+  border: 1px solid #2c4655;
+  border-radius: 2px;
+  color: var(--accent-strong);
   padding: 0 4px;
 }
 
@@ -714,8 +893,8 @@ html[data-system="windows"] .console-out:not(.note) {
 .hint {
   margin-top: 10px;
   padding: 10px 12px;
-  border-left: 4px solid #f08c00;
-  background: #fff5e0;
+  border-left: 4px solid #ffb000;
+  background: #211a08;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -724,18 +903,18 @@ html[data-system="windows"] .console-out:not(.note) {
   margin: 18px;
   padding: 12px 14px;
   border-left: 4px solid var(--bad);
-  background: #fff0f0;
+  background: #2b0a10;
 }
 
 /* ---------- buttons ---------- */
 
 .btn {
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 12px;
-  border: 1px solid #b9c4c8;
-  border-radius: 8px;
-  background: #ffffff;
+  font-family: var(--tech);
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  padding: 6px 14px;
+  border: 1px solid #56707f;
+  background: #13202a;
   color: var(--ink);
   cursor: pointer;
 }
@@ -751,14 +930,25 @@ html[data-system="windows"] .console-out:not(.note) {
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-strong);
-  color: #ffffff;
+  background: #fff79a;
+  border-color: #fff79a;
+  color: var(--signal-ink);
+}
+
+.btn:focus-visible,
+.tab:focus-visible,
+.topbar-btn:focus-visible,
+.location-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -3px;
 }
 
 /* Story: top-bar button, opening transmission overlay and recovered log in the outro card. */
@@ -767,10 +957,9 @@ html[data-system="windows"] .console-out:not(.note) {
   font-size: 13px;
   margin-left: auto;
   padding: 4px 12px;
-  border: 1px solid #4a5d66;
-  border-radius: 8px;
-  background: transparent;
-  color: #e8efe9;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
   cursor: pointer;
 }
 
@@ -804,15 +993,15 @@ html[lang="en"] .flag-uk {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(8, 12, 15, 0.82);
+  background: rgba(2, 4, 6, 0.86);
 }
 
 .story {
   max-width: 560px;
   width: 100%;
   padding: 24px 28px;
-  border: 1px solid #2f4a3f;
-  border-radius: 10px;
+  border: 1.5px solid var(--term-line);
+  border-top: 4px solid var(--signal);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--mono);
@@ -822,7 +1011,7 @@ html[lang="en"] .flag-uk {
 
 .story-header {
   margin: 0 0 16px;
-  color: #3bc9db;
+  color: var(--accent);
   letter-spacing: 0.06em;
   font-weight: 700;
 }
@@ -854,7 +1043,7 @@ html[lang="en"] .flag-uk {
 .card-log {
   margin: 14px 0 0;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-left: 3px solid var(--term-line);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--mono);
@@ -867,7 +1056,7 @@ html[lang="en"] .flag-uk {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #3bc9db;
+  color: var(--accent);
 }
 
 .card-log-text {
@@ -938,14 +1127,11 @@ html[lang="en"] .flag-uk {
   .pane-tutor {
     order: 1;
     flex: 0 0 auto;
-    border-bottom: 1px solid var(--paper-edge);
   }
 
   .pane-console {
     order: 2;
     height: 55dvh;
-    border-right: 0;
-    border-bottom: 3px solid var(--term-line);
   }
 
   .pane-topology {
@@ -953,7 +1139,13 @@ html[lang="en"] .flag-uk {
     flex: 0 0 auto;
     min-height: 0;
     overflow-x: auto;
-    border-bottom: 0;
+    padding-top: 22px;
+    clip-path: none;
+  }
+
+  /* This panel scrolls sideways: its corner would travel with the drawing. */
+  .pane-topology::after {
+    display: none;
   }
 
   .pane-topology .topo-svg {
@@ -1017,7 +1209,7 @@ html[lang="en"] .flag-uk {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(8, 12, 15, 0.72);
+  background: rgba(2, 4, 6, 0.86);
 }
 
 .map-panel {
@@ -1026,7 +1218,8 @@ html[lang="en"] .flag-uk {
   max-height: 100%;
   overflow-y: auto;
   padding: 18px 22px;
-  border-radius: 10px;
+  border: 1.5px solid #1aa9c2;
+  border-top: 4px solid var(--signal);
   background: var(--paper);
   color: var(--ink);
 }
@@ -1041,7 +1234,10 @@ html[lang="en"] .flag-uk {
 
 .map-title {
   margin: 0;
-  font-size: 17px;
+  font-family: var(--tech);
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: var(--signal);
 }
 
 .map-count {
@@ -1052,6 +1248,11 @@ html[lang="en"] .flag-uk {
 .map-drawing {
   margin-top: 10px;
   overflow-x: auto;
+  background:
+    linear-gradient(#14232f 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, #14232f 1px, transparent 1px) 0 0 / 20px 20px,
+    #0a1118;
+  border: 1px solid var(--paper-edge);
 }
 
 .map-svg {
@@ -1062,28 +1263,28 @@ html[lang="en"] .flag-uk {
 }
 
 .map-line {
-  stroke: #7c8b86;
+  stroke: #5f7f91;
   stroke-width: 1.2;
 }
 
 .map-line-segment {
-  stroke: #8fa0a6;
+  stroke: #4a6b7e;
   stroke-width: 5;
   stroke-linecap: round;
 }
 
 .map-line-main {
-  stroke: var(--accent);
+  stroke: #1c9fb6;
   stroke-width: 1.6;
 }
 
 .map-line-emergency {
-  stroke: #c2410c;
+  stroke: #ff8a3d;
   stroke-width: 1.6;
 }
 
 .map-line.unknown {
-  stroke: #c9c2b2;
+  stroke: #3d505c;
   stroke-width: 1.2;
   stroke-dasharray: 4 3;
 }
@@ -1098,13 +1299,14 @@ html[lang="en"] .flag-uk {
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
-  fill: var(--accent-strong);
+  fill: var(--ink);
 }
 
 .map-node rect {
-  fill: #ffffff;
-  stroke: #8fa0a6;
-  stroke-width: 1;
+  rx: 2px;
+  fill: #2b2008;
+  stroke: #ffb000;
+  stroke-width: 1.4;
 }
 
 .map-node.map-router rect {
@@ -1113,13 +1315,19 @@ html[lang="en"] .flag-uk {
 }
 
 .map-node.map-console rect {
-  fill: #e6f6ea;
+  fill: #123420;
   stroke: var(--good);
   stroke-width: 2;
 }
 
+/* The machine of the corporation. */
+.map-node[data-host="hk-nodo"]:not(.unknown) rect {
+  fill: #2b0a10;
+  stroke: #ff4055;
+}
+
 .map-node.down rect {
-  fill: #fdecec;
+  fill: #2b0a10;
   stroke: var(--bad);
   stroke-width: 2;
 }
@@ -1130,7 +1338,7 @@ html[lang="en"] .flag-uk {
 
 .map-node.unknown rect {
   fill: transparent;
-  stroke: #b9b1a0;
+  stroke: #4d6370;
   stroke-dasharray: 4 3;
 }
 
@@ -1140,12 +1348,12 @@ html[lang="en"] .flag-uk {
 
 .map-node.has-log:hover rect,
 .map-node.has-log:focus rect {
-  stroke: var(--accent);
+  stroke: #ffffff;
   stroke-width: 2;
 }
 
 .map-node.selected rect {
-  stroke: var(--accent-strong);
+  stroke: #ffffff;
   stroke-width: 2.5;
 }
 
@@ -1169,7 +1377,7 @@ html[lang="en"] .flag-uk {
 .map-log {
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-left: 3px solid var(--term-line);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--mono);
@@ -1182,7 +1390,7 @@ html[lang="en"] .flag-uk {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #3bc9db;
+  color: var(--accent);
 }
 
 .map-log-source {
@@ -1205,7 +1413,9 @@ html[lang="en"] .flag-uk {
 
 .map-diary-title {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-family: var(--tech);
+  font-size: 16px;
+  color: var(--accent-strong);
 }
 
 .map-diary-list {
@@ -1225,7 +1435,7 @@ html[lang="en"] .flag-uk {
 
 .map-diary-source {
   font-family: var(--mono);
-  color: var(--ink-soft);
+  color: var(--term-fg);
 }
 
 .map-diary-missing {
@@ -1267,10 +1477,27 @@ html[lang="en"] .flag-uk {
     font-size: 12px;
     padding: 4px 7px;
   }
+
+  .topbar-btn {
+    padding: 4px 8px;
+  }
 }
 
 /* Phones: brand and top-bar buttons share the first row, so the level tabs get a row of their own. */
 @media (max-width: 480px) {
+  .topbar {
+    column-gap: 6px;
+  }
+
+  .topbar-btn {
+    padding: 4px 7px;
+  }
+
+  /* The flag alone is enough. */
+  .lang-button span {
+    display: none;
+  }
+
   .brand {
     margin-right: auto;
   }
@@ -1289,7 +1516,6 @@ html[lang="en"] .flag-uk {
 .stats-notice {
   flex: 0 0 auto;
   padding: 4px 18px;
-  border-top: 1px solid var(--paper-edge);
   font-size: 11.5px;
   color: var(--ink-soft);
 }

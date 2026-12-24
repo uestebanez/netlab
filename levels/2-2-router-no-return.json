@@ -3,21 +3,21 @@
   "title": "Un router que no sabe volver",
   "console": "muelle-term",
   "segments": [
-    { "id": "lan1", "label": "10.0.1.0/24", "from": [220, 100], "to": [220, 200] },
-    { "id": "lan7", "label": "10.0.7.0/24", "from": [540, 100], "to": [540, 200] },
-    { "id": "lanM", "label": "10.30.1.0/24", "from": [580, 250], "to": [710, 250] }
+    { "id": "lan1", "label": "10.0.1.0/24", "from": [215, 95], "to": [215, 185] },
+    { "id": "lan7", "label": "10.0.7.0/24", "from": [520, 95], "to": [520, 185] },
+    { "id": "lanM", "label": "10.30.1.0/24", "from": [590, 222], "to": [720, 222] }
   ],
   "hosts": [
     {
       "name": "muelle-term",
-      "pos": [80, 150],
+      "pos": [80, 140],
       "forward": false,
       "interfaces": [ { "name": "eth0", "address": "10.0.1.10/24", "segment": "lan1" } ],
       "routes": [ "default via 10.0.1.1" ]
     },
     {
       "name": "rt-principal",
-      "pos": [380, 150],
+      "pos": [370, 140],
       "forward": true,
       "interfaces": [
         { "name": "eth0", "address": "10.0.1.1/24", "segment": "lan1" },
@@ -27,7 +27,8 @@
     },
     {
       "name": "rt-norte",
-      "pos": [650, 150],
+      "pos": [655, 140],
+      "nameSide": "top",
       "forward": true,
       "interfaces": [
         { "name": "eth0", "address": "10.0.7.2/24", "segment": "lan7" },
@@ -37,7 +38,7 @@
     },
     {
       "name": "muestras-srv",
-      "pos": [650, 330],
+      "pos": [655, 310],
       "forward": false,
       "interfaces": [ { "name": "eth0", "address": "10.30.1.20/24", "segment": "lanM" } ],
       "routes": [ "default via 10.30.1.1" ]

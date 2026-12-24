@@ -5,12 +5,14 @@
  */
 
 import { t } from '../i18n.js';
+import { drawFigure, halfSize, shapeOf } from './figures.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VIEW_WIDTH = 760;
 const VIEW_HEIGHT = 400;
-const HOST_WIDTH = 124;
-const HOST_HEIGHT = 44;
+/** Distance from the edge of a figure to the baseline of its name and of the line under it. */
+const NAME_GAP = 20;
+const KIND_GAP = 33;
 
 /** String key of the label shown at the point where a packet stops, by trace outcome. */
 const FAILURE_KEYS = {
@@ -56,21 +58,35 @@ function projectOnSegment(from, to, point) {
 }
 
 /**
- * Finds where the line from a box centre towards a target leaves the box.
+ * Finds where the line from a figure towards a target leaves the box around the figure.
  * @param {number[]} center - Box centre [x, y].
+ * @param {number[]} half - Half width and half height of the box.
  * @param {number[]} target - Point the line goes to [x, y].
  * @returns {number[]} Point on the box border [x, y].
  */
-function boxEdge(center, target) {
+function boxEdge(center, half, target) {
   const dx = target[0] - center[0];
   const dy = target[1] - center[1];
   if (dx === 0 && dy === 0) {
     return center;
   }
-  const sx = dx === 0 ? Infinity : HOST_WIDTH / 2 / Math.abs(dx);
-  const sy = dy === 0 ? Infinity : HOST_HEIGHT / 2 / Math.abs(dy);
+  const sx = dx === 0 ? Infinity : half[0] / Math.abs(dx);
+  const sy = dy === 0 ? Infinity : half[1] / Math.abs(dy);
   const s = Math.min(sx, sy);
   return [center[0] + s * dx, center[1] + s * dy];
+}
+
+/**
+ * Chooses the word shown under the name of a machine.
+ * @param {import('./figures.js').Shape} shape - Outline of the machine.
+ * @param {boolean} forward - Whether it forwards packets now.
+ * @returns {string} String key.
+ */
+function kindKey(shape, forward) {
+  if (forward || shape === 'router') {
+    return 'topology.router';
+  }
+  return shape === 'terminal' ? 'topology.terminal' : 'topology.server';
 }
 
 /**
@@ -93,9 +109,11 @@ export function createTopology(root) {
   let svg = null;
   let overlay = null;
   let hostPos = {};
+  /** Size and name side of each figure, to place the failure mark next to it. */
+  let hostBoxes = {};
   let anchors = {};
   let hostGroups = {};
-  /** Translatable texts of each host box. */
+  /** Translatable texts of each host. */
   let hostTexts = [];
   /** Failure mark on screen, kept so it can be redrawn in another language (null when there is none). */
   let failure = null;
@@ -147,16 +165,17 @@ export function createTopology(root) {
   }
 
   /**
-   * Draws the label of a segment: above a vertical bar, left of a horizontal one.
+   * Draws the label of a segment: above a vertical bar (under it with `labelSide: "bottom"`), left of a horizontal one.
    * @param {SVGElement} parent - Group that receives the text.
-   * @param {{label: string, from: number[], to: number[]}} segment - Segment definition.
+   * @param {{label: string, from: number[], to: number[], labelSide: (string|undefined)}} segment - Segment definition.
    * @returns {void}
    */
   function drawSegmentLabel(parent, segment) {
     const vertical = Math.abs(segment.to[1] - segment.from[1]) >= Math.abs(segment.to[0] - segment.from[0]);
     if (vertical) {
       const top = Math.min(segment.from[1], segment.to[1]);
-      parent.append(svgEl('text', { x: segment.from[0], y: top - 10, 'text-anchor': 'middle', class: 'segment-label' }, segment.label));
+      const y = segment.labelSide === 'bottom' ? Math.max(segment.from[1], segment.to[1]) + 18 : top - 10;
+      parent.append(svgEl('text', { x: segment.from[0], y, 'text-anchor': 'middle', class: 'segment-label' }, segment.label));
     } else {
       const left = Math.min(segment.from[0], segment.to[0]);
       parent.append(svgEl('text', { x: left - 10, y: segment.from[1] + 4, 'text-anchor': 'end', class: 'segment-label' }, segment.label));
@@ -172,6 +191,7 @@ export function createTopology(root) {
     clearAnimation();
     root.textContent = '';
     hostPos = {};
+    hostBoxes = {};
     anchors = {};
     hostGroups = {};
     hostTexts = [];
@@ -189,6 +209,7 @@ export function createTopology(root) {
     }
     for (const host of level.hosts) {
       hostPos[host.name] = host.pos;
+      hostBoxes[host.name] = { half: halfSize(shapeOf(host)), nameAbove: host.nameSide === 'top' };
     }
 
     const segmentLayer = svgEl('g', { class: 'layer-segments' });
@@ -209,27 +230,26 @@ export function createTopology(root) {
         const segment = segmentsById[iface.segment];
         const anchor = projectOnSegment(segment.from, segment.to, host.pos);
         anchors[`${host.name}/${iface.name}`] = anchor;
-        const edge = boxEdge(host.pos, anchor);
+        const edge = boxEdge(host.pos, hostBoxes[host.name].half, anchor);
         linkLayer.append(svgEl('line', { x1: host.pos[0], y1: host.pos[1], x2: anchor[0], y2: anchor[1], class: 'link-line' }));
         drawLinkLabel(labelLayer, edge, anchor, iface.name, iface.address.split('/')[0]);
       }
     }
 
     for (const host of level.hosts) {
-      const classes = ['host', host.forward ? 'router' : 'endpoint'];
+      const [x, y] = host.pos;
+      const { half, nameAbove } = hostBoxes[host.name];
+      const classes = ['host', `shape-${shapeOf(host)}`, host.forward ? 'router' : 'endpoint'];
       const group = svgEl('g', { class: classes.join(' ') });
-      group.append(svgEl('rect', {
-        x: host.pos[0] - HOST_WIDTH / 2, y: host.pos[1] - HOST_HEIGHT / 2, width: HOST_WIDTH, height: HOST_HEIGHT, rx: 10, class: 'host-box',
-      }));
-      group.append(svgEl('text', { x: host.pos[0], y: host.pos[1] - 2, 'text-anchor': 'middle', class: 'host-name' }, host.name));
-      const kind = svgEl('text', { x: host.pos[0], y: host.pos[1] + 13, 'text-anchor': 'middle', class: 'host-kind' });
-      group.append(kind);
-      // Every host carries the caption; the style only shows it on the console host.
-      const caption = svgEl('text', {
-        x: host.pos[0], y: host.pos[1] + HOST_HEIGHT / 2 + 14, 'text-anchor': 'middle', class: 'console-caption',
-      });
-      group.append(caption);
-      hostTexts.push({ name: host.name, kind, caption, forward: host.forward });
+      const figure = drawFigure(host);
+      figure.setAttribute('transform', `translate(${x} ${y})`);
+      const nameY = nameAbove ? y - half[1] - KIND_GAP + 9 : y + half[1] + NAME_GAP;
+      const kindY = nameY + KIND_GAP - NAME_GAP;
+      const kind = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'host-kind' });
+      // Every host carries the caption; the style shows it, instead of the kind, only on the console host.
+      const caption = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'console-caption' });
+      group.append(figure, svgEl('text', { x, y: nameY, 'text-anchor': 'middle', class: 'host-name' }, host.name), kind, caption);
+      hostTexts.push({ name: host.name, shape: shapeOf(host), kind, caption, forward: host.forward });
       hostGroups[host.name] = group;
       hostLayer.append(group);
     }
@@ -251,8 +271,8 @@ export function createTopology(root) {
       return;
     }
     svg.setAttribute('aria-label', t('topology.diagram', { title: level.title }));
-    for (const { kind, caption, forward } of hostTexts) {
-      kind.textContent = t(forward ? 'topology.router' : 'topology.host');
+    for (const { kind, caption, forward, shape } of hostTexts) {
+      kind.textContent = t(kindKey(shape, forward));
       caption.textContent = t('topology.console');
     }
     if (failure !== null) {
@@ -270,7 +290,7 @@ export function createTopology(root) {
   function setRouters(names) {
     for (const entry of hostTexts) {
       entry.forward = names.includes(entry.name);
-      entry.kind.textContent = t(entry.forward ? 'topology.router' : 'topology.host');
+      entry.kind.textContent = t(kindKey(entry.shape, entry.forward));
       hostGroups[entry.name].classList.toggle('router', entry.forward);
       hostGroups[entry.name].classList.toggle('endpoint', !entry.forward);
     }
@@ -364,9 +384,11 @@ export function createTopology(root) {
   function showFailure(hostName, outcome) {
     const text = t(FAILURE_KEYS[outcome] || 'topology.failed');
     const pos = hostPos[hostName];
-    const below = pos[1] < 70;
-    const y = below ? pos[1] + HOST_HEIGHT / 2 + 20 : pos[1] - HOST_HEIGHT / 2 - 18;
+    const { half, nameAbove } = hostBoxes[hostName];
     const width = text.length * 6.4 + 34;
+    // Over the machine, clear of its name; under it when there is no room.
+    const over = pos[1] - half[1] - 22 - (nameAbove ? KIND_GAP : 0);
+    const y = over >= 14 ? over : pos[1] + half[1] + 20 + (nameAbove ? 0 : KIND_GAP);
     const group = svgEl('g', { class: 'failure-mark' });
     group.append(svgEl('rect', { x: pos[0] - width / 2, y: y - 12, width, height: 24, rx: 12, class: 'failure-pill' }));
     group.append(svgEl('text', { x: pos[0] - width / 2 + 16, y: y + 5, 'text-anchor': 'middle', class: 'failure-cross' }, '✕'));

@@ -6,59 +6,33 @@
     {
       "id": "lan1",
       "label": "10.0.1.0/24",
-      "from": [
-        230,
-        160
-      ],
-      "to": [
-        230,
-        240
-      ]
+      "from": [200, 145],
+      "to": [200, 225]
     },
     {
       "id": "lan2",
       "label": "10.0.3.0/24",
-      "from": [
-        270,
-        118
-      ],
-      "to": [
-        440,
-        118
-      ]
+      "from": [510, 25],
+      "to": [510, 80]
     },
     {
       "id": "lan3",
       "label": "10.0.4.0/24",
-      "from": [
-        530,
-        160
-      ],
-      "to": [
-        530,
-        240
-      ]
+      "from": [510, 158],
+      "to": [510, 212]
     },
     {
       "id": "lan4",
       "label": "10.0.5.0/24",
-      "from": [
-        270,
-        282
-      ],
-      "to": [
-        440,
-        282
-      ]
+      "from": [510, 290],
+      "to": [510, 345],
+      "labelSide": "bottom"
     }
   ],
   "hosts": [
     {
       "name": "muelle-term",
-      "pos": [
-        90,
-        200
-      ],
+      "pos": [80, 185],
       "forward": false,
       "interfaces": [
         {
@@ -71,10 +45,7 @@
     },
     {
       "name": "rt-principal",
-      "pos": [
-        380,
-        200
-      ],
+      "pos": [330, 185],
       "forward": true,
       "interfaces": [
         {
@@ -102,10 +73,7 @@
     },
     {
       "name": "hab-srv",
-      "pos": [
-        320,
-        40
-      ],
+      "pos": [665, 52],
       "forward": false,
       "interfaces": [
         {
@@ -120,10 +88,7 @@
     },
     {
       "name": "lab-srv",
-      "pos": [
-        670,
-        200
-      ],
+      "pos": [665, 185],
       "forward": false,
       "interfaces": [
         {
@@ -138,10 +103,7 @@
     },
     {
       "name": "mant-srv",
-      "pos": [
-        320,
-        360
-      ],
+      "pos": [665, 318],
       "forward": false,
       "interfaces": [
         {
