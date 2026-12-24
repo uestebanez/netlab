@@ -54,27 +54,57 @@ function buildWater(context) {
 }
 
 /**
- * Creates the audio context, with a master volume and the reverberation of the sonar.
- * @returns {{context: AudioContext, master: GainNode, water: ConvolverNode}} The outputs.
+ * Creates the audio context and its master volume.
+ * @returns {{context: AudioContext, master: GainNode, waterBuffer: AudioBuffer}} The outputs.
  */
 function openAudio() {
   const context = new AudioContext();
   const master = context.createGain();
   master.connect(context.destination);
-  const water = context.createConvolver();
-  water.buffer = buildWater(context);
-  water.connect(master);
-  return { context, master, water };
+  return { context, master, waterBuffer: buildWater(context) };
+}
+
+/**
+ * Notes that share a reverberation and can be silenced together.
+ * @typedef {{output: GainNode, water: ConvolverNode}} Channel
+ */
+
+/** Channel of the last packet sent (null until there is one). */
+let sonar = null;
+
+/**
+ * Opens a channel with its own reverberation.
+ * @returns {Channel} The channel.
+ */
+function openChannel() {
+  const output = audio.context.createGain();
+  output.connect(audio.master);
+  const water = audio.context.createConvolver();
+  water.buffer = audio.waterBuffer;
+  water.connect(output);
+  return { output, water };
+}
+
+/**
+ * Silences the sonar of the last packet, reverberation included, with a fade too short to notice.
+ * @returns {void}
+ */
+function cutSonar() {
+  if (sonar !== null) {
+    sonar.output.gain.setTargetAtTime(0, audio.context.currentTime, 0.04);
+    sonar = null;
+  }
 }
 
 /**
  * Plays one note: it starts at once, may hold and fades away.
  * @param {{from: number, to?: number, length: number, hold?: number, volume: number, delay?: number, type?: OscillatorType,
- *   water?: number}} note - Start and end pitch in Hz; length, hold at full volume and delay in seconds; volume (0 to 1), wave
- *   shape and how much goes to the reverberation.
+ *   water?: number, channel?: Channel}} note - Start and end pitch in Hz; length, hold at full volume and delay in seconds;
+ *   volume (0 to 1); wave shape; how much goes to the reverberation of the channel; and the channel (without one, the note
+ *   goes straight to the master volume, with no reverberation).
  * @returns {void}
  */
-function playNote({ from, to = from, length, hold = 0, volume, delay = 0, type = 'sine', water = 0 }) {
+function playNote({ from, to = from, length, hold = 0, volume, delay = 0, type = 'sine', water = 0, channel = null }) {
   const { context, master } = audio;
   const start = context.currentTime + delay;
   const end = start + length;
@@ -87,11 +117,11 @@ function playNote({ from, to = from, length, hold = 0, volume, delay = 0, type =
   envelope.gain.exponentialRampToValueAtTime(volume, start + 0.015);
   envelope.gain.setValueAtTime(volume, start + 0.015 + hold);
   envelope.gain.exponentialRampToValueAtTime(0.0001, end);
-  wave.connect(envelope).connect(master);
-  if (water > 0) {
+  wave.connect(envelope).connect(channel === null ? master : channel.output);
+  if (channel !== null && water > 0) {
     const send = context.createGain();
     send.gain.value = water;
-    envelope.connect(send).connect(audio.water);
+    envelope.connect(send).connect(channel.water);
   }
   wave.start(start);
   wave.stop(end);
@@ -100,23 +130,29 @@ function playNote({ from, to = from, length, hold = 0, volume, delay = 0, type =
 /** What each effect plays. */
 const EFFECTS = {
   sent() {
+    cutSonar();
+    sonar = openChannel();
     // Two tones a few hertz apart: they beat against each other, which gives the ping its metallic shimmer.
-    playNote({ from: 742, to: 730, length: 1.3, hold: 0.12, volume: 0.45, water: 3 });
-    playNote({ from: 747, to: 733, length: 1.3, hold: 0.12, volume: 0.35, water: 3 });
-    playNote({ from: 1484, to: 1460, length: 0.35, volume: 0.08, water: 2 });
+    playNote({ from: 742, to: 730, length: 1.3, hold: 0.12, volume: 0.45, water: 3, channel: sonar });
+    playNote({ from: 747, to: 733, length: 1.3, hold: 0.12, volume: 0.35, water: 3, channel: sonar });
+    playNote({ from: 1484, to: 1460, length: 0.35, volume: 0.08, water: 2, channel: sonar });
   },
   returned() {
-    // The same ping from far away: almost only its reverberation.
-    playNote({ from: 738, to: 728, length: 0.7, hold: 0.06, volume: 0.1, water: 4.5 });
-    playNote({ from: 742, to: 731, length: 0.7, hold: 0.06, volume: 0.08, water: 4.5 });
+    // The echo: the same ping, weaker and from further away.
+    const channel = sonar || openChannel();
+    playNote({ from: 738, to: 728, length: 0.9, hold: 0.08, volume: 0.2, water: 3.5, channel });
+    playNote({ from: 742, to: 731, length: 0.9, hold: 0.08, volume: 0.16, water: 3.5, channel });
   },
   lost() {
-    playNote({ from: 170, to: 70, length: 0.55, volume: 0.9, type: 'triangle' });
+    // No echo: the sonar stops dead, with a short low note that small speakers can still play.
+    cutSonar();
+    playNote({ from: 300, to: 150, length: 0.3, volume: 0.6, type: 'triangle' });
   },
   solved() {
+    const channel = openChannel();
     playNote({ from: 660, length: 0.35, volume: 0.4, type: 'triangle' });
     playNote({ from: 880, length: 0.35, volume: 0.4, type: 'triangle', delay: 0.13 });
-    playNote({ from: 1320, length: 0.9, volume: 0.4, type: 'triangle', delay: 0.26, water: 0.6 });
+    playNote({ from: 1320, length: 0.9, volume: 0.4, type: 'triangle', delay: 0.26, water: 0.6, channel });
   },
 };
 
