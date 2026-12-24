@@ -15,11 +15,11 @@
     },
     {
       "title": "Look at the drawing",
-      "body": "<p>Your <b>console</b> (where you type the commands) is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ipconfig</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (the router) and S (a <b>server</b>: a machine that provides a service to others). Type <code>ipconfig</code> in the console.</p>"
+      "body": "<p>Your <b>terminal</b> (where you type the commands) is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ipconfig</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (the router) and S (a <b>server</b>: a machine that provides a service to others). Type <code>ipconfig</code> in the terminal.</p>"
     }
   ],
   "goalText": [
-    "Type ipconfig in the console to see A's interfaces."
+    "Type ipconfig in the terminal to see A's interfaces."
   ],
   "hint": "Type exactly: ipconfig (all one word) and press Enter.",
   "outro": "<p><code>ipconfig</code> shows you, for each interface, its IP address, its mask and its default gateway; with <code>ipconfig /all</code> you also see its physical (MAC) address.</p>"

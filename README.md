@@ -1,7 +1,7 @@
 # netlab
 
 A web game to learn how IP packets are routed on Linux. You type real
-`ip route` / `ping` commands in a console, a drawing of the lab reacts, and each
+`ip route` / `ping` commands in a terminal, a drawing of the lab reacts, and each
 challenge ends when the simulated network reaches a goal state.
 
 **Play online: <https://uestebanez.github.io/netlab/>**

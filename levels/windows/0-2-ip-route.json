@@ -19,7 +19,7 @@
     }
   ],
   "goalText": [
-    "Escribe route print en la consola para ver la tabla de rutas de A."
+    "Escribe route print en el terminal para ver la tabla de rutas de A."
   ],
   "hint": "Escribe exactamente: route print (dos palabras separadas por un espacio) y pulsa Intro.",
   "outro": "<p>Una fila con <code>En vínculo</code> es entrega directa dentro de tu cable; una con la dirección de un router es «dáselo a ese router».</p>"

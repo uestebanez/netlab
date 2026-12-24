@@ -55,14 +55,14 @@
     },
     {
       "title": "Mira el dibujo",
-      "body": "<p>Tu consola es <b>A</b>, resaltada en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ip addr</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (un <b>router</b>: un equipo con varias conexiones que pasa paquetes de una red a otra) y a S (un servidor). Escribe <code>ip addr</code> en la consola.</p>"
+      "body": "<p>Tu terminal es <b>A</b>, resaltado en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ip addr</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (un <b>router</b>: un equipo con varias conexiones que pasa paquetes de una red a otra) y a S (un servidor). Escribe <code>ip addr</code> en el terminal.</p>"
     }
   ],
   "goals": [
     { "type": "commandRun", "command": "ip-addr" }
   ],
   "goalText": [
-    "Escribe ip addr en la consola para ver las interfaces de A."
+    "Escribe ip addr en el terminal para ver las interfaces de A."
   ],
   "hint": "Escribe exactamente: ip addr (con un espacio entre las dos palabras) y pulsa Intro.",
   "outro": "<p>Cada interfaz tiene un nombre, una dirección IP con su máscara y una dirección MAC; <code>ip addr</code> te las enseña.</p>",

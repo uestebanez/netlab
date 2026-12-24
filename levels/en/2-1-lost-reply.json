@@ -11,7 +11,7 @@
     },
     {
       "title": "What you cannot do",
-      "body": "<p>The habitat server (<b>hab-srv</b>, 10.0.3.20) is on and receives your messages, but does not know how to answer you. Try it with <code>ping 10.0.3.20</code>.</p><p>This has a consequence: <code>ssh</code> (the program that opens a console on another machine) is also a two-way conversation. If hab-srv cannot answer you, <code>ssh 10.0.3.20</code> ends in <code>Connection timed out</code>: it waited for an answer and gave up. You cannot get into the machine you have to fix.</p>"
+      "body": "<p>The habitat server (<b>hab-srv</b>, 10.0.3.20) is on and receives your messages, but does not know how to answer you. Try it with <code>ping 10.0.3.20</code>.</p><p>This has a consequence: <code>ssh</code> (the program that opens a terminal on another machine) is also a two-way conversation. If hab-srv cannot answer you, <code>ssh 10.0.3.20</code> ends in <code>Connection timed out</code>: it waited for an answer and gave up. You cannot get into the machine you have to fix.</p>"
     },
     {
       "title": "Reminder: ssh and exit",
@@ -23,7 +23,7 @@
     }
   ],
   "goalText": [
-    "Make muelle-term, your console, reach hab-srv (10.0.3.20) with ping."
+    "Make muelle-term, your terminal, reach hab-srv (10.0.3.20) with ping."
   ],
   "hint": "You cannot get there with ping or with ssh straight from muelle-term: hab-srv hears you, but does not know how to answer. First get into the neighbouring machine that shares a cable with hab-srv and jump from there. Once inside hab-srv, look at its table with ip route: it has its own network, but does it have any route to send packets back to other networks?",
   "task": {

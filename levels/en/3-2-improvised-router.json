@@ -11,13 +11,13 @@
     },
     {
       "title": "The message changes",
-      "body": "<p>Try <code>ping 10.0.8.20</code> now and after each fix.</p><p>At first you will see <code>Destination Host Unreachable</code>: your console is still looking for the dark router and nobody answers. Once you fix the way there, that notice will disappear and only silence will be left.</p><p>Silence is a clue too: the packet now leaves your console, but gets lost further on. And fixing one piece does not always show, because another may still be missing.</p>"
+      "body": "<p>Try <code>ping 10.0.8.20</code> now and after each fix.</p><p>At first you will see <code>Destination Host Unreachable</code>: your terminal is still looking for the dark router and nobody answers. Once you fix the way there, that notice will disappear and only silence will be left.</p><p>Silence is a clue too: the packet now leaves your terminal, but gets lost further on. And fixing one piece does not always show, because another may still be missing.</p>"
     }
   ],
   "goalText": [
-    "The order needs muelle-term, your console, to reach energia-srv (10.0.8.20). Check it with ping."
+    "The order needs muelle-term, your terminal, to reach energia-srv (10.0.8.20). Check it with ping."
   ],
-  "hint": "Go piece by piece. On your console, add a route to 10.0.8.0/24 through invernadero-srv (10.0.1.50). Get into it and turn forwarding on. From there, jump to energia-srv and look at its table with ip route: does its default route point to a machine that is still on? You can change it with ip route replace.",
+  "hint": "Go piece by piece. On your terminal, add a route to 10.0.8.0/24 through invernadero-srv (10.0.1.50). Get into it and turn forwarding on. From there, jump to energia-srv and look at its table with ip route: does its default route point to a machine that is still on? You can change it with ip route replace.",
   "task": {
     "text": "Generator start order to energia-srv",
     "waiting": "no answer",

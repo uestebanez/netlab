@@ -2,7 +2,7 @@
   "intro": [
     {
       "title": "The prospecting post",
-      "body": "<p>Someone has taken the samples. What is left is the place they came from: the dig. The prospecting post (<b>prosp-srv</b>, 10.30.2.20) has a camera pointing at the shaft. You have connected to it, but no picture arrives.</p><p>The post is behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your console.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
+      "body": "<p>Someone has taken the samples. What is left is the place they came from: the dig. The prospecting post (<b>prosp-srv</b>, 10.30.2.20) has a camera pointing at the shaft. You have connected to it, but no picture arrives.</p><p>The post is behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your terminal.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
     },
     {
       "title": "Ask the one who replies",

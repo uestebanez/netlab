@@ -62,9 +62,9 @@
     { "type": "ping", "from": "muelle-term", "to": "10.30.1.20" }
   ],
   "goalText": [
-    "Haz que muelle-term, tu consola, llegue con ping a muestras-srv (10.30.1.20)."
+    "Haz que muelle-term, tu terminal, llegue con ping a muestras-srv (10.30.1.20)."
   ],
-  "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu consola fallaría) y mira allí su tabla con ip route. ¿Qué vecino suyo lleva hacia tu red?",
+  "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu terminal fallaría) y mira allí su tabla con ip route. ¿Qué vecino suyo lleva hacia tu red?",
   "task": {
     "text": "Abriendo la puerta del almacén norte",
     "waiting": "la puerta no confirma",

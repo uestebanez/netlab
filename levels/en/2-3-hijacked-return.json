@@ -3,11 +3,11 @@
   "intro": [
     {
       "title": "The prospecting post",
-      "body": "<p>Someone has taken the samples. What is left is the place they came from: the dig. The prospecting post (<b>prosp-srv</b>, 10.30.2.20) has a camera pointing at the shaft. You have connected to it, but no picture arrives.</p><p>The post is behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your console.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
+      "body": "<p>Someone has taken the samples. What is left is the place they came from: the dig. The prospecting post (<b>prosp-srv</b>, 10.30.2.20) has a camera pointing at the shaft. You have connected to it, but no picture arrives.</p><p>The post is behind rt-norte. This time rt-norte does know how to send traffic back to the colony, so you can get into it with <code>ssh</code> straight from your terminal.</p><p>But <code>ping 10.30.2.20</code> still gets no answer. The request reaches prosp-srv and its reply does not get out. And since there is no error notice, you have to investigate.</p>"
     },
     {
       "title": "Ask the one who replies",
-      "body": "<p>When a reply gets lost, the place to ask is the machine that has to send it. Get into it (jump from rt-norte) and ask it about the way back:</p><p><code>ip route get 10.0.1.10</code></p><p>It tells you which <b>gateway</b> (the neighbour it hands the packet to) the reply to your console would leave through. Compare that gateway with the one in its default route, and look in <code>ip route</code> for the rule that is causing it.</p>"
+      "body": "<p>When a reply gets lost, the place to ask is the machine that has to send it. Get into it (jump from rt-norte) and ask it about the way back:</p><p><code>ip route get 10.0.1.10</code></p><p>It tells you which <b>gateway</b> (the neighbour it hands the packet to) the reply to your terminal would leave through. Compare that gateway with the one in its default route, and look in <code>ip route</code> for the rule that is causing it.</p>"
     },
     {
       "title": "More specific is not always better",
@@ -15,7 +15,7 @@
     }
   ],
   "goalText": [
-    "Make muelle-term, your console, reach prosp-srv (10.30.2.20) with ping.",
+    "Make muelle-term, your terminal, reach prosp-srv (10.30.2.20) with ping.",
     "On prosp-srv, remove the route that hijacks the replies: delete it or correct it (covering it with another is not enough)."
   ],
   "hint": "Get into rt-norte (direct ssh works this time) and from there into prosp-srv. Once there, ask: ip route get 10.0.1.10. Does it leave through the default route's gateway, or through another one? In ip route, find the more specific rule that points to a gateway nobody answers for, and delete or correct it, typing its prefix exactly as shown.",

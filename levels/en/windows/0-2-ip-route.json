@@ -19,7 +19,7 @@
     }
   ],
   "goalText": [
-    "Type route print in the console to see A's routing table."
+    "Type route print in the terminal to see A's routing table."
   ],
   "hint": "Type exactly: route print (two words separated by a space) and press Enter.",
   "outro": "<p>A row with <code>On-link</code> means direct delivery on your own cable; a row with a router's address means “give it to that router”.</p>"

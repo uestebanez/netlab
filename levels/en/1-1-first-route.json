@@ -23,7 +23,7 @@
     },
     {
       "title": "Look at the drawing",
-      "body": "<p>In the drawing, your console is <b>muelle-term</b> (highlighted). <b>rt-principal</b> is the colony's main router: it has one <b>interface</b> (each of a machine's network connections) on the 10.0.1.0/24 network, <code>eth0</code>, and another on 10.0.2.0/24, <code>eth1</code>. <b>muelle-ctl</b> is the dock control server you want to reach.</p><p>First try <code>ip route</code> to see what your terminal knows, and <code>ping 10.0.2.20</code> to see it fail. The server and the router already know how to send replies back to you: only your part is missing, the way there.</p>"
+      "body": "<p>In the drawing, your terminal is <b>muelle-term</b> (highlighted). <b>rt-principal</b> is the colony's main router: it has one <b>interface</b> (each of a machine's network connections) on the 10.0.1.0/24 network, <code>eth0</code>, and another on 10.0.2.0/24, <code>eth1</code>. <b>muelle-ctl</b> is the dock control server you want to reach.</p><p>First try <code>ip route</code> to see what your terminal knows, and <code>ping 10.0.2.20</code> to see it fail. The server and the router already know how to send replies back to you: only your part is missing, the way there.</p>"
     }
   ],
   "goalText": [

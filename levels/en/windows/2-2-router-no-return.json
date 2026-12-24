@@ -13,5 +13,5 @@
       "body": "<p>The router that does not know the way back will not let you in directly either: <code>ssh</code> goes there and back too. If a direct <code>ssh</code> fails, that is already a clue. Jump from its neighbour.</p><p>Once inside, look at its table with <code>route print</code>: which neighbour should it hand unknown destinations to?</p>"
     }
   ],
-  "hint": "The request arrives, but the reply dies on the way. Follow it back: muestras-srv sends it to rt-norte, and rt-norte only knows its two connected networks, not yours. Get into rt-norte by jumping from rt-principal (ssh straight from your console would fail) and look at its table there with route print. Which of its neighbours leads to your network?"
+  "hint": "The request arrives, but the reply dies on the way. Follow it back: muestras-srv sends it to rt-norte, and rt-norte only knows its two connected networks, not yours. Get into rt-norte by jumping from rt-principal (ssh straight from your terminal would fail) and look at its table there with route print. Which of its neighbours leads to your network?"
 }

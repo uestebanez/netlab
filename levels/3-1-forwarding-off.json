@@ -113,7 +113,7 @@
     }
   ],
   "goalText": [
-    "La descarga necesita que muelle-term, tu consola, llegue a mant-srv (10.0.5.20). Compruébalo con ping."
+    "La descarga necesita que muelle-term, tu terminal, llegue a mant-srv (10.0.5.20). Compruébalo con ping."
   ],
   "hint": "Las rutas están bien: no hace falta añadir ninguna. Haz ping a taller-srv (10.0.1.40) y verás que contesta, porque ese paquete sí es para él. Entra con ssh y mira si reenvía los paquetes de los demás.",
   "task": {

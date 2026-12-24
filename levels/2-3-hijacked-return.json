@@ -47,11 +47,11 @@
   "intro": [
     {
       "title": "El puesto de prospección",
-      "body": "<p>Alguien se ha llevado las muestras. Queda el lugar del que salieron: la excavación. El puesto de prospección (<b>prosp-srv</b>, 10.30.2.20) tiene una cámara que apunta al pozo. La has conectado, pero no llega imagen.</p><p>El puesto está detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu consola puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
+      "body": "<p>Alguien se ha llevado las muestras. Queda el lugar del que salieron: la excavación. El puesto de prospección (<b>prosp-srv</b>, 10.30.2.20) tiene una cámara que apunta al pozo. La has conectado, pero no llega imagen.</p><p>El puesto está detrás de rt-norte. Esta vez rt-norte sí sabe devolver el tráfico hacia la colonia, y por eso desde tu terminal puedes entrar en él con <code>ssh</code> directamente.</p><p>Pero <code>ping 10.30.2.20</code> sigue sin contestar. La petición llega a prosp-srv y su respuesta no sale. Y como no hay ningún aviso de error, hay que investigar.</p>"
     },
     {
       "title": "Pregunta a quien responde",
-      "body": "<p>Cuando una respuesta se pierde, el sitio donde preguntar es la máquina que tiene que enviarla. Entra en ella (salta desde rt-norte) y pregúntale por el camino de vuelta:</p><p><code>ip route get 10.0.1.10</code></p><p>Te dice por qué <b>gateway</b> (el vecino al que entrega el paquete) saldría la respuesta hacia tu consola. Compara ese gateway con el de su ruta por defecto y busca en <code>ip route</code> qué regla lo está causando.</p>"
+      "body": "<p>Cuando una respuesta se pierde, el sitio donde preguntar es la máquina que tiene que enviarla. Entra en ella (salta desde rt-norte) y pregúntale por el camino de vuelta:</p><p><code>ip route get 10.0.1.10</code></p><p>Te dice por qué <b>gateway</b> (el vecino al que entrega el paquete) saldría la respuesta hacia tu terminal. Compara ese gateway con el de su ruta por defecto y busca en <code>ip route</code> qué regla lo está causando.</p>"
     },
     {
       "title": "Más específica no siempre es mejor",
@@ -63,7 +63,7 @@
     { "type": "routeAbsent", "host": "prosp-srv", "dst": "10.0.0.0/16", "gateway": "10.30.2.254" }
   ],
   "goalText": [
-    "Haz que muelle-term, tu consola, llegue con ping a prosp-srv (10.30.2.20).",
+    "Haz que muelle-term, tu terminal, llegue con ping a prosp-srv (10.30.2.20).",
     "Quita en prosp-srv la ruta que secuestra las respuestas: bórrala o corrígela (taparla con otra no basta)."
   ],
   "hint": "Entra en rt-norte (ssh directo funciona esta vez) y desde allí en prosp-srv. Allí pregunta: ip route get 10.0.1.10. ¿Sale por el gateway de la ruta por defecto, o por otro? Busca en ip route la regla más específica que apunta a un gateway que nadie contesta, y bórrala o corrígela escribiendo su prefijo tal como aparece.",

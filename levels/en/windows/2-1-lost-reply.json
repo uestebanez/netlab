@@ -10,7 +10,7 @@
     },
     {
       "title": "What you cannot do",
-      "body": "<p>The habitat server (<b>hab-srv</b>, 10.0.3.20) is on and receives your messages, but does not know how to answer you. Try it with <code>ping 10.0.3.20</code>.</p><p>This has a consequence: <code>ssh</code> (the program that opens a console on another machine) is also a two-way conversation. If hab-srv cannot answer you, <code>ssh 10.0.3.20</code> ends in <code>Connection timed out</code>: it waited for an answer and gave up. You cannot get into the machine you have to fix.</p>"
+      "body": "<p>The habitat server (<b>hab-srv</b>, 10.0.3.20) is on and receives your messages, but does not know how to answer you. Try it with <code>ping 10.0.3.20</code>.</p><p>This has a consequence: <code>ssh</code> (the program that opens a terminal on another machine) is also a two-way conversation. If hab-srv cannot answer you, <code>ssh 10.0.3.20</code> ends in <code>Connection timed out</code>: it waited for an answer and gave up. You cannot get into the machine you have to fix.</p>"
     },
     {
       "title": "Reminder: ssh and exit",

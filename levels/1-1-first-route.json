@@ -108,7 +108,7 @@
     },
     {
       "title": "Mira el dibujo",
-      "body": "<p>En el dibujo, tu consola es <b>muelle-term</b> (resaltada). <b>rt-principal</b> es el router principal de la colonia: tiene una pata en la red 10.0.1.0/24 (su interfaz <code>eth0</code>; una <b>interfaz</b> es cada conexión de red de un equipo) y otra en 10.0.2.0/24 (<code>eth1</code>). <b>muelle-ctl</b> es el servidor de control del muelle al que quieres llegar.</p><p>Prueba primero <code>ip route</code> para ver lo que sabe tu terminal, y <code>ping 10.0.2.20</code> para ver el fallo. El servidor y el router ya saben cómo devolverte las respuestas: solo falta tu parte, la ida.</p>"
+      "body": "<p>En el dibujo, tu terminal es <b>muelle-term</b> (resaltado). <b>rt-principal</b> es el router principal de la colonia: tiene una pata en la red 10.0.1.0/24 (su interfaz <code>eth0</code>; una <b>interfaz</b> es cada conexión de red de un equipo) y otra en 10.0.2.0/24 (<code>eth1</code>). <b>muelle-ctl</b> es el servidor de control del muelle al que quieres llegar.</p><p>Prueba primero <code>ip route</code> para ver lo que sabe tu terminal, y <code>ping 10.0.2.20</code> para ver el fallo. El servidor y el router ya saben cómo devolverte las respuestas: solo falta tu parte, la ida.</p>"
     }
   ],
   "goals": [

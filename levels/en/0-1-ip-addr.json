@@ -15,11 +15,11 @@
     },
     {
       "title": "Look at the drawing",
-      "body": "<p>Your console is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ip addr</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (a <b>router</b>: a machine with several connections that passes packets from one network to another) and S (a server). Type <code>ip addr</code> in the console.</p>"
+      "body": "<p>Your terminal is <b>A</b>, highlighted in the drawing. Next to the line that joins A to the 10.0.1.0/24 network you can see the name of its interface (<code>eth0</code>) and its IP address (<code>10.0.1.10</code>): the same details that <code>ip addr</code> shows.</p><p>The drawing also shows B (another machine on your cable), R1 (a <b>router</b>: a machine with several connections that passes packets from one network to another) and S (a server). Type <code>ip addr</code> in the terminal.</p>"
     }
   ],
   "goalText": [
-    "Type ip addr in the console to see A's interfaces."
+    "Type ip addr in the terminal to see A's interfaces."
   ],
   "hint": "Type exactly: ip addr (with a space between the two words) and press Enter.",
   "outro": "<p>Each interface has a name, an IP address with its mask, and a MAC address; <code>ip addr</code> shows them to you.</p>"

@@ -176,7 +176,7 @@
   "goalText": [
     "Haz que hk-nodo (10.30.3.66) deje de llegar a energia-srv (10.0.8.20).",
     "Cierra la puerta donde está abierta: la máquina que une el sector sellado con la colonia no debe reenviar.",
-    "Que tu consola siga llegando con ping a energia-srv (10.0.8.20)."
+    "Que tu terminal siga llegando con ping a energia-srv (10.0.8.20)."
   ],
   "hint": "La puerta es esclusa-srv (10.0.1.60): tiene un cable en tu red y otro en el sector sellado. Entra con ssh y apaga su reenvío con sysctl, poniendo el valor 0. No toques invernadero-srv: ese es tu camino a la energía.",
   "task": {

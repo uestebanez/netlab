@@ -19,7 +19,7 @@
     }
   ],
   "goalText": [
-    "The download needs muelle-term, your console, to reach mant-srv (10.0.5.20). Check it with ping."
+    "The download needs muelle-term, your terminal, to reach mant-srv (10.0.5.20). Check it with ping."
   ],
   "hint": "The routes are fine: you do not need to add any. Ping taller-srv (10.0.1.40) and you will see that it answers, because that packet is meant for it. Get in with ssh and check whether it forwards the packets of others.",
   "task": {

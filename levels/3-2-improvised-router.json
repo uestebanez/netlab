@@ -98,7 +98,7 @@
     },
     {
       "title": "El mensaje cambia",
-      "body": "<p>Prueba <code>ping 10.0.8.20</code> ahora y después de cada arreglo.</p><p>Al principio verás <code>Destination Host Unreachable</code> («no se puede llegar a la máquina de destino»): tu consola aún busca el router apagado y nadie contesta. Cuando arregles la ida, ese aviso desaparecerá y solo quedará el silencio.</p><p>El silencio también es una pista: el paquete ya sale de tu consola, pero se pierde más adelante. Y arreglar una pieza no siempre se nota, porque puede faltar otra.</p>"
+      "body": "<p>Prueba <code>ping 10.0.8.20</code> ahora y después de cada arreglo.</p><p>Al principio verás <code>Destination Host Unreachable</code> («no se puede llegar a la máquina de destino»): tu terminal aún busca el router apagado y nadie contesta. Cuando arregles la ida, ese aviso desaparecerá y solo quedará el silencio.</p><p>El silencio también es una pista: el paquete ya sale de tu terminal, pero se pierde más adelante. Y arreglar una pieza no siempre se nota, porque puede faltar otra.</p>"
     }
   ],
   "goals": [
@@ -109,9 +109,9 @@
     }
   ],
   "goalText": [
-    "La orden necesita que muelle-term, tu consola, llegue a energia-srv (10.0.8.20). Compruébalo con ping."
+    "La orden necesita que muelle-term, tu terminal, llegue a energia-srv (10.0.8.20). Compruébalo con ping."
   ],
-  "hint": "Ve pieza a pieza. En tu consola, añade una ruta hacia 10.0.8.0/24 por invernadero-srv (10.0.1.50). Entra en él y enciende el reenvío. Desde ahí, salta a energia-srv y mira su tabla con ip route: ¿su ruta por defecto apunta a una máquina que siga encendida? Puedes cambiarla con ip route replace.",
+  "hint": "Ve pieza a pieza. En tu terminal, añade una ruta hacia 10.0.8.0/24 por invernadero-srv (10.0.1.50). Entra en él y enciende el reenvío. Desde ahí, salta a energia-srv y mira su tabla con ip route: ¿su ruta por defecto apunta a una máquina que siga encendida? Puedes cambiarla con ip route replace.",
   "task": {
     "text": "Orden de arranque del generador a energia-srv",
     "waiting": "sin respuesta",

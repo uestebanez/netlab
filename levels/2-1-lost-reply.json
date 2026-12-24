@@ -43,7 +43,7 @@
     },
     {
       "title": "Lo que no puedes hacer",
-      "body": "<p>El servidor del hábitat (<b>hab-srv</b>, 10.0.3.20) está encendido y recibe tus mensajes, pero no sabe contestarte. Pruébalo con <code>ping 10.0.3.20</code>.</p><p>Hay una consecuencia: <code>ssh</code> (el programa que abre una consola en otra máquina) también es una conversación de ida y vuelta. Si hab-srv no puede contestarte, <code>ssh 10.0.3.20</code> acaba con <code>Connection timed out</code> («se agotó el tiempo de espera»). No puedes entrar en la máquina que tienes que arreglar.</p>"
+      "body": "<p>El servidor del hábitat (<b>hab-srv</b>, 10.0.3.20) está encendido y recibe tus mensajes, pero no sabe contestarte. Pruébalo con <code>ping 10.0.3.20</code>.</p><p>Hay una consecuencia: <code>ssh</code> (el programa que abre un terminal en otra máquina) también es una conversación de ida y vuelta. Si hab-srv no puede contestarte, <code>ssh 10.0.3.20</code> acaba con <code>Connection timed out</code> («se agotó el tiempo de espera»). No puedes entrar en la máquina que tienes que arreglar.</p>"
     },
     {
       "title": "Recordatorio: ssh y exit",
@@ -58,7 +58,7 @@
     { "type": "ping", "from": "muelle-term", "to": "10.0.3.20" }
   ],
   "goalText": [
-    "Haz que muelle-term, tu consola, llegue con ping a hab-srv (10.0.3.20)."
+    "Haz que muelle-term, tu terminal, llegue con ping a hab-srv (10.0.3.20)."
   ],
   "hint": "Con ping y con ssh directo desde muelle-term no llegas: hab-srv te oye, pero no sabe contestarte. Entra primero en la máquina vecina que comparte cable con hab-srv y salta desde ella. Una vez dentro de hab-srv, mira su tabla con ip route: tiene su propia red, pero ¿tiene alguna ruta para devolver paquetes a otras redes?",
   "task": {

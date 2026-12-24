@@ -25,7 +25,7 @@ const STRINGS = {
     'language.code': 'EN',
     'language.switch': 'Switch to English',
 
-    'stats.notice': 'Se cuentan las visitas y los retos empezados y superados, sin cookies. Lo que escribes en la consola no se envía.',
+    'stats.notice': 'Se cuentan las visitas y los retos empezados y superados, sin cookies. Lo que escribes en el terminal no se envía.',
     'stats.link': 'Más información (en inglés)',
 
     'topbar.levels': 'Niveles',
@@ -45,8 +45,8 @@ const STRINGS = {
     'tab.soon': 'Próximamente',
     'tab.lockedTip': 'Supera el {tab} para desbloquearlo',
 
-    'console.banner': 'netlab - consola de {host}. Escribe "help" para ver los comandos disponibles.',
-    'console.input': 'Consola de comandos',
+    'console.banner': 'netlab - terminal de {host}. Escribe "help" para ver los comandos disponibles.',
+    'console.input': 'Terminal de comandos',
 
     'shell.help': [
       'Comandos disponibles en este laboratorio:',
@@ -61,12 +61,12 @@ const STRINGS = {
       '  sysctl -w net.ipv4.ip_forward=<0|1>         apaga o enciende ese reenvío',
       '  ssh <máquina|ip>                            entra en otra máquina',
       '  exit                                        vuelve a la máquina anterior',
-      '  clear                                       limpia la consola',
+      '  clear                                       limpia el terminal',
       '  help                                        muestra esta ayuda',
     ].join('\n'),
 
     // Windows mode: the banner and the output of its programs, worded as a Spanish Windows prints them.
-    'win.banner': 'netlab - símbolo del sistema de {host}, como administrador. Escribe "help" para ver los comandos disponibles.',
+    'win.banner': 'netlab - terminal de {host}, como administrador. Escribe "help" para ver los comandos disponibles.',
     'win.help': [
       'Comandos disponibles en este laboratorio:',
       '  ipconfig                 muestra las interfaces y sus direcciones',
@@ -85,7 +85,7 @@ const STRINGS = {
       '                           enciende o apaga ese reenvío',
       '  ssh <máquina|ip>         entra en otra máquina',
       '  exit                     vuelve a la máquina anterior',
-      '  cls                      limpia la consola',
+      '  cls                      limpia el terminal',
       '  help                     muestra esta ayuda',
     ].join('\n'),
     'win.unknownCommand': '"{command}" no se reconoce como un comando interno o externo,\nprograma o archivo por lotes ejecutable.',
@@ -216,7 +216,7 @@ const STRINGS = {
     'tutor.next': 'Siguiente',
     'tutor.play': '¡A jugar!',
     'tutor.constraints': 'Sin romper esto',
-    'tutor.note': 'Escribe comandos en la consola; el objetivo se comprueba tras cada uno.',
+    'tutor.note': 'Escribe comandos en el terminal; el objetivo se comprueba tras cada uno.',
     'tutor.stepDone': 'Paso completado',
     'tutor.challengeDone': '¡Reto superado!',
     'tutor.log': 'Registro recuperado',
@@ -260,7 +260,7 @@ const STRINGS = {
     'language.code': 'ES',
     'language.switch': 'Cambiar a español',
 
-    'stats.notice': 'Visits and challenges started and solved are counted, without cookies. What you type in the console is never sent.',
+    'stats.notice': 'Visits and challenges started and solved are counted, without cookies. What you type in the terminal is never sent.',
     'stats.link': 'More information',
 
     'topbar.levels': 'Levels',
@@ -280,8 +280,8 @@ const STRINGS = {
     'tab.soon': 'Coming soon',
     'tab.lockedTip': 'Complete {tab} to unlock it',
 
-    'console.banner': 'netlab - console of {host}. Type "help" to see the available commands.',
-    'console.input': 'Command console',
+    'console.banner': 'netlab - terminal of {host}. Type "help" to see the available commands.',
+    'console.input': 'Command terminal',
 
     'shell.help': [
       'Commands available in this lab:',
@@ -296,11 +296,11 @@ const STRINGS = {
       '  sysctl -w net.ipv4.ip_forward=<0|1>         turns that forwarding off or on',
       '  ssh <host|ip>                               opens a session on another host',
       '  exit                                        goes back to the previous host',
-      '  clear                                       clears the console',
+      '  clear                                       clears the terminal',
       '  help                                        shows this help',
     ].join('\n'),
 
-    'win.banner': 'netlab - command prompt of {host}, as administrator. Type "help" to see the available commands.',
+    'win.banner': 'netlab - terminal of {host}, as administrator. Type "help" to see the available commands.',
     'win.help': [
       'Commands available in this lab:',
       '  ipconfig                 shows the interfaces and their addresses',
@@ -319,7 +319,7 @@ const STRINGS = {
       '                           turns that forwarding on or off',
       '  ssh <host|ip>            opens a session on another host',
       '  exit                     goes back to the previous host',
-      '  cls                      clears the console',
+      '  cls                      clears the terminal',
       '  help                     shows this help',
     ].join('\n'),
     'win.unknownCommand': '\'{command}\' is not recognized as an internal or external command,\noperable program or batch file.',
@@ -450,7 +450,7 @@ const STRINGS = {
     'tutor.next': 'Next',
     'tutor.play': 'Let\'s play!',
     'tutor.constraints': 'Without breaking this',
-    'tutor.note': 'Type commands in the console; the goal is checked after each one.',
+    'tutor.note': 'Type commands in the terminal; the goal is checked after each one.',
     'tutor.stepDone': 'Step completed',
     'tutor.challengeDone': 'Challenge completed!',
     'tutor.log': 'Recovered log',

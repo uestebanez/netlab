@@ -15,11 +15,11 @@
     },
     {
       "title": "Mira el dibujo",
-      "body": "<p>Tu <b>consola</b> (donde escribes los comandos) es <b>A</b>, resaltada en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ipconfig</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (el router) y a S (un <b>servidor</b>: un equipo que da servicio a otros). Escribe <code>ipconfig</code> en la consola.</p>"
+      "body": "<p>Tu <b>terminal</b> (donde escribes los comandos) es <b>A</b>, resaltado en el dibujo. Junto a la línea que une A con la red 10.0.1.0/24 ves el nombre de su interfaz (<code>eth0</code>) y su dirección IP (<code>10.0.1.10</code>): son los mismos datos que enseña <code>ipconfig</code>.</p><p>El dibujo muestra también a B (otro equipo de tu mismo cable), a R1 (el router) y a S (un <b>servidor</b>: un equipo que da servicio a otros). Escribe <code>ipconfig</code> en el terminal.</p>"
     }
   ],
   "goalText": [
-    "Escribe ipconfig en la consola para ver las interfaces de A."
+    "Escribe ipconfig en el terminal para ver las interfaces de A."
   ],
   "hint": "Escribe exactamente: ipconfig (todo junto) y pulsa Intro.",
   "outro": "<p><code>ipconfig</code> te enseña, de cada interfaz, su dirección IP, su máscara y su puerta de enlace; con <code>ipconfig /all</code> ves además su dirección física (MAC).</p>"

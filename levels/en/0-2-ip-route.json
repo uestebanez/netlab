@@ -15,11 +15,11 @@
     },
     {
       "title": "Your turn",
-      "body": "<p>In short: <b>no <code>via</code></b> = the destination is on your cable (direct delivery); <b>with <code>via</code></b> = you give it to a router.</p><p>In the drawing, B is on your own cable (so you reach it directly) and S is on the far side of R1 (so you need the router).</p><p>Type <code>ip route</code> in the console and check that you see those two lines.</p>"
+      "body": "<p>In short: <b>no <code>via</code></b> = the destination is on your cable (direct delivery); <b>with <code>via</code></b> = you give it to a router.</p><p>In the drawing, B is on your own cable (so you reach it directly) and S is on the far side of R1 (so you need the router).</p><p>Type <code>ip route</code> in the terminal and check that you see those two lines.</p>"
     }
   ],
   "goalText": [
-    "Type ip route in the console to see A's routing table."
+    "Type ip route in the terminal to see A's routing table."
   ],
   "hint": "Type exactly: ip route (ip r works too) and press Enter.",
   "outro": "<p>A line without <code>via</code> means direct delivery on your own cable; a line with <code>via</code> means “give it to that router”.</p>"

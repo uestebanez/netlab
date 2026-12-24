@@ -15,9 +15,9 @@
     }
   ],
   "goalText": [
-    "Make muelle-term, your console, reach muestras-srv (10.30.1.20) with ping."
+    "Make muelle-term, your terminal, reach muestras-srv (10.30.1.20) with ping."
   ],
-  "hint": "The request arrives, but the reply dies on the way. Follow it back: muestras-srv sends it to rt-norte, and rt-norte only knows its two connected networks, not yours. Get into rt-norte by jumping from rt-principal (ssh straight from your console would fail) and look at its table there with ip route. Which of its neighbours leads to your network?",
+  "hint": "The request arrives, but the reply dies on the way. Follow it back: muestras-srv sends it to rt-norte, and rt-norte only knows its two connected networks, not yours. Get into rt-norte by jumping from rt-principal (ssh straight from your terminal would fail) and look at its table there with ip route. Which of its neighbours leads to your network?",
   "task": {
     "text": "Opening the door of the north store",
     "waiting": "the door does not confirm",

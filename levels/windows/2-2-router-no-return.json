@@ -13,5 +13,5 @@
       "body": "<p>El router que no sabe volver tampoco te dejará entrar directamente: <code>ssh</code> también es de ida y vuelta. Si un <code>ssh</code> directo falla, ya tienes una pista. Salta desde su vecino.</p><p>Ya dentro, mira su tabla con <code>route print</code>: ¿a qué vecino debe entregar lo que no conoce?</p>"
     }
   ],
-  "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu consola fallaría) y mira allí su tabla con route print. ¿Qué vecino suyo lleva hacia tu red?"
+  "hint": "La petición llega, pero la respuesta muere en el camino. Sigue la vuelta: muestras-srv manda a rt-norte, y rt-norte solo conoce sus dos redes conectadas, no la tuya. Entra en rt-norte saltando desde rt-principal (ssh directo desde tu terminal fallaría) y mira allí su tabla con route print. ¿Qué vecino suyo lleva hacia tu red?"
 }

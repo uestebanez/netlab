@@ -2,11 +2,11 @@
   "intro": [
     {
       "title": "Entrar en otra máquina",
-      "body": "<p>Hasta ahora todos los comandos se han ejecutado en A. Pero cada máquina de la red tiene sus propias interfaces y su propia tabla de rutas, y para mirarlas (o cambiarlas) hay que estar <i>en esa máquina</i>.</p><p><code>ssh</code> (de <i>secure shell</i>, «consola segura») abre una consola en otra máquina a través de la red. Windows lo trae incluido y se escribe así:</p><p><code>ssh 10.0.1.1</code></p><p><b>Analogía:</b> como sentarte delante del ordenador de otra sala sin levantarte de tu silla: lo que escribes lo ejecuta la otra máquina.</p><p>En una red real <code>ssh</code> te pide una contraseña; en este juego no se pide ninguna.</p>"
+      "body": "<p>Hasta ahora todos los comandos se han ejecutado en A. Pero cada máquina de la red tiene sus propias interfaces y su propia tabla de rutas, y para mirarlas (o cambiarlas) hay que estar <i>en esa máquina</i>.</p><p><code>ssh</code> (de <i>secure shell</i>, «terminal seguro») abre un terminal en otra máquina a través de la red. Windows lo trae incluido y se escribe así:</p><p><code>ssh 10.0.1.1</code></p><p><b>Analogía:</b> como sentarte delante del ordenador de otra sala sin levantarte de tu silla: lo que escribes lo ejecuta la otra máquina.</p><p>En una red real <code>ssh</code> te pide una contraseña; en este juego no se pide ninguna.</p>"
     },
     {
       "title": "¿En qué máquina estoy?",
-      "body": "<p>Fíjate en el <b>prompt</b> (el texto que aparece antes de lo que escribes). Ahora dice <code>C:\\Users\\admin&gt;</code>: es la carpeta en la que estás, la del usuario <code>admin</code>, en la máquina A. Tras <code>ssh 10.0.1.1</code> pasará a ser <code>admin@R1 C:\\Users\\admin&gt;</code>: el <code>@R1</code> indica que ya estás dentro de R1.</p><p>En el dibujo se resalta la máquina en la que está tu consola. Mira cómo cambia al entrar.</p>"
+      "body": "<p>Fíjate en el <b>prompt</b> (el texto que aparece antes de lo que escribes). Ahora dice <code>C:\\Users\\admin&gt;</code>: es la carpeta en la que estás, la del usuario <code>admin</code>, en la máquina A. Tras <code>ssh 10.0.1.1</code> pasará a ser <code>admin@R1 C:\\Users\\admin&gt;</code>: el <code>@R1</code> indica que ya estás dentro de R1.</p><p>En el dibujo se resalta la máquina en la que estás. Mira cómo cambia al entrar.</p>"
     },
     {
       "title": "Cada máquina, su tabla",
@@ -14,7 +14,7 @@
     },
     {
       "title": "Volver con exit",
-      "body": "<p>Para salir de una sesión de <code>ssh</code> y volver a la máquina anterior escribe <code>exit</code>. Verás <code>Connection to 10.0.1.1 closed.</code> («conexión cerrada») y el prompt volverá a ser <code>C:\\Users\\admin&gt;</code>.</p><p>En A, la máquina con la que empiezas, <code>exit</code> no hace nada: la consola del juego no se puede cerrar.</p><p>El reto: entra en R1 con <code>ssh 10.0.1.1</code>, mira su tabla con <code>route print</code> y vuelve con <code>exit</code>.</p>"
+      "body": "<p>Para salir de una sesión de <code>ssh</code> y volver a la máquina anterior escribe <code>exit</code>. Verás <code>Connection to 10.0.1.1 closed.</code> («conexión cerrada») y el prompt volverá a ser <code>C:\\Users\\admin&gt;</code>.</p><p>En A, la máquina con la que empiezas, <code>exit</code> no hace nada: el terminal del juego no se puede cerrar.</p><p>El reto: entra en R1 con <code>ssh 10.0.1.1</code>, mira su tabla con <code>route print</code> y vuelve con <code>exit</code>.</p>"
     }
   ],
   "goalText": [

@@ -55,14 +55,14 @@
     },
     {
       "title": "Tu turno",
-      "body": "<p>Resumen: <b>sin <code>via</code></b> = el destino está en tu cable (entrega directa); <b>con <code>via</code></b> = se lo das a un router.</p><p>En el dibujo, B está en tu mismo cable (por eso se alcanza directamente) y S está al otro lado de R1 (por eso hace falta el router).</p><p>Escribe <code>ip route</code> en la consola y comprueba que ves esas dos líneas.</p>"
+      "body": "<p>Resumen: <b>sin <code>via</code></b> = el destino está en tu cable (entrega directa); <b>con <code>via</code></b> = se lo das a un router.</p><p>En el dibujo, B está en tu mismo cable (por eso se alcanza directamente) y S está al otro lado de R1 (por eso hace falta el router).</p><p>Escribe <code>ip route</code> en el terminal y comprueba que ves esas dos líneas.</p>"
     }
   ],
   "goals": [
     { "type": "commandRun", "command": "ip-route-show" }
   ],
   "goalText": [
-    "Escribe ip route en la consola para ver la tabla de rutas de A."
+    "Escribe ip route en el terminal para ver la tabla de rutas de A."
   ],
   "hint": "Escribe exactamente: ip route (también vale ip r) y pulsa Intro.",
   "outro": "<p>Una línea sin <code>via</code> es entrega directa dentro de tu cable; una con <code>via</code> es «dáselo a ese router».</p>",

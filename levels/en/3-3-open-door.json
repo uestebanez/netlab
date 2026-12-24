@@ -17,7 +17,7 @@
   "goalText": [
     "Make hk-nodo (10.30.3.66) stop reaching energia-srv (10.0.8.20).",
     "Close the door where it is open: the machine that joins the sealed sector to the colony must not forward.",
-    "Your console must still reach energia-srv (10.0.8.20) with ping."
+    "Your terminal must still reach energia-srv (10.0.8.20) with ping."
   ],
   "hint": "The door is esclusa-srv (10.0.1.60): it has one cable on your network and another in the sealed sector. Get in with ssh and turn its forwarding off with sysctl, setting the value to 0. Leave invernadero-srv alone: that is your path to the power plant.",
   "task": {
