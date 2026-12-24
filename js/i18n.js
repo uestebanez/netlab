@@ -25,6 +25,9 @@ const STRINGS = {
     'language.code': 'EN',
     'language.switch': 'Switch to English',
 
+    'stats.notice': 'Se cuentan las visitas y los retos empezados y superados, sin cookies. Lo que escribes en la consola no se envía.',
+    'stats.link': 'Más información (en inglés)',
+
     'topbar.levels': 'Niveles',
     'topbar.map': 'Mapa',
     'topbar.story': 'Historia',
@@ -199,6 +202,9 @@ const STRINGS = {
     'app.loadError': 'The game could not be loaded ({message}). Open the page from a local server: run "uv run python -m http.server 8000" in the project folder and visit http://localhost:8000.',
     'language.code': 'ES',
     'language.switch': 'Cambiar a español',
+
+    'stats.notice': 'Visits and challenges started and solved are counted, without cookies. What you type in the console is never sent.',
+    'stats.link': 'More information',
 
     'topbar.levels': 'Levels',
     'topbar.map': 'Map',

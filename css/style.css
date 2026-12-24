@@ -1198,3 +1198,16 @@ html[lang="en"] .flag-uk {
     order: 2;
   }
 }
+
+/* What the usage statistics count, under the whole game. */
+.stats-notice {
+  flex: 0 0 auto;
+  padding: 4px 18px;
+  border-top: 1px solid var(--paper-edge);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.stats-notice a {
+  color: inherit;
+}
