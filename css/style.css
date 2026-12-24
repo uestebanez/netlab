@@ -878,6 +878,45 @@ html[data-system="windows"] .console-out:not(.note) {
   background: var(--accent-soft);
 }
 
+/* An address over its mask, each number with its bits; the network part and the machine part in their own colour. */
+.mask-table td {
+  font-family: var(--mono);
+  text-align: center;
+}
+
+.mask-table tr:first-child td {
+  border: 0;
+}
+
+.mask-table small {
+  display: block;
+  font-size: 11px;
+}
+
+.mask-table .mask-net {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  text-align: center;
+}
+
+.mask-table .mask-host {
+  background: #2b2008;
+  color: #ffc94d;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .mask-table th,
+  .mask-table td {
+    padding: 3px 4px;
+    font-size: 12px;
+  }
+
+  .mask-table small {
+    font-size: 10px;
+  }
+}
+
 .goal-subtitle {
   margin: 10px 0 2px;
   font-size: 13px;
