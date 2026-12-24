@@ -27,8 +27,11 @@ import {
 
 /** Commands that print a table, as the shells report them in both systems. */
 const LISTING_COMMANDS = ['ip-addr', 'ip-route-show'];
-/** Pause between the sound of a listing and the one of a solved level, in milliseconds. */
-const LISTING_PAUSE = 600;
+/** What sounds when something happens to the packet of a ping (or ip route get) and to the one of an ssh. */
+const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'lost' };
+const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'refused' };
+/** Pause between the sound of a command and the one of a solved level, in milliseconds. */
+const SOUND_PAUSE = 600;
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Whether the story already opened by itself during this visit. */
 let storyAutoShown = false;
@@ -62,8 +65,18 @@ function handleCommand(line) {
   const outcome = game.run(line);
   // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
   const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
-  // ping and ip route get sound like a sonar; ssh moves its packet in silence.
-  const onEvent = /^\s*ssh(\.exe)?\s/i.test(line) ? undefined : playSound;
+  const isSsh = /^\s*ssh(\.exe)?\s/i.test(line);
+  const sounds = isSsh ? SSH_SOUNDS : PING_SOUNDS;
+  const onEvent = (event) => {
+    // The packet of an ssh that fails may arrive too: what gets lost then is the reply.
+    if (sounds[event] !== undefined && (event !== 'arrived' || entering)) {
+      playSound(sounds[event]);
+    }
+  };
+  // A name nobody knows fails before any packet leaves.
+  if (isSsh && outcome.output.startsWith('ssh: Could not resolve')) {
+    playSound('refused');
+  }
   let animation = Promise.resolve();
   let clear = false;
   let dimLines = [];
@@ -74,13 +87,14 @@ function handleCommand(line) {
       dimLines = effect.lines;
     } else if (effect.type === 'ran' && LISTING_COMMANDS.includes(effect.command)) {
       playSound('listed');
-      animation = new Promise((resolve) => setTimeout(resolve, LISTING_PAUSE));
+      animation = new Promise((resolve) => setTimeout(resolve, SOUND_PAUSE));
     } else if (effect.type === 'animate') {
       if (entering) {
         pendingHostMoves += 1;
-        topology.animate(effect, { requestOnly: true }).then(() => {
+        animation = topology.animate(effect, { requestOnly: true, onEvent }).then(() => {
           pendingHostMoves -= 1;
           topology.setConsoleHost(currentView.consoleHost);
+          return new Promise((resolve) => setTimeout(resolve, SOUND_PAUSE));
         });
       } else {
         animation = topology.animate(effect, { onEvent });

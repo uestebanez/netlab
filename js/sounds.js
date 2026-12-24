@@ -11,8 +11,8 @@ const WATER_SECONDS = 3.5;
 
 /**
  * Name of an effect: a ping or ip route get leaves (sonar), its reply comes back (echo), a packet is lost, a table
- * is listed, a level is solved.
- * @typedef {'sent'|'returned'|'lost'|'listed'|'solved'} SoundName
+ * is listed, ssh calls a machine, gets in or fails, a level is solved.
+ * @typedef {'sent'|'returned'|'lost'|'listed'|'dialing'|'connected'|'refused'|'solved'} SoundName
  */
 
 let enabled = loadEnabled();
@@ -71,7 +71,7 @@ function openAudio() {
  */
 
 /** Channel of the last packet sent (null until there is one). */
-let sonar = null;
+let signal = null;
 
 /**
  * Opens a channel with its own reverberation.
@@ -87,13 +87,13 @@ function openChannel() {
 }
 
 /**
- * Silences the sonar of the last packet, reverberation included, with a fade too short to notice.
+ * Silences the sound of the last packet, reverberation included, with a fade too short to notice.
  * @returns {void}
  */
-function cutSonar() {
-  if (sonar !== null) {
-    sonar.output.gain.setTargetAtTime(0, audio.context.currentTime, 0.04);
-    sonar = null;
+function cutSignal() {
+  if (signal !== null) {
+    signal.output.gain.setTargetAtTime(0, audio.context.currentTime, 0.04);
+    signal = null;
   }
 }
 
@@ -131,22 +131,22 @@ function playNote({ from, to = from, length, hold = 0, volume, delay = 0, type =
 /** What each effect plays. */
 const EFFECTS = {
   sent() {
-    cutSonar();
-    sonar = openChannel();
+    cutSignal();
+    signal = openChannel();
     // Two tones a few hertz apart: they beat against each other, which gives the ping its metallic shimmer.
-    playNote({ from: 742, to: 730, length: 1.3, hold: 0.12, volume: 0.45, water: 3, channel: sonar });
-    playNote({ from: 747, to: 733, length: 1.3, hold: 0.12, volume: 0.35, water: 3, channel: sonar });
-    playNote({ from: 1484, to: 1460, length: 0.35, volume: 0.08, water: 2, channel: sonar });
+    playNote({ from: 742, to: 730, length: 1.3, hold: 0.12, volume: 0.45, water: 3, channel: signal });
+    playNote({ from: 747, to: 733, length: 1.3, hold: 0.12, volume: 0.35, water: 3, channel: signal });
+    playNote({ from: 1484, to: 1460, length: 0.35, volume: 0.08, water: 2, channel: signal });
   },
   returned() {
     // The echo: the same ping, weaker and from further away.
-    const channel = sonar || openChannel();
+    const channel = signal || openChannel();
     playNote({ from: 738, to: 728, length: 0.9, hold: 0.08, volume: 0.2, water: 3.5, channel });
     playNote({ from: 742, to: 731, length: 0.9, hold: 0.08, volume: 0.16, water: 3.5, channel });
   },
   lost() {
     // No echo: the sonar stops dead, with a short low note that small speakers can still play.
-    cutSonar();
+    cutSignal();
     playNote({ from: 300, to: 150, length: 0.3, volume: 0.6, type: 'triangle' });
   },
   listed() {
@@ -154,6 +154,26 @@ const EFFECTS = {
     [1500, 1500, 1900, 1500, 1700, 1500, 2250].forEach((pitch, index) => {
       playNote({ from: pitch, length: 0.035, volume: 0.2, type: 'square', delay: index * 0.055 });
     });
+  },
+  dialing() {
+    cutSignal();
+    signal = openChannel();
+    // Two machines greeting each other: quick sliding chirps, low and high in turn.
+    [[620, 900], [1240, 1500], [700, 560], [1500, 1180], [620, 1240], [1700, 1700]].forEach(([from, to], index) => {
+      playNote({ from, to, length: 0.075, hold: 0.02, volume: 0.2, type: 'square', delay: index * 0.085, channel: signal });
+    });
+  },
+  connected() {
+    cutSignal();
+    // The line opens: a rising sweep that lands on a clear high tone.
+    playNote({ from: 420, to: 1680, length: 0.2, hold: 0.1, volume: 0.25, type: 'triangle' });
+    playNote({ from: 1680, length: 0.4, hold: 0.06, volume: 0.35, type: 'triangle', delay: 0.17 });
+  },
+  refused() {
+    cutSignal();
+    // Access denied: two equal pulses, short and dry. A falling pitch would sound comical.
+    playNote({ from: 370, length: 0.06, hold: 0.035, volume: 0.28, type: 'square' });
+    playNote({ from: 370, length: 0.06, hold: 0.035, volume: 0.28, type: 'square', delay: 0.095 });
   },
   solved() {
     const channel = openChannel();

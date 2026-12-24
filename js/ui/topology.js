@@ -403,7 +403,7 @@ export function createTopology(root) {
    * @param {string} kind - "request" or "reply" (CSS class of the dot).
    * @param {number} token - Animation token.
    * @param {boolean} [markHit] - When true (default), the host that receives the packet is marked as reached.
-   * @param {function(PacketEvent): void} [notify] - Told when a reply arrives or the packet is lost.
+   * @param {function(PacketEvent): void} [notify] - Told when the packet arrives or is lost.
    * @returns {Promise<void>} Resolves when the path has been played.
    */
   async function playTrace(traceResult, kind, token, markHit = true, notify = () => {}) {
@@ -422,9 +422,7 @@ export function createTopology(root) {
       if (markHit) {
         hostGroups[last.host].classList.add('hit');
       }
-      if (kind === 'reply') {
-        notify('returned');
-      }
+      notify(kind === 'reply' ? 'returned' : 'arrived');
       await sleep(350);
       dot.remove();
     } else {
@@ -435,8 +433,8 @@ export function createTopology(root) {
   }
 
   /**
-   * What happens to a packet on its way: it leaves, its reply gets back, or it is lost.
-   * @typedef {'sent'|'returned'|'lost'} PacketEvent
+   * What happens to a packet on its way: it leaves, it reaches its destination, its reply gets back, or it is lost.
+   * @typedef {'sent'|'arrived'|'returned'|'lost'} PacketEvent
    */
 
   /**
