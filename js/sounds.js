@@ -10,8 +10,9 @@ const VOLUME = 0.3;
 const WATER_SECONDS = 3.5;
 
 /**
- * Name of an effect: a ping or ip route get leaves (sonar), its reply comes back (echo), a packet is lost, a level is solved.
- * @typedef {'sent'|'returned'|'lost'|'solved'} SoundName
+ * Name of an effect: a ping or ip route get leaves (sonar), its reply comes back (echo), a packet is lost, a table
+ * is listed, a level is solved.
+ * @typedef {'sent'|'returned'|'lost'|'listed'|'solved'} SoundName
  */
 
 let enabled = loadEnabled();
@@ -147,6 +148,12 @@ const EFFECTS = {
     // No echo: the sonar stops dead, with a short low note that small speakers can still play.
     cutSonar();
     playNote({ from: 300, to: 150, length: 0.3, volume: 0.6, type: 'triangle' });
+  },
+  listed() {
+    // An electronic readout: seven dry blips in less than half a second, the last one higher.
+    [1500, 1500, 1900, 1500, 1700, 1500, 2250].forEach((pitch, index) => {
+      playNote({ from: pitch, length: 0.035, volume: 0.2, type: 'square', delay: index * 0.055 });
+    });
   },
   solved() {
     const channel = openChannel();

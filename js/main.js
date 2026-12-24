@@ -25,6 +25,10 @@ import {
   overlayStory,
 } from './i18n.js';
 
+/** Commands that print a table, as the shells report them in both systems. */
+const LISTING_COMMANDS = ['ip-addr', 'ip-route-show'];
+/** Pause between the sound of a listing and the one of a solved level, in milliseconds. */
+const LISTING_PAUSE = 600;
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Whether the story already opened by itself during this visit. */
 let storyAutoShown = false;
@@ -68,6 +72,9 @@ function handleCommand(line) {
       clear = true;
     } else if (effect.type === 'dim') {
       dimLines = effect.lines;
+    } else if (effect.type === 'ran' && LISTING_COMMANDS.includes(effect.command)) {
+      playSound('listed');
+      animation = new Promise((resolve) => setTimeout(resolve, LISTING_PAUSE));
     } else if (effect.type === 'animate') {
       if (entering) {
         pendingHostMoves += 1;

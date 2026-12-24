@@ -332,10 +332,12 @@ broken, so it can be true from the start without looking like progress.
   emblem is added to the `MACHINES` table; any other new host is drawn as a router (`forward`) or a plain server.
 - The name goes under the figure. `"nameSide": "top"` on a host puts it above (when a link leaves downwards) and
   `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
-- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `ip route get` sound like a submarine sonar when
-  the packet leaves (a tone in a long reverberation). A weaker echo sounds when the reply of a ping arrives. When a packet is
-  lost there is no echo: the sonar stops dead, with a short low note. Solving a level plays three notes. The speaker button of the top bar switches the
-  sound; it starts on and the choice is stored in `netlab.sound.v1`.
+- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `ip route get` sound like a submarine sonar
+  when the packet leaves (a tone in a long reverberation). A weaker echo sounds when the reply of a ping arrives. When a
+  packet is lost there is no echo: the sonar stops dead, with a short low note. Listing routes or interfaces (`ip
+  route`, `ip addr` and their Windows versions) plays an electronic readout of less than half a second. Solving a level
+  plays three notes. The speaker button of the top bar switches the sound; it starts on and the choice is stored in
+  `netlab.sound.v1`.
 - Own visual style: cyberpunk (the genre, with original drawings and no downloaded fonts). Black panels separated by a
   dark gutter; each has a frame with a cut corner in its own colour: green console (grey in Windows mode), cyan network,
   magenta explanations, and a yellow line under the top bar. Yellow marks where you are and the main action. The colours
