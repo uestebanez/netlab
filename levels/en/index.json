@@ -13,6 +13,7 @@
     "0-1-ip-addr": "Your interfaces: ip addr",
     "0-2-ip-route": "Your table: ip route",
     "0-3-ip-route-get": "Ask without sending: ip route get",
+    "0-6-subnet-mask": "Same cable or router? The mask",
     "0-4-ping": "Can I reach it? ping",
     "0-5-ssh": "Getting into another machine: ssh",
     "1-1-first-route": "Your first route",

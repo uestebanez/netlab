@@ -1,0 +1,72 @@
+{
+  "id": "0-6-subnet-mask",
+  "title": "¿Mismo cable o router? La máscara",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "10.0.1.0/25", "from": [230, 100], "to": [230, 300] },
+    { "id": "lan2", "label": "10.0.1.128/25", "from": [530, 100], "to": [530, 300] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [90, 140],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.10/25", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "B",
+      "pos": [90, 270],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.20/25", "segment": "lan1" } ],
+      "routes": [ "default via 10.0.1.1" ]
+    },
+    {
+      "name": "R1",
+      "pos": [380, 200],
+      "forward": true,
+      "interfaces": [
+        { "name": "eth0", "address": "10.0.1.1/25", "segment": "lan1" },
+        { "name": "eth1", "address": "10.0.1.129/25", "segment": "lan2" }
+      ],
+      "routes": []
+    },
+    {
+      "name": "S",
+      "pos": [670, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "10.0.1.200/25", "segment": "lan2" } ],
+      "routes": [ "default via 10.0.1.129" ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Qué es la máscara",
+      "body": "<p>Una dirección IP tiene dos partes: la <b>red</b> y el <b>equipo</b>. La <b>máscara</b> dice dónde se corta. Es el número que va tras la barra.</p><p>Una dirección son 32 bits (unos y ceros), y cada uno de sus cuatro números ocupa 8. Por eso <code>/24</code> significa «los tres primeros números son la red»: 8 + 8 + 8 = 24.</p><p><b>Analogía:</b> en una dirección postal, la calle es la red y el portal es el equipo. La máscara dice dónde acaba el nombre de la calle y empieza el número del portal.</p>"
+    },
+    {
+      "title": "Para qué la usa tu equipo",
+      "body": "<p>Antes de enviar un paquete, tu equipo se pregunta: <b>¿el destino está en mi red?</b></p><ul><li><b>Sí:</b> está en tu mismo cable, y se lo entrega directamente.</li><li><b>No:</b> se lo da al router.</li></ul><p>La máscara es lo que le permite responder.</p>"
+    },
+    {
+      "title": "Qué es una subred",
+      "body": "<p>Una red se puede partir en trozos más pequeños. Cada trozo es una <b>subred</b>, y funciona como una red normal: para pasar de una a otra hace falta un router.</p><p><code>10.0.1.0/24</code> tiene 256 direcciones, de la 0 a la 255. Si añades un bit a la máscara, <code>/25</code>, queda partida en dos mitades:</p><table class=\"card-table\"><tr><th>Subred</th><th>Direcciones</th></tr><tr><td><code>10.0.1.0/25</code></td><td>de <code>10.0.1.0</code> a <code>10.0.1.127</code></td></tr><tr><td><code>10.0.1.128/25</code></td><td>de <code>10.0.1.128</code> a <code>10.0.1.255</code></td></tr></table><p><b>Cuanto mayor es el número tras la barra, más pequeña es la red.</b></p>"
+    },
+    {
+      "title": "No te fíes del parecido",
+      "body": "<p>A es <code>10.0.1.10/25</code>. Mira estas dos direcciones: <code>10.0.1.20</code> y <code>10.0.1.200</code>. Las dos empiezan por <code>10.0.1</code>, como la tuya. ¿Están las dos en tu red?</p><p>Piensa la respuesta y compruébala con <code>ip route get</code>. Si aparece <code>via</code>, el paquete va por el router.</p>"
+    }
+  ],
+  "goals": [
+    {"type": "commandRun", "command": ["ip-route-get", "tracert"], "dst": "10.0.1.20"},
+    {"type": "commandRun", "command": ["ip-route-get", "tracert"], "dst": "10.0.1.200"}
+  ],
+  "goalText": [
+    "Pregunta la ruta hacia B: ip route get 10.0.1.20",
+    "Pregunta la ruta hacia S: ip route get 10.0.1.200"
+  ],
+  "hint": "Con /25, tu red llega hasta 10.0.1.127. ¿Qué dirección se queda fuera?",
+  "outro": "<p>La máscara decide qué está en tu red y qué va por el router. Que dos direcciones se parezcan no basta: hay que mirar la máscara.</p>",
+  "optimal": 0
+}

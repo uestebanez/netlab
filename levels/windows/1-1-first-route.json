@@ -10,7 +10,7 @@
     },
     {
       "title": "Redes, prefijos y máscaras",
-      "body": "<p>Una dirección IP son cuatro números, como <code>10.0.1.10</code>. Una <b>red</b> agrupa las direcciones que empiezan igual, y se escribe con un <b>prefijo</b>: <code>10.0.1.0/24</code>.</p><p>El <code>/24</code> es la <b>máscara</b> en forma corta: dice cuántos bits (de los 32 que tiene una dirección) identifican la red. Con <code>/24</code> son los tres primeros números, así que <code>10.0.1.0/24</code> son todas las direcciones desde <code>10.0.1.0</code> hasta <code>10.0.1.255</code>.</p><p>Los comandos de Windows usan la forma larga: <code>255.255.255.0</code> es lo mismo que <code>/24</code>.</p><p><b>Analogía:</b> una dirección postal. La ciudad y la calle son la red; el número del portal es el equipo concreto.</p>"
+      "body": "<p>Una dirección IP son cuatro números, como <code>10.0.1.10</code>. Una <b>red</b> agrupa las direcciones que empiezan igual, y se escribe con un <b>prefijo</b>: <code>10.0.1.0/24</code>.</p><p>El <code>/24</code> es la <b>máscara</b> en forma corta: dice cuántos bits (de los 32 que tiene una dirección) identifican la red. Con <code>/24</code> son los tres primeros números, así que <code>10.0.1.0/24</code> son todas las direcciones desde <code>10.0.1.0</code> hasta <code>10.0.1.255</code>.</p><p>Los comandos de Windows usan la forma larga: <code>255.255.255.0</code> es lo mismo que <code>/24</code>.</p><p><b>Analogía:</b> una dirección postal. La ciudad y la calle son la red; el número del portal es el equipo concreto.</p><p>Si quieres verlo con calma, está en el paso 4 de la Academia.</p>"
     },
     {
       "title": "El comando",

@@ -1,0 +1,24 @@
+{
+  "intro": [
+    {
+      "title": "Qué es la máscara",
+      "body": "<p>Una dirección IP tiene dos partes: la <b>red</b> y el <b>equipo</b>. La <b>máscara</b> dice dónde se corta. Es el número que va tras la barra.</p><p>Una dirección son 32 bits (unos y ceros), y cada uno de sus cuatro números ocupa 8. Por eso <code>/24</code> significa «los tres primeros números son la red»: 8 + 8 + 8 = 24.</p><p><b>Analogía:</b> en una dirección postal, la calle es la red y el portal es el equipo. La máscara dice dónde acaba el nombre de la calle y empieza el número del portal.</p>"
+    },
+    {
+      "title": "Para qué la usa tu equipo",
+      "body": "<p>Antes de enviar un paquete, tu equipo se pregunta: <b>¿el destino está en mi red?</b></p><ul><li><b>Sí:</b> está en tu mismo cable, y se lo entrega directamente.</li><li><b>No:</b> se lo da al router.</li></ul><p>La máscara es lo que le permite responder.</p>"
+    },
+    {
+      "title": "Qué es una subred",
+      "body": "<p>Una red se puede partir en trozos más pequeños. Cada trozo es una <b>subred</b>, y funciona como una red normal: para pasar de una a otra hace falta un router.</p><p><code>10.0.1.0/24</code> tiene 256 direcciones, de la 0 a la 255. Si añades un bit a la máscara, <code>/25</code>, queda partida en dos mitades:</p><table class=\"card-table\"><tr><th>Subred</th><th>Direcciones</th></tr><tr><td><code>10.0.1.0/25</code></td><td>de <code>10.0.1.0</code> a <code>10.0.1.127</code></td></tr><tr><td><code>10.0.1.128/25</code></td><td>de <code>10.0.1.128</code> a <code>10.0.1.255</code></td></tr></table><p><b>Cuanto mayor es el número tras la barra, más pequeña es la red.</b></p><p>Windows escribe la máscara en forma larga: <code>255.255.255.0</code> es lo mismo que <code>/24</code>, y <code>255.255.255.128</code>, lo mismo que <code>/25</code>.</p>"
+    },
+    {
+      "title": "No te fíes del parecido",
+      "body": "<p>A es <code>10.0.1.10/25</code>. Mira estas dos direcciones: <code>10.0.1.20</code> y <code>10.0.1.200</code>. Las dos empiezan por <code>10.0.1</code>, como la tuya. ¿Están las dos en tu red?</p><p>Piensa la respuesta y compruébala con <code>tracert</code>. Si la primera línea ya es el destino, está en tu cable. Si es <code>10.0.1.1</code> (R1), el paquete va por el router.</p>"
+    }
+  ],
+  "goalText": [
+    "Sigue el camino hasta B: tracert 10.0.1.20",
+    "Sigue el camino hasta S: tracert 10.0.1.200"
+  ]
+}

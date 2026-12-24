@@ -10,7 +10,7 @@
     },
     {
       "title": "Networks, prefixes and masks",
-      "body": "<p>An IP address is four numbers, such as <code>10.0.1.10</code>. A <b>network</b> groups the addresses that start the same way, and is written with a <b>prefix</b>: <code>10.0.1.0/24</code>.</p><p>The <code>/24</code> is the <b>mask</b> in short form: it says how many bits (out of the 32 in an address) identify the network. With <code>/24</code> it is the first three numbers, so <code>10.0.1.0/24</code> means all the addresses from <code>10.0.1.0</code> to <code>10.0.1.255</code>.</p><p>Windows commands use the long form: <code>255.255.255.0</code> is the same as <code>/24</code>.</p><p><b>Analogy:</b> a postal address. The town and street are the network; the house number is the particular machine.</p>"
+      "body": "<p>An IP address is four numbers, such as <code>10.0.1.10</code>. A <b>network</b> groups the addresses that start the same way, and is written with a <b>prefix</b>: <code>10.0.1.0/24</code>.</p><p>The <code>/24</code> is the <b>mask</b> in short form: it says how many bits (out of the 32 in an address) identify the network. With <code>/24</code> it is the first three numbers, so <code>10.0.1.0/24</code> means all the addresses from <code>10.0.1.0</code> to <code>10.0.1.255</code>.</p><p>Windows commands use the long form: <code>255.255.255.0</code> is the same as <code>/24</code>.</p><p><b>Analogy:</b> a postal address. The town and street are the network; the house number is the particular machine.</p><p>If you want to take it slowly, it is in step 4 of the Academy.</p>"
     },
     {
       "title": "The command",

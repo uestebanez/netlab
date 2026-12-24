@@ -14,7 +14,7 @@
     },
     {
       "title": "Reminder: ssh and exit",
-      "body": "<p><code>ssh &lt;address&gt;</code> to get into another machine; <code>exit</code> to leave and go back to the previous one. The prompt (what you see before the cursor) tells you where you are, for example <code>admin@rt-principal C:\\Users\\admin&gt;</code>. The game does not ask for a password.</p><p>If you skipped the Academy, step 5 covers it.</p>"
+      "body": "<p><code>ssh &lt;address&gt;</code> to get into another machine; <code>exit</code> to leave and go back to the previous one. The prompt (what you see before the cursor) tells you where you are, for example <code>admin@rt-principal C:\\Users\\admin&gt;</code>. The game does not ask for a password.</p><p>If you skipped the Academy, step 6 covers it.</p>"
     },
     {
       "title": "The jump",

@@ -1,0 +1,24 @@
+{
+  "intro": [
+    {
+      "title": "What the mask is",
+      "body": "<p>An IP address has two parts: the <b>network</b> and the <b>machine</b>. The <b>mask</b> says where the cut is. It is the number after the slash.</p><p>An address is 32 bits (ones and zeros), and each of its four numbers takes up 8. That is why <code>/24</code> means “the first three numbers are the network”: 8 + 8 + 8 = 24.</p><p><b>Analogy:</b> in a postal address, the street is the network and the house number is the machine. The mask says where the street name ends and the house number begins.</p>"
+    },
+    {
+      "title": "What your machine uses it for",
+      "body": "<p>Before sending a packet, your machine asks itself: <b>is the destination on my network?</b></p><ul><li><b>Yes:</b> it is on your own cable, and the packet is handed over directly.</li><li><b>No:</b> the packet goes to the router.</li></ul><p>The mask is what lets it answer.</p>"
+    },
+    {
+      "title": "What a subnet is",
+      "body": "<p>A network can be split into smaller pieces. Each piece is a <b>subnet</b>, and it works like any other network: to go from one to another you need a router.</p><p><code>10.0.1.0/24</code> has 256 addresses, from 0 to 255. If you add one bit to the mask, <code>/25</code>, it is split into two halves:</p><table class=\"card-table\"><tr><th>Subnet</th><th>Addresses</th></tr><tr><td><code>10.0.1.0/25</code></td><td>from <code>10.0.1.0</code> to <code>10.0.1.127</code></td></tr><tr><td><code>10.0.1.128/25</code></td><td>from <code>10.0.1.128</code> to <code>10.0.1.255</code></td></tr></table><p><b>The bigger the number after the slash, the smaller the network.</b></p><p>Windows writes the mask in its long form: <code>255.255.255.0</code> is the same as <code>/24</code>, and <code>255.255.255.128</code> is the same as <code>/25</code>.</p>"
+    },
+    {
+      "title": "Do not trust the resemblance",
+      "body": "<p>A is <code>10.0.1.10/25</code>. Look at these two addresses: <code>10.0.1.20</code> and <code>10.0.1.200</code>. Both start with <code>10.0.1</code>, like yours. Are both of them on your network?</p><p>Think of the answer and check it with <code>tracert</code>. If the first line is already the destination, it is on your cable. If it is <code>10.0.1.1</code> (R1), the packet goes through the router.</p>"
+    }
+  ],
+  "goalText": [
+    "Follow the path to B: tracert 10.0.1.20",
+    "Follow the path to S: tracert 10.0.1.200"
+  ]
+}

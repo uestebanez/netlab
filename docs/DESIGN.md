@@ -16,7 +16,7 @@ code are our own.
 | Commands | Faithful Linux syntax and output, so the learning transfers. Game controls are buttons, not console commands. |
 | Language | UI and level texts in Spanish (default and reference) with an English translation, see "Languages"; code, identifiers and comments in English. |
 | Progress | `localStorage` (solved levels and best command count). |
-| Out of v1 | Closed questions, sandbox mode, level editor. Windows syntax arrived later (see "Windows mode"). Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 5 and level group 2. |
+| Out of v1 | Closed questions, sandbox mode, level editor. Windows syntax arrived later (see "Windows mode"). Switching hosts in the console (`ssh`/`exit`) arrives with Academia step 6 and level group 2. |
 
 ## Architecture
 
@@ -197,6 +197,7 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | 0-1 | `ipconfig`; `/all` for the MAC address. `127.0.0.1` exists but is not listed. Introduces the long mask (`255.255.255.0` = `/24`). |
 | 0-2 | `route print`: which rows matter, what On-link means. |
 | 0-3 | Different lesson: "Follow the path: tracert". Same two destinations. |
+| 0-6 | `tracert` to both addresses; long form of `/25`. |
 | 0-4 | `ping`, with the "received" trap. |
 | 0-5 | `ssh`, `route print`, `exit`. |
 | 1-1 | `route add 10.0.2.0 mask 255.255.255.0 10.0.1.1` |
@@ -448,7 +449,7 @@ let the colony map fill in as machines are discovered, not only when levels are 
 
 ## Level group 0 — "Academia"
 
-Optional tutorial that introduces the commands before the challenges. Five levels, all `optional`, console on A,
+Optional tutorial that introduces the commands before the challenges. Six levels, all `optional`, console on A,
 all goals of type `commandRun`, `optimal` 0. One shared small scenario: `lan1 10.0.1.0/24` (A .10, B .20 with
 `default via 10.0.1.1`, R1 eth0 .1), `lan2 10.0.2.0/24` (R1 eth1 .1, S .20 with `default via 10.0.2.1`).
 A starts with `default via 10.0.1.1`. R1 forwards and has only its connected routes (10.0.3.x is unreachable from R1).
@@ -456,9 +457,14 @@ A starts with `default via 10.0.1.1`. R1 forwards and has only its connected rou
 1. **Tus interfaces: ip addr** — read `lo`, `eth0`, `state UP`, `link/ether`, `inet …/24`, `brd`. Goal: `ip-addr`.
 2. **Tu tabla: ip route** — the connected route (no `via`) and the default route. Goal: `ip-route-show`.
 3. **Preguntar sin enviar: ip route get** — direct (B) vs through R1 (S). Goals: `ip-route-get` to 10.0.1.20 and to 10.0.2.20.
-4. **¿Llego? ping** — success output line by line (`ttl=63`), and failure `ping 10.0.3.5` →
+4. **¿Mismo cable o router? La máscara** (`0-6-subnet-mask`) — the mask answers one question: is the destination on my
+   network? Same drawing with `10.0.1.0/24` split into two `/25` (A .10, B .20 and R1 .1 / R1 .129 and S .200), so two
+   addresses that look alike end up on different sides of the router. Goals: `ip-route-get` / `tracert` to both. No
+   binary and no subnet sums: those belong to level 5. Its id is out of order on purpose: ids are the keys of the saved
+   progress and of the statistics, so existing ones are never renumbered; the order is the one in `levels/index.json`.
+5. **¿Llego? ping** — success output line by line (`ttl=63`), and failure `ping 10.0.3.5` →
    `From 10.0.1.1 icmp_seq=1 Destination Net Unreachable`. Goals: `ping` to 10.0.2.20 and to 10.0.3.5.
-5. **Entrar en otra máquina: ssh** (approved 2026-12-21, not implemented) — `ssh 10.0.1.1` from A (prompt becomes
+6. **Entrar en otra máquina: ssh** (approved 2026-12-21, not implemented) — `ssh 10.0.1.1` from A (prompt becomes
    `root@R1:~#`), `ip route` inside R1 (each machine has its own routing table: R1 sees both connected networks),
    `exit` back to A. Goals: `ssh` to 10.0.1.1; `ip-route-show` with `host` R1; `exit`. Placed in the Academia so
    level 2 does not introduce a new command and a new concept at once; the multi-hop jump is taught in 2-1.
@@ -512,7 +518,7 @@ command, and what to look at in the drawing. Explain every technical term the fi
 sender. If they lack one, the request arrives and the reply is lost (from the sender's side, a silent 100% loss).
 Corollary taught in 2-1: `ssh` is a round trip too, so a machine that cannot answer cannot be entered directly;
 the technician enters a neighbour that reaches it and **jumps** from there. `ssh`/`exit` themselves are taught in
-Academia step 5; 2-1 carries a short reminder card ("`ssh` para entrar, `exit` para salir; está en la Academia, paso 5").
+Academia step 6; 2-1 carries a short reminder card ("`ssh` para entrar, `exit` para salir; está en la Academia, paso 6").
 
 **Story.** The player heads to the north sector (sensores-srv reported movement there; the prospecting team
 worked there), behind its own router. The colonists received every HQ message and answered, but no reply left
