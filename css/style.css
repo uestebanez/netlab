@@ -449,6 +449,7 @@ html[data-system="windows"] .console-out:not(.note) {
   --net-corporate: #ff4055;
   --net-packet: #ff3d81;
   --net-reply: #ffe14d;
+  --net-unknown: #4d6370;
 }
 
 .topo-svg {
@@ -490,6 +491,41 @@ html[data-system="windows"] .console-out:not(.note) {
 
 .link-label.link-ip {
   fill: var(--net-text);
+}
+
+/* A machine not discovered yet, as on the colony map: a dashed "???" box, dashed cables and a dimmed segment. */
+.link-line.unknown {
+  stroke: var(--net-unknown);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.segment-bar.unknown {
+  stroke: var(--net-unknown);
+  stroke-dasharray: 10 6;
+  opacity: 0.6;
+}
+
+/* Filled, so the cables do not cross the box. */
+.unknown-box {
+  fill: var(--net-bg);
+  stroke: var(--net-unknown);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.unknown-mark,
+.unknown-caption {
+  font-family: var(--mono);
+  font-size: 11px;
+  fill: var(--net-dim);
+}
+
+.unknown-caption {
+  paint-order: stroke;
+  stroke: var(--net-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .host {
@@ -636,6 +672,20 @@ html[data-system="windows"] .console-out:not(.note) {
 .packet.reply {
   fill: var(--net-reply);
   filter: drop-shadow(0 0 5px var(--net-reply));
+}
+
+/* TTL left to a packet caught in a routing loop. */
+.ttl-counter rect {
+  fill: var(--net-bg);
+  stroke: var(--net-packet);
+  stroke-width: 1.5;
+}
+
+.ttl-counter text {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--net-text);
 }
 
 .failure-pill {

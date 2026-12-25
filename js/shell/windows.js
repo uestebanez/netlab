@@ -618,7 +618,7 @@ function runPing(args, ctx) {
   const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local'
     && PING_ERROR_KEYS[outcome.request.outcome] === undefined;
   const effects = [
-    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent },
+    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: WINDOWS_TTL },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
   ];
   const lines = ['', t('win.ping.header', { target })];

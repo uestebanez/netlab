@@ -6,7 +6,7 @@
  */
 
 import { parseIp } from './engine/ip.js';
-import { createNetwork, cloneNetwork, ping, hasRoute } from './engine/network.js';
+import { createNetwork, cloneNetwork, ping, trace, hasRoute } from './engine/network.js';
 import * as linux from './shell/linux.js';
 import * as windows from './shell/windows.js';
 
@@ -46,6 +46,7 @@ const SHELLS = { linux, windows };
  * @property {boolean} justSolved - True only on the action that solved the level.
  * @property {boolean} firstSolve - True only when that action solved the level for the first time in its system (not a re-solve).
  * @property {string} consoleHost - Name of the host the console is on now (the level's console host, or the last one entered with ssh).
+ * @property {string[]} hiddenHosts - Names of the hosts marked `hidden` in the level that have not been discovered yet.
  */
 
 /**
@@ -137,6 +138,13 @@ export function evaluateGoal(network, goal, ranCommands = []) {
     const dst = parseIp(goal.to);
     return dst !== null && !ping(network, goal.from, dst).ok;
   }
+  if (goal.type === 'noLoop') {
+    // A list holds several destinations: none of them may loop. Any other way of failing is not a loop.
+    return [goal.to].flat().every((text) => {
+      const dst = parseIp(text);
+      return dst !== null && trace(network, goal.from, dst).outcome !== 'ttl_exceeded';
+    });
+  }
   if (goal.type === 'forwardingOff') {
     const host = network.hosts.find((h) => h.name === goal.host);
     return host !== undefined && host.interfaces.every((iface) => !iface.forward);
@@ -152,6 +160,28 @@ export function evaluateGoal(network, goal, ranCommands = []) {
     return host !== undefined && host.routes.filter((r) => r.proto !== 'kernel').length <= goal.max;
   }
   return false;
+}
+
+/**
+ * Tells which machines the effects of a command give away: the ones that answer, according to what the
+ * command prints, and the one entered with ssh. The machines a packet only goes through are not among them.
+ * @param {import('./shell/common.js').Effect[]} effects - Effects of one command.
+ * @returns {string[]} Host names (a name may appear more than once).
+ */
+export function answeringHosts(effects) {
+  return effects.flatMap((effect) => {
+    if (effect.type === 'animate') {
+      const { request, ok, silent } = effect;
+      if (ok) {
+        return [request.hops[request.hops.length - 1].host];
+      }
+      return !silent && request.reporter !== null ? [request.reporter.host] : [];
+    }
+    if (effect.type === 'trace') {
+      return effect.answers.map((answer) => effect.request.hops[answer.hop].host);
+    }
+    return effect.type === 'session' && effect.action === 'push' ? [effect.host] : [];
+  });
 }
 
 /**
@@ -179,6 +209,8 @@ export function createGame(options = {}) {
   let ranCommands = [];
   /** Console sessions, oldest first: the last one is the host the console is on. `ip` is the address used to enter it. */
   let sessions = [];
+  /** Names of the hosts discovered in the current level; cleared on load/reset, untouched by undo. */
+  let discovered = new Set();
 
   /**
    * Reads the saved progress of a system: solving a level in one does not mark it in the other.
@@ -285,6 +317,12 @@ export function createGame(options = {}) {
   function refreshGoals(record) {
     goalStates = level.goals.map((goal) => evaluateGoal(network, goal, ranCommands));
     const allMet = goalStates.every(Boolean);
+    if (allMet) {
+      // Nothing is left to hide once the level is solved.
+      for (const host of level.hosts) {
+        discovered.add(host.name);
+      }
+    }
     if (allMet && !solved) {
       solved = true;
       if (record) {
@@ -314,6 +352,7 @@ export function createGame(options = {}) {
       justSolved,
       firstSolve: justSolved && lastSolveWasFirst,
       consoleHost: sessions[sessions.length - 1].host,
+      hiddenHosts: level.hosts.filter((host) => host.hidden && !discovered.has(host.name)).map((host) => host.name),
     };
   }
 
@@ -328,6 +367,7 @@ export function createGame(options = {}) {
     commandCount = 0;
     solved = false;
     ranCommands = [];
+    discovered = new Set();
     refreshGoals(false);
   }
 
@@ -391,6 +431,9 @@ export function createGame(options = {}) {
             sessions.pop();
           }
         }
+      }
+      for (const name of answeringHosts(outcome.effects)) {
+        discovered.add(name);
       }
       const justSolved = refreshGoals(true);
       return { output: outcome.output, effects: outcome.effects, view: getView(justSolved) };

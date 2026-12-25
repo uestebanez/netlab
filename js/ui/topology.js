@@ -19,6 +19,17 @@ const ARROW_SIZE = 12;
 const DRAWN_PROBES = 6;
 /** Share of the usual time of a packet that the ones of a trace take, because there are many of them. */
 const TRACE_PACE = 0.55;
+/** Half width and half height of the box of a machine not discovered yet: the same for all, so it gives no kind away. */
+const UNKNOWN_HALF = [30, 22];
+/** Time a looping packet gets for the laps played one hop at a time, and for all the remaining hops, in ms. */
+const LOOP_SLOW_MS = 5500;
+const LOOP_RUSH_MS = 1800;
+/** Fewest hops the packet draws in that rush, while the number goes through all of them. */
+const LOOP_RUSH_HOPS = 12;
+/** Size of the label with the TTL next to a looping packet, and distance from the packet to its centre. */
+const TTL_WIDTH = 58;
+const TTL_HEIGHT = 18;
+const TTL_GAP = 21;
 
 /** String key of the label shown at the point where a packet stops, by trace outcome. */
 const FAILURE_KEYS = {
@@ -96,6 +107,37 @@ function kindKey(shape, forward) {
 }
 
 /**
+ * Tells how long a packet takes to follow a polyline at the usual speed.
+ * @param {number[][]} points - Polyline points [x, y].
+ * @returns {number} Time in milliseconds.
+ */
+function moveDuration(points) {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return Math.max(300, Math.min(1000, total * 2.6));
+}
+
+/**
+ * Counts the hops of a looping path to play one at a time: up to the end of the second lap of the loop,
+ * which starts at the first machine visited twice. At least one hop is left to run through quickly.
+ * @param {import('../engine/network.js').Hop[]} hops - Path that ends because the TTL runs out.
+ * @returns {number} Number of hops, from the origin.
+ */
+function loopSlowHops(hops) {
+  const seen = new Map();
+  for (const [position, { host }] of hops.entries()) {
+    if (seen.has(host)) {
+      const start = seen.get(host);
+      return Math.min(hops.length - 2, start + 2 * (position - start));
+    }
+    seen.set(host, position);
+  }
+  return hops.length - 2;
+}
+
+/**
  * Waits for a number of milliseconds.
  * @param {number} ms - Delay.
  * @returns {Promise<void>} Resolves after the delay.
@@ -109,7 +151,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, showTrace: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, setHidden: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -119,8 +161,15 @@ export function createTopology(root) {
   let hostBoxes = {};
   let anchors = {};
   let hostGroups = {};
-  /** Translatable texts of each host. */
-  let hostTexts = [];
+  /** What is drawn for each host, by name: its groups and links, and whether it forwards. */
+  let hostViews = {};
+  /** Bar and label of each segment, with the names of the hosts attached to it. */
+  let segmentViews = [];
+  /** Names of the hosts the drawing hides now. */
+  let hidden = new Set();
+  /** Names of the hosts it has to hide once no animation is playing. */
+  let hiddenDue = new Set();
+  let playing = false;
   /** Mark with text on screen, with the function that draws it again in another language (null when there is none). */
   let mark = null;
   /** Whether that mark is the answer of a lookup. */
@@ -148,7 +197,27 @@ export function createTopology(root) {
    */
   function clearAnimation() {
     runToken += 1;
+    playing = false;
     clearOverlay();
+    applyHidden();
+  }
+
+  /**
+   * Cancels any running animation and plays another one. Until it ends or is cancelled, it is the one
+   * that reveals machines; then the drawing is brought in line with the last call to setHidden.
+   * @param {function(number): Promise<void>} run - Animation, told its token.
+   * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
+   */
+  async function play(run) {
+    clearAnimation();
+    const token = runToken;
+    playing = true;
+    await run(token);
+    // A cancelled animation must not touch a drawing that now belongs to a later one.
+    if (token === runToken) {
+      playing = false;
+      applyHidden();
+    }
   }
 
   /**
@@ -203,7 +272,10 @@ export function createTopology(root) {
     hostBoxes = {};
     anchors = {};
     hostGroups = {};
-    hostTexts = [];
+    hostViews = {};
+    segmentViews = [];
+    hidden = new Set(level.hosts.filter((host) => host.hidden).map((host) => host.name));
+    hiddenDue = new Set(hidden);
 
     svg = svgEl('svg', {
       viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
@@ -228,45 +300,176 @@ export function createTopology(root) {
     overlay = svgEl('g', { class: 'layer-overlay' });
 
     for (const segment of level.segments) {
-      segmentLayer.append(svgEl('line', {
+      const bar = svgEl('line', {
         x1: segment.from[0], y1: segment.from[1], x2: segment.to[0], y2: segment.to[1], class: 'segment-bar',
-      }));
-      drawSegmentLabel(labelLayer, segment);
+      });
+      const labels = svgEl('g');
+      const names = level.hosts.filter((host) => host.interfaces.some((iface) => iface.segment === segment.id))
+        .map((host) => host.name);
+      segmentViews.push({ segment, bar, labels, names });
+      segmentLayer.append(bar);
+      labelLayer.append(labels);
     }
 
     for (const host of level.hosts) {
-      for (const iface of host.interfaces) {
+      const links = host.interfaces.map((iface) => {
         const segment = segmentsById[iface.segment];
         const anchor = projectOnSegment(segment.from, segment.to, host.pos);
         anchors[`${host.name}/${iface.name}`] = anchor;
         const edge = boxEdge(host.pos, hostBoxes[host.name].half, anchor);
-        linkLayer.append(svgEl('line', { x1: host.pos[0], y1: host.pos[1], x2: anchor[0], y2: anchor[1], class: 'link-line' }));
-        drawLinkLabel(labelLayer, edge, anchor, iface.name, iface.address.split('/')[0]);
-      }
-    }
-
-    for (const host of level.hosts) {
-      const [x, y] = host.pos;
-      const { half, nameAbove } = hostBoxes[host.name];
-      const classes = ['host', `shape-${shapeOf(host)}`, host.forward ? 'router' : 'endpoint'];
-      const group = svgEl('g', { class: classes.join(' ') });
-      const figure = drawFigure(host);
-      figure.setAttribute('transform', `translate(${x} ${y})`);
-      const nameY = nameAbove ? y - half[1] - KIND_GAP + 9 : y + half[1] + NAME_GAP;
-      const kindY = nameY + KIND_GAP - NAME_GAP;
-      const kind = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'host-kind' });
-      // Every host carries the caption; the style shows it, instead of the kind, only on the console host.
-      const caption = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'console-caption' });
-      group.append(figure, svgEl('text', { x, y: nameY, 'text-anchor': 'middle', class: 'host-name' }, host.name), kind, caption);
-      hostTexts.push({ name: host.name, shape: shapeOf(host), kind, caption, forward: host.forward });
+        const line = svgEl('line', { x1: host.pos[0], y1: host.pos[1], x2: anchor[0], y2: anchor[1], class: 'link-line' });
+        linkLayer.append(line);
+        return { line, edge, anchor, iface };
+      });
+      const group = svgEl('g', { class: 'host' });
+      const labels = svgEl('g');
       hostGroups[host.name] = group;
+      hostViews[host.name] = { host, group, labels, links, forward: host.forward, write: () => {} };
       hostLayer.append(group);
+      labelLayer.append(labels);
+      paintHost(host.name);
     }
+    segmentViews.forEach(paintSegment);
 
     svg.append(segmentLayer, linkLayer, hostLayer, labelLayer, overlay);
     root.append(svg);
     relabel(level);
     setConsoleHost(level.console);
+  }
+
+  /**
+   * Draws a machine and the labels of its links, or the "???" box while it is hidden. A hidden machine
+   * leaves nothing in the page that tells its name, kind or addresses.
+   * @param {string} name - Host name.
+   * @returns {void}
+   */
+  function paintHost(name) {
+    const view = hostViews[name];
+    const { host, group, labels, links } = view;
+    const unknown = hidden.has(name);
+    group.textContent = '';
+    labels.textContent = '';
+    group.classList.toggle('unknown', unknown);
+    group.classList.toggle(`shape-${shapeOf(host)}`, !unknown);
+    for (const { line } of links) {
+      line.classList.toggle('unknown', unknown);
+    }
+    if (unknown) {
+      drawUnknown(view);
+    } else {
+      drawMachine(view);
+    }
+    setForwardClasses(view);
+    view.write();
+  }
+
+  /**
+   * Draws the box of a machine not discovered yet.
+   * @param {Object} view - Entry of hostViews; its `write` is set to the function that writes its texts.
+   * @returns {void}
+   */
+  function drawUnknown(view) {
+    const [x, y] = view.host.pos;
+    const [halfWidth, halfHeight] = UNKNOWN_HALF;
+    const caption = svgEl('text', { x, y: y + halfHeight + 14, 'text-anchor': 'middle', class: 'unknown-caption' });
+    view.group.append(
+      svgEl('rect', { x: x - halfWidth, y: y - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight, rx: 2, class: 'unknown-box' }),
+      svgEl('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'unknown-mark' }, '???'),
+      caption,
+    );
+    view.write = () => {
+      caption.textContent = t('topology.undiscovered');
+    };
+  }
+
+  /**
+   * Draws the figure and the name of a machine, and the labels of its links.
+   * @param {Object} view - Entry of hostViews; its `write` is set to the function that writes its texts.
+   * @returns {void}
+   */
+  function drawMachine(view) {
+    const { host, group, labels, links } = view;
+    const [x, y] = host.pos;
+    const { half, nameAbove } = hostBoxes[host.name];
+    const figure = drawFigure(host);
+    figure.setAttribute('transform', `translate(${x} ${y})`);
+    const nameY = nameAbove ? y - half[1] - KIND_GAP + 9 : y + half[1] + NAME_GAP;
+    const kindY = nameY + KIND_GAP - NAME_GAP;
+    const kind = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'host-kind' });
+    // Every host carries the caption; the style shows it, instead of the kind, only on the console host.
+    const caption = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'console-caption' });
+    group.append(figure, svgEl('text', { x, y: nameY, 'text-anchor': 'middle', class: 'host-name' }, host.name), kind, caption);
+    for (const { edge, anchor, iface } of links) {
+      drawLinkLabel(labels, edge, anchor, iface.name, iface.address.split('/')[0]);
+    }
+    view.write = () => {
+      kind.textContent = t(kindKey(shapeOf(host), view.forward));
+      caption.textContent = t('topology.console');
+    };
+  }
+
+  /**
+   * Gives a machine the style of a router or of an ordinary machine; a hidden one gets neither.
+   * @param {Object} view - Entry of hostViews.
+   * @returns {void}
+   */
+  function setForwardClasses(view) {
+    const unknown = hidden.has(view.host.name);
+    view.group.classList.toggle('router', !unknown && view.forward);
+    view.group.classList.toggle('endpoint', !unknown && !view.forward);
+  }
+
+  /**
+   * Draws a segment: dimmed and without its label while every host on it is hidden.
+   * @param {Object} view - Entry of segmentViews.
+   * @returns {void}
+   */
+  function paintSegment({ segment, bar, labels, names }) {
+    const unknown = names.length > 0 && names.every((name) => hidden.has(name));
+    bar.classList.toggle('unknown', unknown);
+    labels.textContent = '';
+    if (!unknown) {
+      drawSegmentLabel(labels, segment);
+    }
+  }
+
+  /**
+   * Redraws the machines whose visibility differs from the one asked for with setHidden.
+   * @returns {void}
+   */
+  function applyHidden() {
+    const changed = Object.keys(hostViews).filter((name) => hidden.has(name) !== hiddenDue.has(name));
+    if (changed.length === 0) {
+      return;
+    }
+    hidden = new Set(hiddenDue);
+    changed.forEach(paintHost);
+    segmentViews.forEach(paintSegment);
+  }
+
+  /**
+   * Draws a hidden machine as it is, at the moment the animation shows that it answered.
+   * @param {string} name - Host name; nothing happens when it is not hidden.
+   * @returns {void}
+   */
+  function reveal(name) {
+    if (hidden.delete(name)) {
+      paintHost(name);
+      segmentViews.forEach(paintSegment);
+    }
+  }
+
+  /**
+   * Says which machines have not been discovered. While an animation plays, the drawing changes when it
+   * ends or is cancelled, so that nothing shows up before the animation gets there.
+   * @param {string[]} names - Names of the hidden hosts.
+   * @returns {void}
+   */
+  function setHidden(names) {
+    hiddenDue = new Set(names);
+    if (!playing) {
+      applyHidden();
+    }
   }
 
   /**
@@ -280,9 +483,8 @@ export function createTopology(root) {
       return;
     }
     svg.setAttribute('aria-label', t('topology.diagram', { title: level.title }));
-    for (const { kind, caption, forward, shape } of hostTexts) {
-      kind.textContent = t(kindKey(shape, forward));
-      caption.textContent = t('topology.console');
+    for (const view of Object.values(hostViews)) {
+      view.write();
     }
     if (mark !== null) {
       const { group, redraw } = mark;
@@ -297,11 +499,10 @@ export function createTopology(root) {
    * @returns {void}
    */
   function setRouters(names) {
-    for (const entry of hostTexts) {
-      entry.forward = names.includes(entry.name);
-      entry.kind.textContent = t(kindKey(entry.shape, entry.forward));
-      hostGroups[entry.name].classList.toggle('router', entry.forward);
-      hostGroups[entry.name].classList.toggle('endpoint', !entry.forward);
+    for (const view of Object.values(hostViews)) {
+      view.forward = names.includes(view.host.name);
+      setForwardClasses(view);
+      view.write();
     }
   }
 
@@ -341,10 +542,14 @@ export function createTopology(root) {
    * @param {SVGElement} dot - The circle to move.
    * @param {number[][]} points - Polyline points [x, y].
    * @param {number} token - Animation token; the move aborts when it no longer matches.
-   * @param {number} [pace] - Share of the usual time the move takes (1 by default).
+   * @param {Object} [options] - How to move.
+   * @param {number} [options.pace] - Share of the usual time the move takes (1 by default).
+   * @param {number} [options.duration] - Time the move takes in ms, instead of the usual one.
+   * @param {function(number, number[]): void} [options.onFrame] - Told on every frame the share of the way done
+   *   (0..1) and the position of the circle [x, y].
    * @returns {Promise<void>} Resolves when the move ends or is cancelled.
    */
-  function moveAlong(dot, points, token, pace = 1) {
+  function moveAlong(dot, points, token, { pace = 1, duration = pace * moveDuration(points), onFrame } = {}) {
     const lengths = [];
     let total = 0;
     for (let i = 1; i < points.length; i += 1) {
@@ -352,7 +557,6 @@ export function createTopology(root) {
       lengths.push(length);
       total += length;
     }
-    const duration = pace * Math.max(300, Math.min(1000, total * 2.6));
     return new Promise((resolve) => {
       const start = performance.now();
       /**
@@ -365,7 +569,8 @@ export function createTopology(root) {
           resolve();
           return;
         }
-        const t = Math.min(1, (now - start) / duration);
+        // The time of the first frame can be slightly earlier than the start.
+        const t = Math.max(0, Math.min(1, (now - start) / duration));
         let distance = t * total;
         let i = 0;
         while (i < lengths.length - 1 && distance > lengths[i]) {
@@ -373,8 +578,11 @@ export function createTopology(root) {
           i += 1;
         }
         const ratio = lengths[i] === 0 ? 1 : Math.min(1, distance / lengths[i]);
-        dot.setAttribute('cx', String(points[i][0] + (points[i + 1][0] - points[i][0]) * ratio));
-        dot.setAttribute('cy', String(points[i][1] + (points[i + 1][1] - points[i][1]) * ratio));
+        const x = points[i][0] + (points[i + 1][0] - points[i][0]) * ratio;
+        const y = points[i][1] + (points[i + 1][1] - points[i][1]) * ratio;
+        dot.setAttribute('cx', String(x));
+        dot.setAttribute('cy', String(y));
+        onFrame?.(t, [x, y]);
         if (t < 1) {
           window.requestAnimationFrame(frame);
         } else {
@@ -533,6 +741,76 @@ export function createTopology(root) {
    */
 
   /**
+   * Draws the label with the TTL that follows a looping packet.
+   * @returns {{group: SVGElement, update: function(number[], number): void}} The label and the function that
+   *   moves it next to a point [x, y], inside the drawing, with a new TTL.
+   */
+  function drawTtlCounter() {
+    const group = svgEl('g', { class: 'ttl-counter' });
+    const box = svgEl('rect', { x: -TTL_WIDTH / 2, y: -TTL_HEIGHT / 2, width: TTL_WIDTH, height: TTL_HEIGHT, rx: TTL_HEIGHT / 2 });
+    const text = svgEl('text', { x: 0, y: 4, 'text-anchor': 'middle' });
+    group.append(box, text);
+    overlay.append(group);
+    const update = ([x, y], ttl) => {
+      const left = Math.max(TTL_WIDTH / 2 + 2, Math.min(VIEW_WIDTH - TTL_WIDTH / 2 - 2, x));
+      // Over the packet; under it at the top edge of the drawing.
+      const top = y - TTL_GAP >= TTL_HEIGHT / 2 + 2 ? y - TTL_GAP : y + TTL_GAP;
+      group.setAttribute('transform', `translate(${left} ${top})`);
+      text.textContent = t('topology.ttl', { ttl });
+    };
+    return { group, update };
+  }
+
+  /**
+   * Plays a request caught in a routing loop, with the TTL it has left next to it: two laps of the loop hop
+   * by hop, then the remaining hops in a rush while the number falls to 0.
+   * @param {import('../engine/network.js').Hop[]} hops - Path of the request.
+   * @param {number} initialTtl - TTL the system gives the packet.
+   * @param {number} token - Animation token.
+   * @param {function(PacketEvent): void} notify - Told when the packet is lost.
+   * @returns {Promise<void>} Resolves when the path has been played or the animation is cancelled.
+   */
+  async function playLoop(hops, initialTtl, token, notify) {
+    const moves = hops.slice(1).map((hop, i) => linkPoints(hops[i], hop));
+    const slow = loopSlowHops(hops);
+    const usual = moves.slice(0, slow).reduce((sum, points) => sum + moveDuration(points), 0);
+    // Long loops are played a little faster, to keep the whole animation short.
+    const pace = Math.min(1, LOOP_SLOW_MS / usual);
+    const [x, y] = hostPos[hops[0].host];
+    const dot = svgEl('circle', { cx: x, cy: y, r: 7, class: 'packet request' });
+    overlay.append(dot);
+    const counter = drawTtlCounter();
+    counter.update([x, y], initialTtl);
+    for (let i = 0; i < slow; i += 1) {
+      await moveAlong(dot, moves[i], token, { pace, onFrame: (done, at) => counter.update(at, initialTtl - i) });
+      if (token !== runToken) {
+        return;
+      }
+      counter.update(hostPos[hops[i + 1].host], initialTtl - i - 1);
+    }
+    const left = initialTtl - slow;
+    // All of them in so little time would only flicker: the packet draws the last ones, from the machine where it is now.
+    const { host } = hops[slow];
+    const rushFrom = hops.findLastIndex((hop, i) => hop.host === host && (i === slow || (i > slow && moves.length - i >= LOOP_RUSH_HOPS)));
+    await moveAlong(dot, moves.slice(rushFrom).flat(), token, {
+      duration: LOOP_RUSH_MS,
+      onFrame: (done, at) => counter.update(at, Math.ceil(left * (1 - done))),
+    });
+    if (token !== runToken) {
+      return;
+    }
+    // Long enough to read the 0.
+    await sleep(400);
+    if (token !== runToken) {
+      return;
+    }
+    dot.remove();
+    counter.group.remove();
+    showFailure(hops[hops.length - 1].host, 'ttl_exceeded');
+    notify('lost');
+  }
+
+  /**
    * Shows a packet that gets no answer: it leaves the machine, reaches the cable and is not seen again.
    * @param {import('../engine/network.js').Hop} origin - First hop of the request.
    * @param {number} token - Animation token.
@@ -566,17 +844,37 @@ export function createTopology(root) {
    *   told what happens to the packet when it happens.
    * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
    */
-  async function animate(effect, options = {}) {
-    clearAnimation();
-    const token = runToken;
-    const notify = options.onEvent || (() => {});
-    notify('sent');
-    if (effect.silent) {
-      await playSilence(effect.request.hops[0], token, notify);
+  function animate(effect, options = {}) {
+    return play((token) => playExchange(effect, options, token));
+  }
+
+  /**
+   * Plays the steps of animate(), revealing each hidden machine when it is seen to answer.
+   * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null), silent: boolean, initialTtl: (number|undefined)}} effect - The "animate" effect.
+   * @param {{requestOnly?: boolean, onEvent?: function(PacketEvent): void}} options - Those of animate().
+   * @param {number} token - Animation token.
+   * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
+   */
+  async function playExchange({ request, reply, silent, initialTtl }, { requestOnly, onEvent = () => {} }, token) {
+    onEvent('sent');
+    if (silent) {
+      await playSilence(request.hops[0], token, onEvent);
       return;
     }
-    await playTrace(effect.request, 'request', token, !options.requestOnly, notify);
-    if (options.requestOnly || token !== runToken || effect.request.outcome !== 'delivered' || !effect.reply) {
+    const notify = (event) => {
+      if (event === 'returned') {
+        reveal(request.hops[request.hops.length - 1].host);
+      } else if (event === 'lost' && request.reporter !== null) {
+        reveal(request.reporter.host);
+      }
+      onEvent(event);
+    };
+    if (request.outcome === 'ttl_exceeded') {
+      await playLoop(request.hops, initialTtl, token, notify);
+      return;
+    }
+    await playTrace(request, 'request', token, !requestOnly, notify);
+    if (requestOnly || token !== runToken || request.outcome !== 'delivered' || !reply) {
       return;
     }
     await sleep(200);
@@ -584,7 +882,7 @@ export function createTopology(root) {
       return;
     }
     clearOverlay();
-    await playTrace(effect.reply, 'reply', token, true, notify);
+    await playTrace(reply, 'reply', token, true, notify);
   }
 
   /**
@@ -629,7 +927,7 @@ export function createTopology(root) {
     const dot = svgEl('circle', { cx: x, cy: y, r: 7, class: `packet ${kind}` });
     overlay.append(dot);
     for (let i = 0; i < end && token === runToken; i += 1) {
-      await moveAlong(dot, linkPoints(hops[i], hops[i + 1]), token, TRACE_PACE);
+      await moveAlong(dot, linkPoints(hops[i], hops[i + 1]), token, { pace: TRACE_PACE });
     }
     dot.remove();
   }
@@ -642,9 +940,18 @@ export function createTopology(root) {
    * @param {{onEvent?: function(PacketEvent): void}} [options] - onEvent is told what happens when it happens.
    * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
    */
-  async function showTrace({ request: { hops }, answers, silentTtl, reached }, { onEvent = () => {} } = {}) {
-    clearAnimation();
-    const token = runToken;
+  function showTrace(effect, options = {}) {
+    return play((token) => playAnswers(effect, options, token));
+  }
+
+  /**
+   * Plays the steps of showTrace(), revealing each hidden machine when its answer is back.
+   * @param {import('../shell/common.js').Effect} effect - The "trace" effect.
+   * @param {{onEvent?: function(PacketEvent): void}} options - Those of showTrace().
+   * @param {number} token - Animation token.
+   * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
+   */
+  async function playAnswers({ request: { hops }, answers, silentTtl, reached }, { onEvent = () => {} }, token) {
     const badges = {};
     for (const [index, { ttl, hop, reply }] of answers.entries()) {
       if (index >= DRAWN_PROBES) {
@@ -660,6 +967,7 @@ export function createTopology(root) {
       if (token !== runToken) {
         return;
       }
+      reveal(hops[hop].host);
       if (ttl > 0) {
         const { host } = hops[hop];
         // In a loop the same machine answers again: the last number stays.
@@ -691,5 +999,5 @@ export function createTopology(root) {
     await sleep(600);
   }
 
-  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, showLookup, clearLookup, relabel };
+  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, setHidden, showLookup, clearLookup, relabel };
 }

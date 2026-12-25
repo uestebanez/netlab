@@ -297,6 +297,7 @@ No route was added or changed. Still to check while implementing:
 { "type": "routeAbsent", "host": "A", "dst": "10.20.0.0/16" }
 { "type": "noPing", "from": "A", "to": "10.0.2.20" }
 { "type": "forwardingOff", "host": "A" }
+{ "type": "noLoop", "from": "refugio-srv", "to": ["10.0.1.10", "10.0.1.77"] }
 ```
 ```json
 { "type": "maxStaticRoutes", "host": "A", "max": 1, "constraint": true }
@@ -306,7 +307,8 @@ No route was added or changed. Still to check while implementing:
 ```
 `routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged). With the
 optional `gateway`, only a route to `dst` through that gateway counts, so correcting it with `replace` is also accepted.
-`noPing` holds while the ping fails, whatever the reason. `forwardingOff` holds when no interface of `host` forwards.
+`noPing` holds while the ping fails, whatever the reason. `noLoop` holds when no packet from `from` to any address of
+`to` (one or a list) dies of TTL in a routing loop; every other outcome counts, unreachable included. `forwardingOff` holds when no interface of `host` forwards.
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
@@ -331,6 +333,15 @@ broken, so it can be true from the start without looking like progress.
   back (a lost reply, a machine that does not forward; for `ssh`, any "Connection timed out"), the dot disappears on the
   first cable and the origin gets the label "sin respuesta". Every error looks the same (red label with a cross) and sounds
   the same, silence included.
+- Hidden machines (`"hidden": true` in the level): until discovered, a host is a dashed "???" box with "sin descubrir"
+  under it, the same size for every kind, with dashed cables and no interface or address on its side; a segment whose
+  hosts are all hidden is dimmed, dashed and unlabelled. Nothing of its name or addresses is in the page. It is
+  discovered when a command shows that it answered (it replies to `ping`, sends the error that `ping` prints, or answers
+  `traceroute`) or when it is entered with `ssh`; packets just passing through discover nothing, and solving the level
+  discovers everything. The animation reveals it at that moment. Discoveries last until the level is reset or reloaded;
+  undo keeps them.
+- A `ping` caught in a routing loop shows the TTL left next to the packet ("TTL 57"; it starts at 64 in Linux and 128
+  in Windows): two laps of the loop hop by hop, then the other hops in a rush while the number falls to 0.
 - `traceroute` and `tracert` draw only what their output says: for each hop a packet leaves the
   origin, reaches the machine that answers and the answer comes back; then that machine gets its hop number. After six
   answers only the numbers keep changing. If nobody answers from some hop on, that packet vanishes at the last machine that
@@ -417,6 +428,7 @@ its counting endpoint with `sendBeacon`; no third-party script is loaded and no 
 ```
 Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
 A host with `"connectedRoutes": false` starts without the routes of its own networks, as if someone had deleted them (1-6).
+A host with `"hidden": true` starts undiscovered: it is drawn as "???" (see "UI").
 `task` (optional) is what the player is trying to do in the story: a strip under the title shows `text` and, while the
 goals are not met, `waiting` (why it is stuck). When they are met it happens by itself: the strip turns green with the
 first line of `done`, and the outro card shows every line of `done`, one after another, then the log, then the lesson.

@@ -27,6 +27,7 @@ import {
   probePath,
   isForwarding,
   setForwarding,
+  INITIAL_TTL,
 } from '../engine/network.js';
 import { t } from '../i18n.js';
 import {
@@ -509,7 +510,7 @@ function runPing(args, ctx) {
   const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local'
     && ICMP_MESSAGES[outcome.request.outcome] === undefined;
   const effects = [
-    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent },
+    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: INITIAL_TTL },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
   ];
   if (outcome.request.outcome === 'net_unreachable_local') {

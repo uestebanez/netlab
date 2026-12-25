@@ -29,6 +29,7 @@ import { getHost, findInterface, findHostByIp, ping } from '../engine/network.js
  * @property {boolean} [reached] - For "trace": true when the destination answered.
  * @property {boolean} [ok] - For "animate": true when the whole exchange succeeded.
  * @property {boolean} [silent] - For "animate": true when the command only says that nobody answered, not where the packet was lost.
+ * @property {number} [initialTtl] - For "animate" of a `ping`: TTL the system gives the packet, shown counting down when it loops.
  */
 
 /**

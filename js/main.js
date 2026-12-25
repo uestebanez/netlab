@@ -341,6 +341,8 @@ async function refreshTexts() {
  */
 function applyView(view, options = {}) {
   currentView = view;
+  // While an animation plays, the drawing reveals each machine when it answers and applies this at the end.
+  topology.setHidden(view.hiddenHosts);
   topology.setRouters(view.network.hosts.filter(isForwarding).map((host) => host.name));
   if (pendingHostMoves === 0) {
     topology.setConsoleHost(view.consoleHost);
