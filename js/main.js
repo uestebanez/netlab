@@ -6,7 +6,10 @@
 import { createGame } from './game.js';
 import { isForwarding } from './engine/network.js';
 import { createConsole } from './ui/console.js';
+import { createKeypad } from './ui/keypad.js';
+import { findAddresses } from './ui/command-tree.js';
 import { createTopology } from './ui/topology.js';
+import { createDrawingView } from './ui/drawing-view.js';
 import { createTutor } from './ui/tutor.js';
 import { showStory } from './ui/story.js';
 import { showMap } from './ui/map.js';
@@ -51,6 +54,10 @@ let textRefresh = 0;
 let wantedSystem = game.getSystem();
 /** Level asked for last, which may still be loading (null until the first one is asked for). */
 let wantedLevelId = null;
+/** Phones, where the keypad replaces the keyboard. Same width as the narrow screens of the CSS. */
+const phoneScreen = window.matchMedia('(max-width: 800px) and (pointer: coarse)');
+/** What the terminal has answered in this level: the keypad offers the addresses seen there. */
+let seenOutput = [];
 /** Grows on every level start, so a slower, older one is discarded. */
 let levelRequest = 0;
 /**
@@ -69,6 +76,10 @@ setLanguage(loadStoredLanguage());
  */
 function handleCommand(line) {
   const outcome = game.run(line);
+  // The addresses of the help are made-up examples.
+  if (line.trim() !== 'help') {
+    seenOutput.push(outcome.output);
+  }
   // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
   const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
   const isSsh = /^\s*ssh(\.exe)?\s/i.test(line);
@@ -132,8 +143,16 @@ function handleCommand(line) {
 applyStaticTexts();
 applySystemLook();
 
-const topology = createTopology(document.getElementById('topology'));
+const topology = createTopology(document.getElementById('topology-drawing'));
+const drawingView = createDrawingView(document.getElementById('topology'), document.getElementById('topology-drawing'));
 const terminal = createConsole(document.getElementById('console'), { getPrompt: () => game.getPrompt(), onCommand: handleCommand });
+const keypadRoot = document.getElementById('keypad');
+const keypad = createKeypad(keypadRoot, {
+  getContext: keypadContext,
+  onChange: (line) => terminal.setDraft(line),
+  onRun: () => terminal.submit(),
+});
+phoneScreen.addEventListener('change', applyInputMode);
 
 const tutor = createTutor(document.getElementById('tutor'), {
   onUndo() {
@@ -142,8 +161,10 @@ const tutor = createTutor(document.getElementById('tutor'), {
   },
   onReset() {
     topology.clearAnimation();
+    seenOutput = [];
     applyView(game.reset(), { resetTutor: true });
     terminal.reset(bannerFor(game.getView().level));
+    keypad.clear();
   },
   onNext() {
     const next = game.nextLevelId();
@@ -186,6 +207,40 @@ function bannerFor(level) {
  */
 function applySystemLook() {
   document.documentElement.dataset.system = game.getSystem();
+}
+
+/**
+ * Lists what the keypad can offer: only addresses already in sight (network diagram, goal and answers of
+ * the terminal), so it never gives away one that is still to be found.
+ * @returns {import('./ui/command-tree.js').CommandContext} Addresses and interfaces on offer.
+ */
+function keypadContext() {
+  if (currentView === null || shownLevel === null) {
+    return { addresses: [], devices: [] };
+  }
+  const { hosts } = currentView.network;
+  const drawn = [
+    ...shownLevel.segments.map((segment) => segment.label),
+    ...shownLevel.hosts.flatMap((host) => host.interfaces.map((iface) => iface.address)),
+  ];
+  return {
+    addresses: findAddresses([...drawn, ...shownLevel.goalText, ...seenOutput]),
+    devices: hosts.find((host) => host.name === currentView.consoleHost).interfaces.map((iface) => iface.name),
+  };
+}
+
+/**
+ * Shows the keypad on phones and leaves the keyboard everywhere else. The keypad only knows the Linux commands.
+ * @returns {void}
+ */
+function applyInputMode() {
+  const touch = phoneScreen.matches && game.getSystem() === 'linux';
+  // Everything fits in one screen without the on-screen keyboard, so this layout goes with the keypad.
+  document.documentElement.classList.toggle('one-screen', touch);
+  keypadRoot.hidden = !touch;
+  drawingView.setCompact(touch);
+  terminal.setTouchInput(touch);
+  keypad.clear();
 }
 
 /**
@@ -329,6 +384,8 @@ async function refreshTexts() {
   }
   applyStaticTexts();
   terminal.relabel();
+  keypad.refresh();
+  drawingView.relabel();
   const position = levelId === null ? -1 : groupPositionOf(cachedIndex, levelId);
   const group = position < 0 ? undefined : cachedIndex.groups[position];
   const next = position < 0 ? undefined : cachedIndex.groups[position + 1];
@@ -609,9 +666,12 @@ async function startLevel(id, page = 0) {
     currentView = view;
     cachedIndex = localizeIndex(index, indexTexts);
     shownLevel = localizeLevel(view.level, levelTexts);
+    seenOutput = [];
+    setMenuOpen(false);
     applySystemLook();
     topology.render(shownLevel);
     terminal.reset(bannerFor(shownLevel));
+    applyInputMode();
     tutor.setSkipTab(skipTabFor(cachedIndex, view.level.id));
     if (detour !== null && detour.to !== id) {
       detour = null;
@@ -736,15 +796,31 @@ async function openMap() {
   }
 }
 
+/**
+ * Unfolds or folds the top bar on phones, where only the location is always in sight.
+ * @param {boolean} open - True to show the levels, the buttons and the system selector.
+ * @returns {void}
+ */
+function setMenuOpen(open) {
+  document.documentElement.classList.toggle('menu-open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+}
+
+const menuButton = document.getElementById('menu-button');
+menuButton.addEventListener('mousedown', (event) => event.preventDefault());
+menuButton.addEventListener('click', () => setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true'));
+
 const mapButton = document.getElementById('map-button');
 mapButton.addEventListener('mousedown', (event) => event.preventDefault());
 mapButton.addEventListener('click', () => {
+  setMenuOpen(false);
   openMap();
 });
 
 const storyButton = document.getElementById('story-button');
 storyButton.addEventListener('mousedown', (event) => event.preventDefault());
 storyButton.addEventListener('click', () => {
+  setMenuOpen(false);
   openStory();
 });
 

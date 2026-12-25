@@ -1,0 +1,112 @@
+/**
+ * Linux commands as a tree of words, for players who build them by tapping: given the words chosen
+ * so far, which ones may come next. It never judges the command: a wrong one can be built and run,
+ * so the player gets the real error. It knows nothing about the DOM.
+ * @module ui/command-tree
+ */
+
+import { parseIp } from '../engine/ip.js';
+
+/** First words, always all of them: leaving one out would give away what a challenge needs. */
+const COMMANDS = ['ip', 'ping', 'sysctl', 'ssh', 'exit', 'help'];
+const ROUTE_VERBS = ['add', 'del', 'replace', 'get'];
+/** Masks start with "/", which joins them to the address before them (see joinWords). */
+const MASKS = ['/8', '/16', '/24', '/32'];
+const FORWARD_KEY = 'net.ipv4.ip_forward';
+
+/**
+ * What the player can choose from in the current level.
+ * @typedef {Object} CommandContext
+ * @property {string[]} addresses - Addresses seen so far, of machines and of networks, without mask.
+ * @property {string[]} devices - Interface names of the machine the terminal is on.
+ */
+
+/**
+ * Lists the words that may follow in `ip route add|del|replace ...`.
+ * @param {string[]} rest - Words after the verb.
+ * @param {CommandContext} context - Addresses and interfaces on offer.
+ * @returns {string[]} The next words.
+ */
+function nextRouteWords(rest, context) {
+  if (rest.length === 0) {
+    return ['default', ...context.addresses];
+  }
+  const isDefault = rest[0] === 'default';
+  if (!isDefault && rest.length === 1) {
+    return MASKS;
+  }
+  const options = rest.slice(isDefault ? 1 : 2);
+  const last = options[options.length - 1];
+  if (last === 'via') {
+    return context.addresses;
+  }
+  if (last === 'dev') {
+    return context.devices;
+  }
+  return ['via', 'dev'].filter((key) => !options.includes(key));
+}
+
+/**
+ * Lists the words that may come next in a command.
+ * @param {string[]} words - Words chosen so far.
+ * @param {CommandContext} context - Addresses and interfaces on offer.
+ * @returns {string[]} The next words, empty when the command cannot go on.
+ */
+export function nextWords(words, context) {
+  const [command, second, third] = words;
+  switch (command) {
+    case undefined:
+      return COMMANDS;
+    case 'ip':
+      if (second === undefined) {
+        return ['addr', 'route'];
+      }
+      if (second !== 'route') {
+        return [];
+      }
+      if (third === undefined) {
+        return ROUTE_VERBS;
+      }
+      if (third === 'get') {
+        return words.length === 3 ? context.addresses : [];
+      }
+      return nextRouteWords(words.slice(3), context);
+    case 'ping':
+    case 'ssh':
+      return words.length === 1 ? context.addresses : [];
+    case 'sysctl':
+      if (second === undefined) {
+        return [FORWARD_KEY, '-w'];
+      }
+      return second === '-w' && third === undefined ? [`${FORWARD_KEY}=0`, `${FORWARD_KEY}=1`] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Writes the chosen words as a command line.
+ * @param {string[]} words - Words chosen so far.
+ * @returns {string} The command line, with each mask joined to its address.
+ */
+export function joinWords(words) {
+  return words.reduce((line, word) => (line === '' || word.startsWith('/') ? line + word : `${line} ${word}`), '');
+}
+
+/**
+ * Finds the addresses written in some texts. Broadcast and loopback addresses are left out: they
+ * are never the answer to anything and only make the list longer.
+ * @param {string[]} texts - Texts the player can see.
+ * @returns {string[]} The addresses without mask, each one once, in ascending order.
+ */
+export function findAddresses(texts) {
+  const found = new Set();
+  for (const text of texts) {
+    for (const address of text.replace(/\bbrd \S+/g, '').match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) ?? []) {
+      if (parseIp(address) !== null && !address.startsWith('127.')) {
+        found.add(address);
+      }
+    }
+  }
+  return [...found].sort((a, b) => parseIp(a) - parseIp(b));
+}

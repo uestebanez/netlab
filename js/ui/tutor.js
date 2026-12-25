@@ -134,6 +134,7 @@ export function createTutor(root, handlers) {
     render();
     handlers.onAfterAction();
   });
+  goalButton.classList.add('tutor-goal-button');
   const returnButton = button('', 'btn btn-primary', () => run(handlers.onReturn));
   actions.append(returnButton, hintButton, undoButton, resetButton, goalButton, introButton);
 
@@ -146,7 +147,8 @@ export function createTutor(root, handlers) {
     undoButton.textContent = t('tutor.undo');
     resetButton.textContent = t('tutor.reset');
     goalButton.textContent = t('tutor.goal');
-    introButton.textContent = t('tutor.intro');
+    // The style shows the short name on phones, where all the buttons share one row.
+    introButton.replaceChildren(el('span', 'label-full', t('tutor.intro')), el('span', 'label-short', t('tutor.introShort')));
     returnButton.hidden = returnTitle === null;
     returnButton.textContent = returnTitle === null ? '' : t('tutor.returnTo', { title: returnTitle });
   }
@@ -421,6 +423,8 @@ export function createTutor(root, handlers) {
    */
   function render() {
     renderHead();
+    // The phone layout depends on what is being read (see the style).
+    root.dataset.view = view;
     body.textContent = '';
     body.scrollTop = 0;
     if (level === null) {

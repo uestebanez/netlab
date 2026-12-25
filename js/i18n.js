@@ -29,6 +29,7 @@ const STRINGS = {
     'stats.link': 'Más información (en inglés)',
 
     'topbar.levels': 'Niveles',
+    'topbar.menu': 'Menú',
     'topbar.map': 'Mapa',
     'topbar.story': 'Historia',
     'topbar.sound': 'Sonido',
@@ -48,6 +49,10 @@ const STRINGS = {
 
     'console.banner': 'netlab - terminal de {host}. Escribe "help" para ver los comandos disponibles.',
     'console.input': 'Terminal de comandos',
+
+    'keypad.label': 'Palabras del comando',
+    'keypad.back': 'Borrar última',
+    'keypad.run': 'Ejecutar',
 
     'shell.help': [
       'Comandos disponibles en este laboratorio:',
@@ -213,6 +218,7 @@ const STRINGS = {
     'tutor.reset': 'Reiniciar',
     'tutor.goal': 'Objetivo',
     'tutor.intro': 'Introducción',
+    'tutor.introShort': 'Leer',
     'tutor.progress': 'Objetivo {met} de {total}',
     'tutor.skipTo': 'Ir al {tab}',
     'tutor.returnTo': 'Volver a «{title}»',
@@ -259,6 +265,8 @@ const STRINGS = {
     'story.start': 'Empezar',
 
     'topology.diagram': 'Esquema de red del reto {title}',
+    'topology.enlarge': 'Ampliar',
+    'topology.fit': 'Ver entero',
     'topology.router': 'router',
     'topology.terminal': 'terminal',
     'topology.server': 'servidor',
@@ -286,6 +294,7 @@ const STRINGS = {
     'stats.link': 'More information',
 
     'topbar.levels': 'Levels',
+    'topbar.menu': 'Menu',
     'topbar.map': 'Map',
     'topbar.story': 'Story',
     'topbar.sound': 'Sound',
@@ -305,6 +314,10 @@ const STRINGS = {
 
     'console.banner': 'netlab - terminal of {host}. Type "help" to see the available commands.',
     'console.input': 'Command terminal',
+
+    'keypad.label': 'Command words',
+    'keypad.back': 'Delete last',
+    'keypad.run': 'Run',
 
     'shell.help': [
       'Commands available in this lab:',
@@ -469,6 +482,7 @@ const STRINGS = {
     'tutor.reset': 'Reset',
     'tutor.goal': 'Goal',
     'tutor.intro': 'Introduction',
+    'tutor.introShort': 'Read',
     'tutor.progress': 'Goal {met} of {total}',
     'tutor.skipTo': 'Go to {tab}',
     'tutor.returnTo': 'Back to “{title}”',
@@ -515,6 +529,8 @@ const STRINGS = {
     'story.start': 'Start',
 
     'topology.diagram': 'Network diagram of challenge {title}',
+    'topology.enlarge': 'Enlarge',
+    'topology.fit': 'Fit',
     'topology.router': 'router',
     'topology.terminal': 'terminal',
     'topology.server': 'server',

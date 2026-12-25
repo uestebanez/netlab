@@ -8,6 +8,7 @@
 </head>
 <body>
   <header class="topbar">
+    <button id="menu-button" type="button" class="topbar-btn menu-button" aria-expanded="false" data-i18n-label="topbar.menu">&#9776;</button>
     <span class="brand"><span class="brand-mark">&#9679;</span> netlab</span>
     <nav id="tabs" class="tabs" data-i18n-label="topbar.levels"></nav>
     <button id="map-button" type="button" class="topbar-btn" data-i18n="topbar.map"></button>
@@ -47,9 +48,12 @@
         </div>
       </div>
       <div id="console"></div>
+      <div id="keypad" hidden></div>
     </section>
     <section class="pane-right">
-      <div id="topology" class="pane-topology" data-i18n-label="pane.topology"></div>
+      <div id="topology" class="pane-topology" data-i18n-label="pane.topology">
+        <div id="topology-drawing"></div>
+      </div>
       <div id="tutor" class="pane-tutor" data-i18n-label="pane.tutor"></div>
     </section>
   </main>

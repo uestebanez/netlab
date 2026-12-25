@@ -25,11 +25,13 @@ import { t } from '../i18n.js';
  * Creates the terminal inside a container element.
  * @param {HTMLElement} root - Container that will hold the terminal.
  * @param {ConsoleOptions} options - Prompt and command handler.
- * @returns {{print: function(string, string=): void, clear: function(): void, reset: function(string): void, focus: function(): void, refreshPrompt: function(): void, relabel: function(): void}} Terminal controller.
+ * @returns {{print: function(string, string=): void, clear: function(): void, reset: function(string): void, focus: function(): void, refreshPrompt: function(): void, relabel: function(): void, setTouchInput: function(boolean): void, setDraft: function(string): void, submit: function(): void}} Terminal controller.
  */
 export function createConsole(root, options) {
   const history = [];
   let historyIndex = 0;
+  /** True while the commands come from the keypad: the on-screen keyboard must never open. */
+  let touchInput = false;
 
   root.classList.add('console');
   root.textContent = '';
@@ -48,7 +50,10 @@ export function createConsole(root, options) {
   input.spellcheck = false;
   input.autocomplete = 'off';
   input.autocapitalize = 'off';
-  inputLine.append(promptEl, input);
+  /** Stands in for the input with the keypad: unlike an input, it wraps long commands. */
+  const draftEl = document.createElement('span');
+  draftEl.className = 'console-draft';
+  inputLine.append(promptEl, input, draftEl);
   screen.append(log, inputLine);
   root.append(screen);
 
@@ -102,11 +107,38 @@ export function createConsole(root, options) {
   }
 
   /**
-   * Moves the keyboard focus to the input.
+   * Moves the keyboard focus to the input (not with the keypad, where it would open the on-screen keyboard).
    * @returns {void}
    */
   function focus() {
-    input.focus();
+    if (!touchInput) {
+      input.focus();
+    }
+  }
+
+  /**
+   * Shows a command that is being built outside the terminal, ready for submit().
+   * @param {string} line - Command line so far.
+   * @returns {void}
+   */
+  function setDraft(line) {
+    input.value = line;
+    draftEl.textContent = line;
+    scrollToEnd();
+  }
+
+  /**
+   * Chooses where the commands come from.
+   * @param {boolean} value - True for the keypad (setDraft and submit), false for the keyboard.
+   * @returns {void}
+   */
+  function setTouchInput(value) {
+    touchInput = value;
+    root.classList.toggle('touch-input', value);
+    setDraft('');
+    if (value) {
+      input.blur();
+    }
   }
 
   /**
@@ -116,7 +148,7 @@ export function createConsole(root, options) {
    */
   function reset(banner) {
     clear();
-    input.value = '';
+    setDraft('');
     refreshPrompt();
     if (banner) {
       print(banner, 'note');
@@ -130,7 +162,7 @@ export function createConsole(root, options) {
   function submit() {
     const line = input.value;
     print(`${options.getPrompt()}${line}`, 'echo');
-    input.value = '';
+    setDraft('');
     if (line.trim() !== '' && history[history.length - 1] !== line) {
       history.push(line);
     }
@@ -200,5 +232,5 @@ export function createConsole(root, options) {
 
   relabel();
   refreshPrompt();
-  return { print, clear, reset, focus, refreshPrompt, relabel };
+  return { print, clear, reset, focus, refreshPrompt, relabel, setTouchInput, setDraft, submit };
 }

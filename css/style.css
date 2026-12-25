@@ -390,6 +390,85 @@ body {
   padding: 0;
 }
 
+/* Commands tapped on the keypad: plain text that wraps, with a block cursor, instead of the input. */
+.console-draft {
+  display: none;
+}
+
+.touch-input .console-line {
+  display: block;
+}
+
+.touch-input .console-input {
+  display: none;
+}
+
+.touch-input .console-draft {
+  display: inline;
+  color: var(--term-bright);
+  word-break: break-word;
+}
+
+.touch-input .console-draft::after {
+  content: "\2588";
+  color: var(--term-prompt);
+}
+
+/* ---------- keypad (phones) ---------- */
+
+.keypad {
+  flex: 0 0 auto;
+  padding: 8px;
+  background: var(--paper);
+  border-top: 1px solid var(--term-line);
+}
+
+.keypad[hidden] {
+  display: none;
+}
+
+/* Fixed height: the buttons change on every tap and nothing else may move. Three rows and a half, so
+   a longer list visibly goes on. */
+.keypad-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 44px;
+  gap: 6px;
+  height: 172px;
+  overflow-y: auto;
+}
+
+.keypad-word {
+  padding: 0 4px;
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+  color: var(--term-bright);
+  font-family: var(--mono);
+  font-size: 14px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.keypad-word.long {
+  grid-column: 1 / -1;
+}
+
+.keypad-word:active {
+  background: var(--term-line);
+}
+
+.keypad-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.keypad-actions .btn {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
 /* Windows mode: the console looks like cmd (light grey on black, no phosphor, no scanlines) and is
    never narrower than a route table: tables keep their columns and the console scrolls sideways. */
 html[data-system="windows"] .pane-console {
@@ -744,6 +823,19 @@ html[data-system="windows"] .console-out:not(.note) {
 
 .lookup-head {
   fill: var(--signal);
+}
+
+/* Phone controls of the diagram: see "one screen" at the end. */
+.topo-fold,
+.topo-zoom,
+.menu-button,
+.label-short {
+  display: none;
+}
+
+.topo-drawing {
+  width: 100%;
+  height: 100%;
 }
 
 /* ---------- tutor ---------- */
@@ -1805,4 +1897,269 @@ html[lang="en"] .flag-uk {
 
 .stats-notice a {
   color: inherit;
+}
+
+/* ---------- one screen (phones with the keypad) ----------
+   Nothing is typed, so there is no on-screen keyboard and the game fits without scrolling the page:
+   location, goal, diagram, terminal and keypad. The class is set in js/main.js (applyInputMode). */
+
+.one-screen body {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.one-screen .topbar {
+  flex-wrap: nowrap;
+  padding: 4px 8px;
+}
+
+.one-screen .menu-button {
+  display: block;
+  order: -1;
+  min-width: 40px;
+  min-height: 32px;
+}
+
+.one-screen .location {
+  flex: 1 1 0;
+  min-width: 0;
+  order: -1;
+  justify-content: space-between;
+}
+
+.one-screen .location > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.one-screen.menu-open .topbar {
+  flex-wrap: wrap;
+}
+
+.one-screen.menu-open .location {
+  flex: 1 0 100%;
+  order: 2;
+}
+
+.one-screen.menu-open .brand {
+  flex: 1 0 auto;
+}
+
+.one-screen:not(.menu-open) .topbar > :not(.menu-button, .location),
+.one-screen:not(.menu-open) .system-bar,
+.one-screen:not(.menu-open) .stats-notice {
+  display: none;
+}
+
+/* Scrolls only when the screen is too short for everything, e.g. with the menu open. */
+.one-screen .layout {
+  gap: 5px;
+  padding: 5px;
+  overflow-y: auto;
+}
+
+/* The title is already in the location: the head of the goal keeps the progress and the buttons. */
+.one-screen .pane-tutor {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
+}
+
+.one-screen .tutor-title {
+  display: none;
+}
+
+.one-screen .tutor-head {
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 0;
+}
+
+.one-screen .tutor-actions {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 5px 4px 0;
+  border-top: 0;
+  background: transparent;
+}
+
+.one-screen .tutor-actions .btn {
+  padding: 6px 6px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.one-screen .label-full {
+  display: none;
+}
+
+.one-screen .label-short {
+  display: inline;
+}
+
+.one-screen .tutor-task,
+.one-screen .tutor-body {
+  grid-column: 1 / -1;
+}
+
+.one-screen .tutor-task {
+  padding: 4px 10px;
+  border-top: 1px solid var(--paper-edge);
+}
+
+.one-screen .tutor-body {
+  max-height: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--paper-edge);
+}
+
+/* While playing: the goal takes little, and each button is where it is needed. */
+.one-screen .tutor[data-view="goal"] {
+  max-height: 26dvh;
+}
+
+.one-screen .tutor[data-view="goal"] .tutor-goal-button,
+.one-screen .tutor[data-view="goal"] .card-title,
+.one-screen .tutor[data-view="goal"] .card-note {
+  display: none;
+}
+
+.one-screen .tutor:not([data-view="goal"]) .tutor-actions .btn:not(.tutor-goal-button) {
+  display: none;
+}
+
+/* While reading the introduction there is nothing to type: the card takes the room of the terminal. */
+.one-screen .tutor[data-view="intro"]:not(.collapsed) {
+  flex: 1 1 0;
+  min-height: 200px;
+}
+
+.one-screen .layout:has(.tutor[data-view="intro"]:not(.collapsed)) .pane-console {
+  display: none;
+}
+
+/* When it is solved, the answer of the terminal stays in sight and the keypad leaves its place to the card. */
+.one-screen .tutor[data-view="outro"]:not(.collapsed) {
+  flex: 1.4 1 0;
+  min-height: 200px;
+}
+
+.one-screen .layout:has(.tutor[data-view="outro"]:not(.collapsed)) .keypad {
+  display: none;
+}
+
+.one-screen .pane-topology {
+  order: 2;
+  padding: 0;
+  overflow: hidden;
+}
+
+.one-screen .pane-topology::before {
+  display: none;
+}
+
+.one-screen .topo-fold,
+.one-screen .topo-zoom:not([hidden]) {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 0;
+  background: #0f2a35;
+  color: #7fe6f7;
+  font-family: var(--tech);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.one-screen .topo-fold {
+  left: 0;
+}
+
+.one-screen .topo-zoom {
+  right: 0;
+}
+
+.one-screen .topo-drawing {
+  height: auto;
+  padding-top: 26px;
+}
+
+.one-screen .pane-topology .topo-svg {
+  width: 100%;
+  height: auto;
+  max-height: 21dvh;
+}
+
+/* Fitted to the width the drawing is small: larger addresses, and no interface names. */
+.one-screen .pane-topology:not(.enlarged) .link-label:not(.link-ip),
+.one-screen .pane-topology:not(.enlarged) .host-kind {
+  display: none;
+}
+
+.one-screen .pane-topology:not(.enlarged) .segment-label,
+.one-screen .pane-topology:not(.enlarged) .host-name {
+  font-size: 17px;
+}
+
+.one-screen .enlarged .topo-drawing {
+  height: calc(21dvh + 26px);
+  overflow: auto;
+  cursor: grab;
+  user-select: none;
+}
+
+.one-screen .enlarged .topo-svg {
+  max-height: none;
+}
+
+.one-screen .pane-topology:not(.enlarged) .link-ip,
+.one-screen .pane-topology:not(.enlarged) .console-caption {
+  font-size: 15px;
+}
+
+.one-screen .folded {
+  height: 28px;
+}
+
+.one-screen .folded .topo-drawing {
+  display: none;
+}
+
+.one-screen .pane-console {
+  order: 3;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 90px;
+}
+
+.one-screen .layout:not(:has(.tutor[data-view="outro"]:not(.collapsed))) .pane-console {
+  min-height: 255px;
+}
+
+.one-screen .console-screen {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+/* Two rows and a half of words, and the actions under them. */
+.one-screen .keypad {
+  padding: 6px;
+}
+
+.one-screen .keypad-choices {
+  grid-auto-rows: 40px;
+  height: 110px;
+}
+
+.one-screen .keypad-actions {
+  margin-top: 6px;
+}
+
+.one-screen .keypad-actions .btn {
+  min-height: 40px;
 }
