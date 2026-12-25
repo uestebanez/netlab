@@ -70,7 +70,8 @@ rejects duplicates.
 Hop by hop, TTL starts at 64:
 1. If `dstIp` is one of the current host's addresses → delivered.
 2. Lookup. No route → at the origin: *Network is unreachable* (local error); at a router: the router
-   answers *Destination Net Unreachable* (ICMP), reported `From <router ingress IP>`.
+   answers *Destination Net Unreachable* (ICMP), reported `From <router ingress IP>`. Like any ICMP error,
+   it is a packet of its own: when it has no way back, `ping` stays silent.
 3. Next hop = `via` if present, else `dstIp` itself (direct delivery). Egress = route `dev`.
 4. Find a host interface on the egress interface's segment whose address IP equals the next hop. None →
    ARP fails → *Destination Host Unreachable*, reported `From <sending host's egress IP>`.

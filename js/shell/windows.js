@@ -615,8 +615,7 @@ function runPing(args, ctx) {
 
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
   // Lost without any error: the text does not say where, so the drawing must not either.
-  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local'
-    && PING_ERROR_KEYS[outcome.request.outcome] === undefined;
+  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local' && !outcome.errorHeard;
   const effects = [
     { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: WINDOWS_TTL },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
@@ -626,7 +625,6 @@ function runPing(args, ctx) {
   const times = [];
   /** Answers of any kind: Windows counts an ICMP error as a packet received. */
   let received = 0;
-  const errorKey = PING_ERROR_KEYS[outcome.request.outcome];
 
   if (outcome.ok) {
     const ttl = WINDOWS_TTL - (INITIAL_TTL - outcome.reply.ttlLeft);
@@ -640,11 +638,12 @@ function runPing(args, ctx) {
     received = count;
   } else if (outcome.request.outcome === 'net_unreachable_local') {
     lines.push(...Array(count).fill(t('win.ping.transmitFailed')));
-  } else if (errorKey !== undefined) {
+  } else if (outcome.errorHeard) {
+    const errorKey = PING_ERROR_KEYS[outcome.request.outcome];
     lines.push(...Array(count).fill(t(errorKey, { ip: outcome.request.reporter.ip })));
     received = count;
   } else {
-    // Dropped on the way, or the reply was lost: silence.
+    // Dropped on the way, or the reply or the error was lost: silence.
     lines.push(...Array(count).fill(t('win.timeout')));
   }
 

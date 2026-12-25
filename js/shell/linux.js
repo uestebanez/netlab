@@ -507,8 +507,7 @@ function runPing(args, ctx) {
 
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
   // Lost without any error: the text does not say where, so the drawing must not either.
-  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local'
-    && ICMP_MESSAGES[outcome.request.outcome] === undefined;
+  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local' && !outcome.errorHeard;
   const effects = [
     { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: INITIAL_TTL },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
@@ -541,16 +540,15 @@ function runPing(args, ctx) {
     return result(lines.join('\n'), effects);
   }
 
-  const message = ICMP_MESSAGES[outcome.request.outcome];
-  const reporter = outcome.request.reporter;
-  if (message !== undefined && reporter !== null) {
+  if (outcome.errorHeard) {
+    const { reporter } = outcome.request;
     for (let seq = 1; seq <= sent; seq += 1) {
-      lines.push(`From ${reporter.ip} icmp_seq=${seq} ${message}`);
+      lines.push(`From ${reporter.ip} icmp_seq=${seq} ${ICMP_MESSAGES[outcome.request.outcome]}`);
     }
   }
   lines.push(...pingFooter(parsed.count === null, target));
   const elapsed = (sent - 1) * 1000 + 20 + Math.floor(random() * 60);
-  const errors = message !== undefined ? `+${sent} errors, ` : '';
+  const errors = outcome.errorHeard ? `+${sent} errors, ` : '';
   lines.push(`${sent} packets transmitted, 0 received, ${errors}100% packet loss, time ${elapsed}ms`);
   return result(lines.join('\n'), effects);
 }

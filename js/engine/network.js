@@ -93,6 +93,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {string|null} srcIp - Source IP chosen by the origin, or null when there is no route.
  * @property {TraceResult} request - Path of the echo request.
  * @property {TraceResult|null} reply - Path of the echo reply, or null when the request was not delivered.
+ * @property {boolean} errorHeard - True when somebody reports an ICMP error and it gets back to the origin.
  */
 
 /**
@@ -617,11 +618,14 @@ export function ping(network, fromName, dstIp) {
   const request = trace(network, fromName, dstIp);
   const srcText = src === null ? null : formatIp(src);
   if (request.outcome !== 'delivered') {
-    return { ok: false, srcIp: srcText, request, reply: null };
+    // The error is a packet of its own: without a way back, the origin hears nothing.
+    const { reporter } = request;
+    const errorHeard = reporter !== null && trace(network, reporter.host, src).outcome === 'delivered';
+    return { ok: false, srcIp: srcText, request, reply: null, errorHeard };
   }
   const destinationHost = request.hops[request.hops.length - 1].host;
   const reply = trace(network, destinationHost, src);
-  return { ok: reply.outcome === 'delivered', srcIp: srcText, request, reply };
+  return { ok: reply.outcome === 'delivered', srcIp: srcText, request, reply, errorHeard: false };
 }
 
 /**
