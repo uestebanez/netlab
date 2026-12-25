@@ -1,0 +1,27 @@
+{
+  "title": "When nobody answers: tracert",
+  "intro": [
+    {
+      "title": "A path that gets cut off",
+      "body": "<p>You already know <code>tracert</code>: it sends real packets and notes who answers at each <b>hop</b>, that is, at each step from one machine to the next.</p><p>So far someone has always answered. Here you will see what it shows when the path is cut off.</p>"
+    },
+    {
+      "title": "One packet for each hop",
+      "body": "<p><code>tracert</code> does not send a single packet that keeps moving forward: it sends new packets for each hop.</p><p>The first ones only reach the first machine, which answers. The next ones reach the second, which answers too. And so on up to the destination.</p><p>That is why the drawing shows one dot for each hop, and each machine gets its number when its reply <b>has come back</b> to you.</p><p><b>Analogy:</b> you throw a ball a little further each time and wait for it to be thrown back to you.</p><p>The real command sends three packets per hop. The drawing shows only one, so that you can follow it.</p>"
+    },
+    {
+      "title": "The asterisks",
+      "body": "<p>Sometimes you will see this:</p><p><code>2     *        *        *     Request timed out.</code></p><p>Each asterisk is an attempt that nobody answered in time. It does not say why: maybe the packet did not arrive, or it arrived and what got lost was the <b>reply</b>, which also needs a way back.</p><p>The real command keeps trying up to 30 hops. The game cuts it off after three hops in a row with no answer and writes <code>^C</code>, which is what appears when you stop a program with Ctrl+C.</p>"
+    },
+    {
+      "title": "Two paths",
+      "body": "<p>Follow the path to S (<code>10.0.2.20</code>), which answers, and to T (<code>10.0.3.30</code>), which does not.</p><p>Compare the two outputs: up to which machine do you get answers in each case?</p>"
+    }
+  ],
+  "goalText": [
+    "Follow the path to S: tracert 10.0.2.20",
+    "Follow the path to T: tracert 10.0.3.30"
+  ],
+  "hint": "Type each command separately: tracert 10.0.2.20 and then tracert 10.0.3.30. Look at which line the first asterisk appears on.",
+  "outro": "<p><code>tracert</code> shows who answers at each hop. An asterisk only says that no reply came from there, not why.</p>"
+}

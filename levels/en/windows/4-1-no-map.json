@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Someone is using power",
+      "body": "<p>The habitat has power again and its power use is going up. In the common area nobody answered: neither the roll call nor the loudspeakers. But something is using power further inside.</p><p>The heating can tell you where. Its panel, kept on <b>clima-srv</b> (10.40.1.20), records which rooms have the heating on. You have asked to open it and it does not respond.</p>"
+    },
+    {
+      "title": "Without a map",
+      "body": "<p>The way into the habitat was through the main router, which is still off. When the power came back, another entrance woke up: <b>rt-habitat</b> (10.0.1.3), the habitat's backup router. Your terminal already has a route that goes through it.</p><p>You have no map of what lies behind it. In the drawing, the <b>???</b> boxes are machines still to be discovered. You will know which one each is when it answers you or when you get into it.</p><p>Try <code>ping 10.40.1.20</code>. Silence. At what point along the way does it get lost?</p>"
+    },
+    {
+      "title": "Where it is cut off: tracert",
+      "body": "<p><code>tracert</code> sends real packets and notes who answers at each <b>hop</b>, that is, at each step from one machine to the next. You type <code>tracert 10.40.1.20</code> and it answers something like this:</p><p><code>1    &lt;1 ms    &lt;1 ms    &lt;1 ms  10.0.1.3</code></p><p><code>2     *        *        *     Request timed out.</code></p><p>An asterisk means that nobody answered. The first hop with asterisks is where you have to look.</p><p>Want to take it more slowly? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-7-traceroute\">the Academy, step 7</button>.</p>"
+    },
+    {
+      "title": "Who comes next",
+      "body": "<p>The asterisks do not say which machine is silent or why. The packet may have been lost on the way there or on the way back.</p><p>But the last machine that answered must know who to hand the packet to. Get into it with <code>ssh</code> and look at its table with <code>route print</code>: in the <code>Gateway</code> column you have the address of the next one.</p><p>Then jump to that machine from where you are. That is how you move forward without a map: router by router.</p>"
+    }
+  ],
+  "hint": "tracert 10.40.1.20 shows that rt-habitat (10.0.1.3) answers and then nobody does. Get into it (ssh 10.0.1.3) and use route print to see who it hands packets for 10.40.1.0 to. Jump to that router and look at its table: your packets reach it, but does it have any route to send the replies back to your network (10.0.1.0)?",
+  "outro": "<p><code>tracert</code> tells you how far the answers go. If after that there are only asterisks, the table of the last machine that answered takes you to the next one, and that is where you look for the fault.</p>"
+}

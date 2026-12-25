@@ -1,0 +1,31 @@
+{
+  "title": "Following the path: traceroute",
+  "intro": [
+    {
+      "title": "Seeing the whole path",
+      "body": "<p><code>ip route get</code> tells you which neighbour your machine hands the packet to. What happens after that, it does not know.</p><p><code>traceroute</code> (“trace the route”) does find out: it <b>sends real packets</b> and notes who answers at each <b>hop</b>, that is, at each step from one machine to the next.</p><table class=\"card-table\"><tr><th>Command</th><th>Who it asks</th><th>What you see</th></tr><tr><td><code>ip route get</code></td><td>Your machine, without sending anything</td><td>The first step</td></tr><tr><td><code>traceroute</code></td><td>The network, with packets</td><td>The whole path, or as far as anyone answers</td></tr></table><p><b>Analogy:</b> the first one reads the sign on your door. The second one sets off walking and notes down every crossroads.</p><p>Many Linux systems do not come with it installed. Here you already have it.</p>"
+    },
+    {
+      "title": "One packet for each hop",
+      "body": "<p><code>traceroute</code> does not send a single packet that keeps moving forward: it sends new packets for each hop.</p><p>The first ones only reach the first machine, which answers. The next ones reach the second, which answers too. And so on up to the destination.</p><p>That is why the drawing shows one dot for each hop, and each machine gets its number when its reply <b>has come back</b> to you.</p><p><b>Analogy:</b> you throw a ball a little further each time and wait for it to be thrown back to you.</p><p>The real command sends three packets per hop. The drawing shows only one, so that you can follow it.</p>"
+    },
+    {
+      "title": "Reading the output",
+      "body": "<p>Each line is a hop. For example:</p><p><code>1  R1 (10.0.1.1)  0.412 ms  0.398 ms  0.401 ms</code></p><table class=\"card-table\"><tr><th>Part</th><th>Meaning</th></tr><tr><td><code>1</code></td><td>Hop number</td></tr><tr><td><code>R1 (10.0.1.1)</code></td><td>Who answered: its name and its address</td></tr><tr><td><code>0.412 ms</code>…</td><td>How long each reply took, in milliseconds (thousandths of a second). There are three because it makes three attempts per hop</td></tr></table><p>The last line is the destination, if it answers.</p>"
+    },
+    {
+      "title": "The asterisks",
+      "body": "<p>Sometimes you will see this:</p><p><code>2  * * *</code></p><p>Each asterisk is an attempt that nobody answered in time. It does not say why: maybe the packet did not arrive, or it arrived and what got lost was the <b>reply</b>, which also needs a way back.</p><p>The real command keeps trying up to 30 hops. The game cuts it off after three hops in a row with no answer and writes <code>^C</code>, which is what appears when you stop a program with Ctrl+C.</p>"
+    },
+    {
+      "title": "Two paths",
+      "body": "<p>Follow the path to S (<code>10.0.2.20</code>), which answers, and to T (<code>10.0.3.30</code>), which does not.</p><p>Compare the two outputs: up to which machine do you get answers in each case?</p>"
+    }
+  ],
+  "goalText": [
+    "Follow the path to S: traceroute 10.0.2.20",
+    "Follow the path to T: traceroute 10.0.3.30"
+  ],
+  "hint": "Type each command separately: traceroute 10.0.2.20 and then traceroute 10.0.3.30. Look at which line the first asterisk appears on.",
+  "outro": "<p><code>traceroute</code> shows who answers at each hop. An asterisk only says that no reply came from there, not why.</p>"
+}

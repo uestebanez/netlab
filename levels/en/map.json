@@ -23,6 +23,13 @@
     "enfermeria-srv": "The infirmary server. It locates patients by their medical wristband.",
     "baliza-srv": "The server of the colony's emergency radio beacon.",
     "energia-srv": "The power plant server. It shares out the electricity among the modules and controls the backup generator.",
-    "hk-nodo": "A machine owned by HQ, Halvorsen-Kade, in the sealed north sector. Your orders were being overridden from it."
+    "hk-nodo": "A machine owned by HQ, Halvorsen-Kade, in the sealed north sector. Your orders were being overridden from it.",
+    "rt-habitat": "The habitat's backup router. It is its second entrance: it joins the dock to the habitat network without going through the main router.",
+    "rt-servicios": "The router of the habitat's service area. It leads to the heating.",
+    "clima-srv": "The habitat's heating server. Its panel says which rooms have the heating on.",
+    "rt-viveres": "The router of the habitat's food store. You reach it through rt-servicios.",
+    "viveres-srv": "The server of the habitat's food store. It keeps count of the food that goes in and out.",
+    "rt-refugio": "The shelter router. It joins the shelter to the rest of the habitat.",
+    "refugio-srv": "The shelter server. The shelter is the room in the habitat for emergencies such as storms."
   }
 }

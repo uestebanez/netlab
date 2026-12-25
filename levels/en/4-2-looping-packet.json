@@ -1,0 +1,33 @@
+{
+  "title": "The packet that goes in circles",
+  "intro": [
+    {
+      "title": "If someone is there, they have to eat",
+      "body": "<p>The only warm room is the shelter. A warm room does not prove that there is anyone inside, but the food store can.</p><p><b>viveres-srv</b> (10.40.3.20) keeps count of the food reserves: what goes in and what goes out. You have asked for its latest withdrawals and they are not arriving.</p><p>Try <code>ping 10.40.3.20</code>. This time there is no silence, someone answers: <code>Time to live exceeded</code>.</p>"
+    },
+    {
+      "title": "Each packet's counter",
+      "body": "<p>Each packet carries a number: the <b>TTL</b> (<i>time to live</i>). Despite the name, it does not measure time: it counts the routers it still has left to cross.</p><p>Each router that forwards it takes one off. The one that brings it to zero drops the packet and tells whoever sent it.</p><p><b>Analogy:</b> a travel card with a set number of rides. Each router punches one ride and, when they run out, you are made to get off.</p><p>On Linux the counter starts at 64. In the drawing you will see it next to the packet.</p>"
+    },
+    {
+      "title": "Going round in circles",
+      "body": "<p>The way to the food store is short, so the counter should not run out. If it does, the packet is going round in circles: one router hands it to another, and that one hands it back. That is a <b>loop</b>.</p><p>Without the TTL, the packet would go round for ever and each new packet would pile up on top of the earlier ones, until the cable was full.</p><p>Use <code>traceroute 10.40.3.20</code> and see which machines repeat.</p>"
+    },
+    {
+      "title": "Who is wrong",
+      "body": "<p>In a loop each router believes the other one knows the way. One of the two is right. The other does not know the destination and sends it along its default route, back where it came from.</p><p>Get into both and ask yourself at each one: <i>“who does it hand packets for 10.40.3.20 to? Is that neighbour closer to the food store?”</i>. <code>ip route get 10.40.3.20</code> tells you. Compare it with the drawing.</p>"
+    }
+  ],
+  "goalText": [
+    "The list needs muelle-term, your terminal, to reach viveres-srv (10.40.3.20). Check it with ping."
+  ],
+  "hint": "traceroute 10.40.3.20 repeats rt-habitat and rt-servicios. rt-habitat is right: the food store is behind rt-servicios. But rt-servicios has no route at all for 10.40.3.0/24 and sends it back along its default route. Get into it (ssh 10.0.3.3) and add the missing one. In the drawing, which of its neighbouring routers leads to the food store?",
+  "task": {
+    "text": "Asking for the food store's latest withdrawals",
+    "waiting": "the list is not arriving",
+    "done": ["List received: rations go out every day", "The latest withdrawal is from today"]
+  },
+  "logTitle": "Food store log",
+  "log": "Day 58: Rations are leaving the food store. Nobody signs for them.",
+  "outro": "<p>If two machines repeat in <code>traceroute</code>, there is a loop: they pass the same packet to each other until its TTL runs out. Find which of the two does not know the destination and give it the route it is missing.</p>"
+}

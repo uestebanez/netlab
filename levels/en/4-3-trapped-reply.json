@@ -1,0 +1,30 @@
+{
+  "title": "The trapped reply",
+  "intro": [
+    {
+      "title": "Someone has changed something",
+      "body": "<p>Someone is taking rations every day and there is only one warm room. It is time to call the shelter. Its server is <b>refugio-srv</b> (10.40.2.20).</p><p>The call rings and nobody answers. And there is something else: the heating and the food store, which were answering a moment ago, have gone quiet too. You have not changed anything.</p><p>Try <code>ping 10.40.2.20</code> and follow the path as in “Without a map”.</p>"
+    },
+    {
+      "title": "Going and coming back are two trips",
+      "body": "<p>The reply does not retrace your packet's steps. It is a new packet, and each router decides where to send it using its own table. The way back can go through different machines from the way there.</p><p><b>Analogy:</b> you get somewhere along one street and, to go back, you follow the signs. The signs may take you along another one.</p><p>That is why it is not enough for a router to have a way back: it also matters who it hands the reply to, and what that neighbour does next.</p>"
+    },
+    {
+      "title": "Looking from the other end",
+      "body": "<p>From your terminal, <code>traceroute</code> only shows the way there. If what gets lost is the reply, you will not see where.</p><p>To see the way back, put yourself in the reply's place: get into the machine that answers, jumping from router to router, and from there run <code>traceroute 10.0.1.10</code>, towards your terminal.</p><p>With what you see, look at the tables of the machines that show up.</p>"
+    }
+  ],
+  "goalText": [
+    "The call needs muelle-term, your terminal, to reach refugio-srv (10.40.2.20). Check it with ping.",
+    "Make sure no reply from the shelter to the dock (10.0.1.0/24) goes round in circles, not only the ones to your terminal."
+  ],
+  "hint": "The way there works: what gets lost is the reply. Get into rt-habitat (10.0.1.3), jump from there to 10.0.3.4 and from there to 10.40.2.20. Run traceroute 10.0.1.10: rt-refugio and rt-servicios repeat. Use ip route to see who each one hands packets for 10.0.1.0/24 to. The only one connected to the dock is rt-habitat, and from the habitat you reach it at 10.0.3.2. Fixing one of the two is enough.",
+  "task": {
+    "text": "Calling the shelter",
+    "waiting": "ringing, no answer",
+    "done": ["The shelter answers", "“Do not fix the network”"]
+  },
+  "logTitle": "Note on the shelter server",
+  "log": "Day 59: We have set two routers facing each other. As long as our replies go round in circles, nobody who arrives through the dock will be able to get in here.",
+  "outro": "<p>The way there and the way back are different paths. If the way there is fine and there is no reply, run <code>traceroute</code> from the machine that answers: that shows you where it gets trapped.</p>"
+}

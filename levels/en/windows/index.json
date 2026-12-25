@@ -2,6 +2,7 @@
   "levels": {
     "0-1-ip-addr": "Your interfaces: ipconfig",
     "0-2-ip-route": "Your table: route print",
-    "0-3-ip-route-get": "Following the path: tracert"
+    "0-3-ip-route-get": "Following the path: tracert",
+    "0-7-traceroute": "When nobody answers: tracert"
   }
 }
