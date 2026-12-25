@@ -169,7 +169,8 @@ body {
   flex: 1 0 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-size: 14px;
   white-space: nowrap;
   min-height: 20px;
