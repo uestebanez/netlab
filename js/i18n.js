@@ -59,6 +59,7 @@ const STRINGS = {
       '  ip route replace <prefijo> via <gateway>    añade una ruta o sustituye la existente',
       '  ip route get <ip>                           dice qué ruta usaría un paquete hacia esa IP',
       '  ping [-c N] <ip>                            envia paquetes de prueba (eco ICMP)',
+      '  traceroute <ip>                             muestra, salto a salto, por dónde va un paquete',
       '  sysctl net.ipv4.ip_forward                  dice si esta máquina reenvía paquetes de otras',
       '  sysctl -w net.ipv4.ip_forward=<0|1>         apaga o enciende ese reenvío',
       '  ssh <máquina|ip>                            entra en otra máquina',
@@ -266,6 +267,7 @@ const STRINGS = {
     'topology.lookupVia': 'se lo daría a {ip}',
     'topology.lookupDirect': 'entrega directa',
     'topology.lookupLocal': 'es esta misma máquina',
+    'topology.silentHop': 'salto {ttl}: * * *',
   },
   en: {
     'app.title': 'netlab - learn IP routing',
@@ -307,6 +309,7 @@ const STRINGS = {
       '  ip route replace <prefix> via <gateway>     adds a route or replaces the existing one',
       '  ip route get <ip>                           tells which route a packet to that IP would use',
       '  ping [-c N] <ip>                            sends test packets (ICMP echo)',
+      '  traceroute <ip>                             shows, hop by hop, which way a packet goes',
       '  sysctl net.ipv4.ip_forward                  tells whether this host forwards the packets of others',
       '  sysctl -w net.ipv4.ip_forward=<0|1>         turns that forwarding off or on',
       '  ssh <host|ip>                               opens a session on another host',
@@ -513,6 +516,7 @@ const STRINGS = {
     'topology.lookupVia': 'would hand it to {ip}',
     'topology.lookupDirect': 'direct delivery',
     'topology.lookupLocal': 'this very machine',
+    'topology.silentHop': 'hop {ttl}: * * *',
   },
 };
 

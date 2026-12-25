@@ -1,6 +1,6 @@
 /**
  * Linux dialect of the console: parses a command line, calls the engine and formats
- * the output exactly like iproute2, iputils-ping and sysctl. This is the only module that
+ * the output exactly like iproute2, iputils-ping, traceroute and sysctl. This is the only module that
  * knows Linux syntax and output formats.
  * @module shell/linux
  */
@@ -16,6 +16,7 @@ import {
 import {
   getHost,
   findInterface,
+  findHostByIp,
   isLocalAddress,
   lookupRoute,
   sourceFor,
@@ -23,17 +24,22 @@ import {
   delRoute,
   sortedRoutes,
   ping,
+  probePath,
   isForwarding,
   setForwarding,
 } from '../engine/network.js';
 import { t } from '../i18n.js';
 import {
   PING_COUNT_LIMIT,
+  SILENT_HOPS_LIMIT,
   result,
   splitWords,
   createRandom,
   hashString,
   macAddress,
+  resolveHost,
+  hopAnswers,
+  traceEffect,
   runSsh,
   runExit,
 } from './common.js';
@@ -80,6 +86,16 @@ function abbrev(word, full, minLen) {
   return word.length >= minLen && full.startsWith(word);
 }
 
+const TRACEROUTE_USAGE = 'Usage: traceroute [-n] [-m max_ttl] host';
+const DEFAULT_MAX_TTL = 30;
+/** Highest value accepted by `traceroute -m`. */
+const MAX_TTL_LIMIT = 255;
+/** What `traceroute` appends to each time of a hop that answers with an ICMP error, by trace outcome. */
+const TRACEROUTE_ERROR_FLAGS = {
+  net_unreachable: ' !N',
+  host_unreachable: ' !H',
+};
+
 /**
  * Prompt of this dialect.
  * @param {string} hostName - Host the console is on.
@@ -110,6 +126,8 @@ export function execute(line, ctx) {
       return runIp(args, ctx);
     case 'ping':
       return runPing(args, ctx);
+    case 'traceroute':
+      return runTraceroute(args, ctx);
     case 'sysctl':
       return runSysctl(args, ctx);
     case 'ssh':
@@ -530,6 +548,136 @@ function runPing(args, ctx) {
   const elapsed = (sent - 1) * 1000 + 20 + Math.floor(random() * 60);
   const errors = message !== undefined ? `+${sent} errors, ` : '';
   lines.push(`${sent} packets transmitted, 0 received, ${errors}100% packet loss, time ${elapsed}ms`);
+  return result(lines.join('\n'), effects);
+}
+
+/**
+ * Parses the arguments of `traceroute [-n] [-m max_ttl] host`. `argc` in the messages is the
+ * position of the offending word, counted from 1 after the command name.
+ * @param {string[]} args - Arguments after "traceroute".
+ * @returns {{error: string}|{numeric: boolean, maxTtl: number, target: string, argc: number}} Error
+ *   text or the parsed options (`argc` is the position of the destination).
+ */
+function parseTracerouteArgs(args) {
+  let numeric = false;
+  let maxTtl = DEFAULT_MAX_TTL;
+  let target = null;
+  let argc = 0;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '-n') {
+      numeric = true;
+    } else if (arg.startsWith('-m')) {
+      let value = arg.slice(2);
+      if (value === '') {
+        i += 1;
+        if (i >= args.length) {
+          return { error: `Option \`-m' (argc ${i}) requires an argument: \`-m max_ttl'` };
+        }
+        value = args[i];
+      }
+      if (!/^\d+$/.test(value)) {
+        return { error: `Cannot handle \`-m' option with arg \`${value}' (argc ${i + 1})` };
+      }
+      maxTtl = Number(value);
+      if (maxTtl < 1) {
+        return { error: 'first hop out of range' };
+      }
+      if (maxTtl > MAX_TTL_LIMIT) {
+        return { error: `max hops cannot be more than ${MAX_TTL_LIMIT}` };
+      }
+    } else if (arg.startsWith('-') && arg.length > 1) {
+      return { error: `Bad option \`${arg}' (argc ${i + 1})` };
+    } else if (target === null) {
+      target = arg;
+      argc = i + 1;
+    } else {
+      return { error: `Extra arg \`${arg}' (position 2, argc ${i + 1})` };
+    }
+  }
+  if (target === null) {
+    return { error: TRACEROUTE_USAGE };
+  }
+  return { numeric, maxTtl, target, argc };
+}
+
+/**
+ * Names a router or destination as `traceroute` does: the name its address resolves to and the
+ * address, or the address alone.
+ * @param {import('../engine/network.js').Network} network - The network.
+ * @param {string} ip - Address that answered (IP text).
+ * @param {boolean} numeric - True with `-n`: no names.
+ * @returns {string} "R1 (10.0.1.1)" or "10.0.1.1".
+ */
+function hopName(network, ip, numeric) {
+  if (numeric) {
+    return ip;
+  }
+  // Only the loopback addresses belong to no interface.
+  const owner = findHostByIp(network, parseIp(ip));
+  return `${owner === null ? 'localhost' : owner.host.name} (${ip})`;
+}
+
+/**
+ * Handles `traceroute`.
+ * @param {string[]} args - Arguments after "traceroute".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function runTraceroute(args, ctx) {
+  const parsed = parseTracerouteArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  const { numeric, maxTtl, target, argc } = parsed;
+  const dstIp = resolveHost(ctx.network, target);
+  if (dstIp === null) {
+    return result([
+      `${target}: Name or service not known`,
+      `Cannot handle "host" cmdline arg \`${target}' on position 1 (argc ${argc})`,
+    ].join('\n'));
+  }
+
+  const probe = probePath(ctx.network, ctx.hostName, dstIp);
+  const { request } = probe;
+  const dstText = formatIp(dstIp);
+  const heard = hopAnswers(ctx.network, dstIp, probe);
+  const effects = [
+    traceEffect(request, heard, maxTtl),
+    { type: 'ran', command: 'traceroute', dst: dstText },
+  ];
+  const lines = [`traceroute to ${target} (${dstText}), ${maxTtl} hops max, 60 byte packets`];
+  if (request.outcome === 'net_unreachable_local') {
+    lines.push('connect: Network is unreachable');
+    return result(lines.join('\n'), effects);
+  }
+
+  const last = heard[heard.length - 1];
+  // The trace is over when the destination or an error answers; otherwise traceroute keeps asking.
+  const finished = Boolean(last) && (last.error !== undefined || request.outcome === 'delivered');
+  const random = createRandom(dstIp ^ hashString(ctx.hostName));
+  let silent = 0;
+  for (let ttl = 1; ttl <= maxTtl && !(finished && ttl > heard.length); ttl += 1) {
+    const number = String(ttl).padStart(2);
+    const answer = heard[ttl - 1];
+    if (!answer) {
+      lines.push(`${number}  * * *`);
+      silent += 1;
+      if (silent === SILENT_HOPS_LIMIT) {
+        lines.push('^C');
+        break;
+      }
+    } else {
+      silent = 0;
+      const flag = answer.error === undefined ? '' : TRACEROUTE_ERROR_FLAGS[answer.error];
+      // "Host unreachable" only comes once ARP gives up, about three seconds later.
+      const time = () => {
+        const ms = answer.error === 'host_unreachable' ? 3000 + random() * 60 : 0.25 + ttl * 0.14 + random() * 0.1;
+        return `  ${ms.toFixed(3)} ms${flag}`;
+      };
+      lines.push(`${number}  ${hopName(ctx.network, answer.ip, numeric)}${time()}${time()}${time()}`);
+    }
+  }
   return result(lines.join('\n'), effects);
 }
 

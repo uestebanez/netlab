@@ -28,6 +28,10 @@
         {
           "id": "0-5-ssh",
           "title": "Entrar en otra máquina: ssh"
+        },
+        {
+          "id": "0-7-traceroute",
+          "title": "Seguir el camino: traceroute"
         }
       ]
     },

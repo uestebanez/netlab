@@ -96,6 +96,7 @@ Prompt: `root@A:~# ` (host name from the level's `console` field).
 | `ip route replace <prefix> …` | Add or overwrite. |
 | `ip route get <ip>` (`ip r g`) | `10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0` + newline + `    cache`. |
 | `ping [-c N] <ip>` | Without `-c`, simulate 4 echoes then print `^C` before the statistics (real ping never stops). |
+| `traceroute [-n] [-m max_ttl] <host or ip>` | One line per hop, `traceroute` 2.x style: name and address (`-n`: address only) and three times. 30 hops by default (`-m` 1..255). Host names resolve as in `ssh`. `!N` / `!H` after each time when a router (or the machine itself) reports the network or the host unreachable; `!H` takes about 3000 ms (ARP). Accepted deviations: after three silent hops the game prints `^C` (the real one goes on up to `max_ttl`), and the program is always there although many distributions do not install it. |
 | `sysctl net.ipv4.ip_forward` | Reads the forwarding switch of the host. `-n` prints only the value. It is the only setting of the lab. |
 | `sysctl -w net.ipv4.ip_forward=<0\|1>` | Turns forwarding off or on. `-w` is optional, as in the real one. |
 | `clear` | Clears the console. |
@@ -117,6 +118,12 @@ Linux error messages to reproduce (exact text):
 - `ssh` with no route: `ssh: connect to host <ip> port 22: Network is unreachable`
 - `ssh` whose request or reply is lost: `ssh: connect to host <ip> port 22: Connection timed out`
 - `ssh` to an unknown name: `ssh: Could not resolve hostname <name>: Name or service not known`
+- `traceroute` with no route: the header line, then `connect: Network is unreachable`
+- `traceroute` to an unknown name: `<name>: Name or service not known`, then ``Cannot handle "host" cmdline arg `<name>' on position 1 (argc 1)``
+- `traceroute` with no host: `Usage: traceroute [-n] [-m max_ttl] host`
+- `traceroute` with bad arguments (`argc` is the position of the word): ``Bad option `-x' (argc 1)``,
+  ``Option `-m' (argc 1) requires an argument: `-m max_ttl'``, ``Cannot handle `-m' option with arg `abc' (argc 2)``,
+  `first hop out of range` (`-m 0`), `max hops cannot be more than 255`, ``Extra arg `x' (position 2, argc 2)``
 
 Ping output (success):
 ```
@@ -132,6 +139,13 @@ Failures: `From 10.0.1.10 icmp_seq=1 Destination Host Unreachable` (one line per
 `Destination Net Unreachable` and `Time to live exceeded`. A silently dropped packet prints nothing per
 packet: `4 packets transmitted, 0 received, 100% packet loss, time 3070ms`.
 Times can be pseudo-random but deterministic (seeded) so output is stable.
+
+Traceroute output (delivered through one router):
+```
+traceroute to 10.0.2.20 (10.0.2.20), 30 hops max, 60 byte packets
+ 1  R1 (10.0.1.1)  0.412 ms  0.398 ms  0.401 ms
+ 2  B (10.0.2.20)  0.561 ms  0.540 ms  0.552 ms
+```
 
 ## Windows mode (approved and implemented 2026-12-22)
 
@@ -310,9 +324,12 @@ broken, so it can be true from the start without looking like progress.
 - Topology: SVG. Segments are horizontal or vertical bars labelled with the subnet; hosts are figures
   connected to their segments, each link labelled with interface name and IP. Positions come from the level
   file (`pos`, segment `from`/`to` coordinates) — no auto-layout in v1. The console host is highlighted.
-- Packet animation after `ping`, `tracert` and `ssh`: a dot travels hop by hop along the request path
-  (and back along the reply path for a successful ping). On failure it stops at the failing hop with a red
+- Packet animation after `ping` and `ssh`: a dot travels hop by hop along the request path
+  (and back along the reply path when it arrives). On failure it stops at the failing hop with a red
   mark and a short label (e.g. "ARP sin respuesta", "sin ruta").
+- `traceroute` and `tracert` draw only what their output says: the dot goes from one machine that answered to the next, each
+  gets its hop number, and it stops at the last one. If nobody answers after it, a label there repeats the first silent
+  line ("salto 2: * * *"). Where the packet or the reply was lost is never shown, because the command does not know.
 - `ip route get` sends nothing, so nothing travels: a yellow arrow goes from the machine to the cable of its outgoing
   interface, with a label ("se lo daría a 10.0.1.1", "entrega directa", "sin ruta"). The neighbour is not marked, because
   the command does not know whether it exists. Any change of routes or forwarding removes the arrow.
@@ -340,10 +357,13 @@ broken, so it can be true from the start without looking like progress.
   emblem is added to the `MACHINES` table; any other new host is drawn as a router (`forward`) or a plain server.
 - The name goes under the figure. `"nameSide": "top"` on a host puts it above (when a link leaves downwards) and
   `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
-- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `tracert` sound like a submarine sonar
+- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` sounds like a submarine sonar
   when the packet leaves (a tone in a long reverberation). A weaker echo sounds when the reply of a ping arrives. When a
-  packet is lost there is no echo: the sonar stops dead, with a short low note. Reading routes or interfaces (`ip
-  route`, `ip route get`, `ip addr` and the Windows versions) plays an electronic readout of less than half a second. `ssh` chirps
+  packet is lost there is no echo: the sonar stops dead, with a short low note. `traceroute` and `tracert` sound like
+  an electronic scanner: one sweep, up and down, for each hop of the way out, then two equal high tones when the reply
+  arrives or the same low note when something is lost. Reading routes or interfaces (`ip route`, `ip addr` and the
+  Windows versions) plays an electronic readout of less than half a second. `ip route get` sounds like a query: a rising
+  chirp, a short wait and two quick high tones. `ssh` chirps
   like two machines greeting each other while its packet travels, then a rising tone when it gets in or two dry pulses
   when it fails. Solving a level plays three notes. The speaker button of the top bar switches the sound; it starts on
   and the choice is stored in `netlab.sound.v1`.
@@ -478,7 +498,7 @@ let the colony map fill in as machines are discovered, not only when levels are 
 
 ## Level group 0 — "Academia"
 
-Optional tutorial that introduces the commands before the challenges. Six levels, all `optional`, console on A,
+Optional tutorial that introduces the commands before the challenges. Seven levels, all `optional`, console on A,
 all goals of type `commandRun`, `optimal` 0. One shared small scenario: `lan1 10.0.1.0/24` (A .10, B .20 with
 `default via 10.0.1.1`, R1 eth0 .1), `lan2 10.0.2.0/24` (R1 eth1 .1, S .20 with `default via 10.0.2.1`).
 A starts with `default via 10.0.1.1`. R1 forwards and has only its connected routes (10.0.3.x is unreachable from R1).
@@ -497,6 +517,10 @@ A starts with `default via 10.0.1.1`. R1 forwards and has only its connected rou
    `root@R1:~#`), `ip route` inside R1 (each machine has its own routing table: R1 sees both connected networks),
    `exit` back to A. Goals: `ssh` to 10.0.1.1; `ip-route-show` with `host` R1; `exit`. Placed in the Academia so
    level 2 does not introduce a new command and a new concept at once; the multi-hop jump is taught in 2-1.
+7. **Seguir el camino: traceroute** (`0-7-traceroute`) — `traceroute` against `ip route get`, one line per hop, and what an
+   asterisk means. Its own drawing: A – R1 – R2 – T, with S next to R1, and R2 without a route back to A. Goals:
+   `traceroute` / `tracert` to S (answers) and to T (asterisks). In Windows, where step 3 already teaches `tracert`, it is
+   only about the asterisks.
 
 ## Level group 1 — "La tabla de rutas"
 

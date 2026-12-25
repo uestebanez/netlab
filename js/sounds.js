@@ -11,8 +11,8 @@ const WATER_SECONDS = 3.5;
 
 /**
  * Name of an effect: a ping leaves (sonar), its reply comes back (echo), a packet is lost, a table
- * is read, ssh calls a machine, gets in or fails, a level is solved.
- * @typedef {'sent'|'returned'|'lost'|'listed'|'dialing'|'connected'|'refused'|'solved'} SoundName
+ * is read, a table is asked a question, a trace scans one more hop, its answer comes back, ssh calls a machine, gets in or fails, a level is solved.
+ * @typedef {'sent'|'returned'|'lost'|'listed'|'queried'|'scanned'|'located'|'dialing'|'connected'|'refused'|'solved'} SoundName
  */
 
 let enabled = loadEnabled();
@@ -154,6 +154,24 @@ const EFFECTS = {
     [1500, 1500, 1900, 1500, 1700, 1500, 2250].forEach((pitch, index) => {
       playNote({ from: pitch, length: 0.035, volume: 0.2, type: 'square', delay: index * 0.055 });
     });
+  },
+  queried() {
+    // A question and its answer: a chirp that rises, a short wait and two quick high tones.
+    playNote({ from: 700, to: 1250, length: 0.13, hold: 0.05, volume: 0.25, type: 'square' });
+    playNote({ from: 1800, length: 0.05, hold: 0.015, volume: 0.2, type: 'square', delay: 0.27 });
+    playNote({ from: 2400, length: 0.09, hold: 0.03, volume: 0.2, type: 'square', delay: 0.34 });
+  },
+  scanned() {
+    cutSignal();
+    // One pass of an electronic scanner: a dry tick, then a beam that sweeps up and back down.
+    playNote({ from: 2600, length: 0.03, volume: 0.15, type: 'square' });
+    playNote({ from: 450, to: 1500, length: 0.2, hold: 0.14, volume: 0.13, type: 'sawtooth', delay: 0.03 });
+    playNote({ from: 1500, to: 450, length: 0.2, hold: 0.06, volume: 0.13, type: 'sawtooth', delay: 0.2 });
+  },
+  located() {
+    // The scanner locks on its target: two equal high tones.
+    playNote({ from: 1950, length: 0.07, hold: 0.03, volume: 0.22, type: 'square' });
+    playNote({ from: 1950, length: 0.13, hold: 0.07, volume: 0.22, type: 'square', delay: 0.11 });
   },
   dialing() {
     cutSignal();

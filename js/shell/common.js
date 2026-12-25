@@ -1,28 +1,32 @@
 /**
  * Command-line pieces used by every dialect of the console: the result of a command, word
- * splitting, the seeded random numbers behind the packet timings, hardware addresses and the
- * `ssh` / `exit` pair, which behave the same in all of them.
+ * splitting, the seeded random numbers behind the packet timings, hardware addresses, host names,
+ * what a tool that follows a path hears from each hop, and the `ssh` / `exit` pair, which behave
+ * the same in all of them.
  * @module shell/common
  */
 
 import { parseIp, formatIp } from '../engine/ip.js';
-import { findHostByIp, ping } from '../engine/network.js';
+import { getHost, findInterface, findHostByIp, ping } from '../engine/network.js';
 
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
- * @property {string} type - "clear" (empty the console), "mutate" (routes or forwarding changed), "animate" (draw a packet path), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
- * @property {string} [command] - For "mutate": "add", "del", "replace" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit".
+ * @property {string} type - "clear" (empty the console), "mutate" (routes or forwarding changed), "animate" (draw a packet path), "trace" (draw what a tool that follows a path found out), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
+ * @property {string} [command] - For "mutate": "add", "del", "replace" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit".
  * @property {number[]} [lines] - For "dim": positions of those lines in the output, from 0.
- * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
+ * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "traceroute", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
  * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
  * @property {string} [host] - For "session" with action "push": name of the host entered. For "lookup": host whose table was read.
  * @property {boolean} [local] - For "lookup": true when the destination is an address of that same host.
  * @property {string|null} [dev] - For "lookup": interface the packet would leave through, or null when there is no route or it is local.
  * @property {string|null} [via] - For "lookup": gateway it would be handed to (IP text), or null when there is none.
  * @property {string} [ip] - For "session" with action "push": address used to enter it (IP text), shown later by `exit`.
- * @property {import('../engine/network.js').TraceResult} [request] - For "animate": request path.
+ * @property {import('../engine/network.js').TraceResult} [request] - For "animate" and "trace": request path.
  * @property {import('../engine/network.js').TraceResult|null} [reply] - For "animate": reply path, if any.
+ * @property {TraceAnswer[]} [answers] - For "trace": who answered, in order.
+ * @property {number|null} [silentTtl] - For "trace": first hop of the silence it ended with, or null when it did not end in silence.
+ * @property {boolean} [reached] - For "trace": true when the destination answered.
  * @property {boolean} [ok] - For "animate": true when the whole exchange succeeded.
  */
 
@@ -43,6 +47,10 @@ import { findHostByIp, ping } from '../engine/network.js';
 
 /** Maximum number of packets a single `ping` sends in this lab. */
 export const PING_COUNT_LIMIT = 20;
+/** Silent hops in a row after which a trace is cut, as if the player pressed Ctrl+C. */
+export const SILENT_HOPS_LIMIT = 3;
+/** Trace outcomes whose ICMP error the tools that follow a path report. */
+const PATH_ERRORS = ['net_unreachable', 'host_unreachable'];
 
 const SSH_USAGE = 'usage: ssh [-l login_name] destination [command]';
 
@@ -115,6 +123,99 @@ export function macAddress(network, host, index) {
 }
 
 /**
+ * Turns what was typed as a destination into an address. Host names resolve as if they were listed
+ * in the hosts file (first non-loopback address of the host).
+ * @param {import('../engine/network.js').Network} network - The network.
+ * @param {string} text - IP address or host name.
+ * @returns {number|null} The address, or null when the text is neither.
+ */
+export function resolveHost(network, text) {
+  const ip = parseIp(text);
+  if (ip !== null) {
+    return ip;
+  }
+  const named = network.hosts.find((h) => h.name === text);
+  return named === undefined || named.interfaces.length === 0 ? null : named.interfaces[0].ip;
+}
+
+/**
+ * Lists what a tool that follows a path hears for each TTL, starting at 1, along the path of its
+ * packets.
+ * @param {import('../engine/network.js').Network} network - The network.
+ * @param {number} dstIp - Destination address.
+ * @param {{request: import('../engine/network.js').TraceResult, answers: boolean[]}} probe - Result of probePath.
+ * @returns {({ip: string, error: (string|undefined)}|null)[]} One entry per TTL: the address that
+ *   answers, with the trace outcome of its ICMP error ("net_unreachable" or "host_unreachable") if it
+ *   sends one, or null when nothing comes back.
+ */
+export function hopAnswers(network, dstIp, { request, answers }) {
+  const last = request.hops.length - 1;
+  const delivered = request.outcome === 'delivered';
+  const heard = [];
+  for (let i = 1; i <= last; i += 1) {
+    const hop = request.hops[i];
+    // A router without a route answers with its error straight away, not with a normal line first.
+    if (i === last && request.outcome === 'net_unreachable') {
+      break;
+    }
+    // A machine that does not forward drops the packet without a word.
+    if (i === last && request.outcome === 'dropped') {
+      heard.push(null);
+      break;
+    }
+    const ip = i === last && delivered ? dstIp : findInterface(getHost(network, hop.host), hop.inIface).ip;
+    heard.push(answers[i] ? { ip: formatIp(ip) } : null);
+  }
+  if (PATH_ERRORS.includes(request.outcome)) {
+    heard.push(answers[last] ? { ip: request.reporter.ip, error: request.outcome } : null);
+  }
+  // One of the machine's own addresses: it answers itself.
+  if (delivered && last === 0) {
+    heard.push({ ip: formatIp(dstIp) });
+  }
+  return heard;
+}
+
+/**
+ * A machine that answered a tool that follows a path.
+ * @typedef {{ttl: number, hop: number, error: (string|undefined)}} TraceAnswer - Hop number the tool prints (0 when
+ *   the machine itself has no route), position of the machine in the request path, and trace outcome it reports, if any.
+ */
+
+/**
+ * Builds the effect that draws what a tool that follows a path prints, and nothing it does not say: where a packet
+ * or its reply was lost stays out of it.
+ * @param {import('../engine/network.js').TraceResult} request - Request path.
+ * @param {({ip: string, error: (string|undefined)}|null)[]} heard - Result of hopAnswers.
+ * @param {number} maxHops - Highest TTL the tool tries.
+ * @returns {Effect} The "trace" effect.
+ */
+export function traceEffect(request, heard, maxHops) {
+  if (request.outcome === 'net_unreachable_local') {
+    return { type: 'trace', request, answers: [{ ttl: 0, hop: 0, error: request.outcome }], silentTtl: null, reached: false };
+  }
+  const last = request.hops.length - 1;
+  const answers = [];
+  let silent = 0;
+  for (let ttl = 1; ttl <= Math.min(maxHops, heard.length) && silent < SILENT_HOPS_LIMIT; ttl += 1) {
+    const answer = heard[ttl - 1];
+    if (answer) {
+      // The error of a machine that waited for ARP takes one TTL more than the machine itself.
+      answers.push({ ttl, hop: Math.min(ttl, last), error: answer.error });
+      silent = 0;
+    } else {
+      silent += 1;
+    }
+  }
+  const final = answers[answers.length - 1];
+  const finalTtl = final === undefined ? 0 : final.ttl;
+  const failed = final !== undefined && final.error !== undefined;
+  const reached = request.outcome === 'delivered' && finalTtl > 0 && finalTtl === heard.length;
+  const silentTtl = failed || reached || finalTtl === maxHops ? null : finalTtl + 1;
+  return { type: 'trace', request, answers, silentTtl, reached };
+}
+
+/**
  * Parses the arguments of `ssh`: a destination, optionally written as `user@destination` (the user is ignored).
  * @param {string[]} args - Arguments after "ssh".
  * @returns {{error: string}|{target: string}} Error text or the destination without the user part.
@@ -138,7 +239,6 @@ function parseSshArgs(args) {
 
 /**
  * Handles `ssh [user@]<host|ip>`: enters another machine when a ping to it would succeed.
- * Host names resolve as if they were listed in the hosts file (first non-loopback address of the host).
  * @param {string[]} args - Arguments after "ssh".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
@@ -148,13 +248,9 @@ export function runSsh(args, ctx) {
   if ('error' in parsed) {
     return result(parsed.error);
   }
-  let dstIp = parseIp(parsed.target);
+  const dstIp = resolveHost(ctx.network, parsed.target);
   if (dstIp === null) {
-    const named = ctx.network.hosts.find((h) => h.name === parsed.target);
-    if (named === undefined || named.interfaces.length === 0) {
-      return result(`ssh: Could not resolve hostname ${parsed.target}: Name or service not known`);
-    }
-    dstIp = named.interfaces[0].ip;
+    return result(`ssh: Could not resolve hostname ${parsed.target}: Name or service not known`);
   }
   const dstText = formatIp(dstIp);
   const outcome = ping(ctx.network, ctx.hostName, dstIp);

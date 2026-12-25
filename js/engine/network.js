@@ -115,7 +115,7 @@ const MAX_TRACE_STEPS = 80;
  * A goal of a level.
  * @typedef {Object} Goal
  * @property {string} type - "ping", "noPing", "routeExists", "routeAbsent", "maxStaticRoutes", "forwardingOff" or "commandRun".
- * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
+ * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
  * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
  * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes).

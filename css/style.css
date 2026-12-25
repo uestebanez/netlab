@@ -658,6 +658,20 @@ html[data-system="windows"] .console-out:not(.note) {
   fill: #ffd3d8;
 }
 
+/* Hop number of a machine that answered traceroute or tracert. */
+.hop-badge circle {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.hop-badge text {
+  font-family: var(--sans);
+  fill: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* Which way a machine would send a packet (ip route get): an answer read from its table, so nothing moves. */
 .lookup-pill {
   fill: #2a2606;

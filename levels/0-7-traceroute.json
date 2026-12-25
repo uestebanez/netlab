@@ -1,0 +1,154 @@
+{
+  "id": "0-7-traceroute",
+  "title": "Seguir el camino: traceroute",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [165, 75],
+      "to": [165, 175]
+    },
+    {
+      "id": "lan2",
+      "label": "10.0.2.0/24",
+      "from": [380, 75],
+      "to": [380, 320]
+    },
+    {
+      "id": "lan3",
+      "label": "10.0.3.0/24",
+      "from": [600, 75],
+      "to": [600, 175]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [55, 125],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1"
+      ]
+    },
+    {
+      "name": "R1",
+      "pos": [272, 125],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.2.1/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.2.2"
+      ]
+    },
+    {
+      "name": "S",
+      "pos": [495, 275],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.20/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
+    },
+    {
+      "name": "R2",
+      "pos": [490, 125],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.2/24",
+          "segment": "lan2"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.1/24",
+          "segment": "lan3"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "T",
+      "pos": [710, 125],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.30/24",
+          "segment": "lan3"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Ver el camino completo",
+      "body": "<p><code>ip route get</code> te dice a qué vecino entrega el paquete tu máquina. Lo que pase después no lo sabe.</p><p><code>traceroute</code> («seguir la ruta») sí lo averigua: <b>envía paquetes de verdad</b> y apunta quién contesta en cada <b>salto</b>, es decir, en cada paso de una máquina a la siguiente.</p><table class=\"card-table\"><tr><th>Comando</th><th>A quién pregunta</th><th>Qué ves</th></tr><tr><td><code>ip route get</code></td><td>A tu máquina, sin enviar nada</td><td>El primer paso</td></tr><tr><td><code>traceroute</code></td><td>A la red, con paquetes</td><td>El camino completo, o hasta donde contesten</td></tr></table><p><b>Analogía:</b> el primero lee el cartel de tu puerta. El segundo echa a andar y apunta cada cruce.</p><p>Muchos sistemas Linux no lo traen instalado. Aquí ya lo tienes.</p>"
+    },
+    {
+      "title": "Leer la salida",
+      "body": "<p>Cada línea es un salto. Por ejemplo:</p><p><code>1  R1 (10.0.1.1)  0.412 ms  0.398 ms  0.401 ms</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>1</code></td><td>Número de salto</td></tr><tr><td><code>R1 (10.0.1.1)</code></td><td>Quién contestó: su nombre y su dirección</td></tr><tr><td><code>0.412 ms</code>…</td><td>Lo que tardó cada respuesta, en milisegundos (milésimas de segundo). Son tres porque hace tres intentos por salto</td></tr></table><p>La última línea es el destino, si contesta.</p>"
+    },
+    {
+      "title": "Los asteriscos",
+      "body": "<p>A veces verás esto:</p><p><code>2  * * *</code></p><p>Cada asterisco es un intento al que nadie contestó a tiempo. No dice por qué: puede que el paquete no llegara, o que llegara y se perdiera la <b>respuesta</b>, que también necesita un camino de vuelta.</p><p>El comando real sigue probando hasta 30 saltos. El juego lo corta tras tres saltos seguidos sin respuesta y escribe <code>^C</code>, que es lo que aparece cuando paras un programa con Ctrl+C.</p>"
+    },
+    {
+      "title": "Dos caminos",
+      "body": "<p>Sigue el camino hasta S (<code>10.0.2.20</code>), que contesta, y hasta T (<code>10.0.3.30</code>), que no.</p><p>Compara las dos salidas: ¿hasta qué máquina contestan en cada caso?</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "commandRun",
+      "command": [
+        "traceroute",
+        "tracert"
+      ],
+      "dst": "10.0.2.20"
+    },
+    {
+      "type": "commandRun",
+      "command": [
+        "traceroute",
+        "tracert"
+      ],
+      "dst": "10.0.3.30"
+    }
+  ],
+  "goalText": [
+    "Sigue el camino hasta S: traceroute 10.0.2.20",
+    "Sigue el camino hasta T: traceroute 10.0.3.30"
+  ],
+  "hint": "Escribe cada comando por separado: traceroute 10.0.2.20 y después traceroute 10.0.3.30. Fíjate en qué línea aparece el primer asterisco.",
+  "outro": "<p><code>traceroute</code> enseña quién contesta en cada salto. Un asterisco solo dice que de ahí no llegó respuesta, no por qué.</p>",
+  "optimal": 0
+}

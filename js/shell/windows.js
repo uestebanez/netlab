@@ -34,6 +34,9 @@ import {
   macAddress,
   runSsh,
   runExit,
+  SILENT_HOPS_LIMIT,
+  hopAnswers,
+  traceEffect,
 } from './common.js';
 
 /** @typedef {import('./common.js').ShellResult} ShellResult */
@@ -59,8 +62,6 @@ const DEFAULT_PING_COUNT = 4;
 const DEFAULT_MAX_HOPS = 30;
 /** Highest value accepted by `tracert -h`. */
 const MAX_HOPS_LIMIT = 255;
-/** Silent hops in a row after which the trace is cut, as if the player pressed Ctrl+C. */
-const SILENT_HOPS_LIMIT = 3;
 
 /** String keys of the ICMP errors as `ping` reports them, by trace outcome. */
 const PING_ERROR_KEYS = {
@@ -694,43 +695,6 @@ function parseTracertArgs(args) {
 }
 
 /**
- * Lists what `tracert` hears for each TTL, starting at 1, along the path of its packets.
- * @param {import('../engine/network.js').Network} network - The network.
- * @param {number} dstIp - Destination address.
- * @param {{request: import('../engine/network.js').TraceResult, answers: boolean[]}} probe - Result of probePath.
- * @returns {({ip: string, errorKey: (string|undefined)}|null)[]} One entry per TTL: the address that
- *   answers, with the string key of its ICMP error if it sends one, or null when nothing comes back.
- */
-function hopAnswers(network, dstIp, { request, answers }) {
-  const last = request.hops.length - 1;
-  const delivered = request.outcome === 'delivered';
-  const heard = [];
-  for (let i = 1; i <= last; i += 1) {
-    const hop = request.hops[i];
-    // A router without a route answers with its error straight away, not with a normal line first.
-    if (i === last && request.outcome === 'net_unreachable') {
-      break;
-    }
-    // A machine that does not forward drops the packet without a word.
-    if (i === last && request.outcome === 'dropped') {
-      heard.push(null);
-      break;
-    }
-    const ip = i === last && delivered ? dstIp : findInterface(getHost(network, hop.host), hop.inIface).ip;
-    heard.push(answers[i] ? { ip: formatIp(ip) } : null);
-  }
-  const errorKey = TRACERT_ERROR_KEYS[request.outcome];
-  if (errorKey !== undefined) {
-    heard.push(answers[last] ? { ip: request.reporter.ip, errorKey } : null);
-  }
-  // One of the machine's own addresses: it answers itself.
-  if (delivered && last === 0) {
-    heard.push({ ip: formatIp(dstIp) });
-  }
-  return heard;
-}
-
-/**
  * Handles `tracert`.
  * @param {string[]} args - Arguments after "tracert".
  * @param {ShellContext} ctx - Shell context.
@@ -749,8 +713,9 @@ function runTracert(args, ctx) {
 
   const probe = probePath(ctx.network, ctx.hostName, dstIp);
   const { request } = probe;
+  const heard = hopAnswers(ctx.network, dstIp, probe);
   const effects = [
-    { type: 'animate', request, reply: null, ok: request.outcome === 'delivered' },
+    traceEffect(request, heard, maxHops),
     { type: 'ran', command: 'tracert', dst: formatIp(dstIp) },
   ];
   const lines = ['', t('win.tracert.header', { target, hops: maxHops }), ''];
@@ -760,10 +725,9 @@ function runTracert(args, ctx) {
     return result(lines.join('\n'), effects);
   }
 
-  const heard = hopAnswers(ctx.network, dstIp, probe);
   const last = heard[heard.length - 1];
   // The trace is over when the destination or an error answers; otherwise tracert keeps asking.
-  const finished = Boolean(last) && (last.errorKey !== undefined || request.outcome === 'delivered');
+  const finished = Boolean(last) && (last.error !== undefined || request.outcome === 'delivered');
   const random = createRandom(dstIp ^ hashString(ctx.hostName));
   const column = () => (random() < 0.2 ? '1 ms' : '<1 ms').padStart(9);
   let silent = 0;
@@ -779,9 +743,9 @@ function runTracert(args, ctx) {
       }
     } else {
       silent = 0;
-      lines.push(answer.errorKey === undefined
+      lines.push(answer.error === undefined
         ? `${number}${column()}${column()}${column()}  ${answer.ip} `
-        : `${number}  ${answer.ip} ${t(answer.errorKey)}`);
+        : `${number}  ${answer.ip} ${t(TRACERT_ERROR_KEYS[answer.error])}`);
     }
   }
   lines.push(...done);

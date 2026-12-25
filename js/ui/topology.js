@@ -513,12 +513,12 @@ export function createTopology(root) {
   }
 
   /**
-   * What happens to a packet on its way: it leaves, it reaches its destination, its reply gets back, or it is lost.
-   * @typedef {'sent'|'arrived'|'returned'|'lost'} PacketEvent
+   * What happens to a packet on its way: it leaves, it starts a hop of a trace, it reaches its destination, its reply gets back, or it is lost.
+   * @typedef {'sent'|'hop'|'arrived'|'returned'|'lost'} PacketEvent
    */
 
   /**
-   * Animates the packet path of a command (ping, tracert or ssh).
+   * Animates the packet path of a command (ping or ssh).
    * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null)}} effect - The "animate" effect.
    * @param {{requestOnly?: boolean, onEvent?: function(PacketEvent): void}} [options] - Set requestOnly to play only the way to the
    *   destination, without marking it as reached (a successful ssh: the console highlight moves there instead). onEvent is
@@ -542,5 +542,87 @@ export function createTopology(root) {
     await playTrace(effect.reply, 'reply', token, true, notify);
   }
 
-  return { render, animate, clearAnimation, setConsoleHost, setRouters, showLookup, clearLookup, relabel };
+  /**
+   * Shows the hop number of a machine that answered a trace, on its corner.
+   * @param {string} hostName - Machine that answered.
+   * @param {number} ttl - Hop number the command prints.
+   * @returns {SVGElement} The badge.
+   */
+  function drawHopBadge(hostName, ttl) {
+    const [x, y] = hostPos[hostName];
+    const { half } = hostBoxes[hostName];
+    const [cx, cy] = [x - half[0], y - half[1]];
+    const group = svgEl('g', { class: 'hop-badge' });
+    group.append(svgEl('circle', { cx, cy, r: 11 }));
+    group.append(svgEl('text', { x: cx, y: cy + 4, 'text-anchor': 'middle' }, String(ttl)));
+    overlay.append(group);
+    return group;
+  }
+
+  /**
+   * Shows, next to the last machine that answered, that nobody answers from some hop on. It does not say who should
+   * have, because the command does not know.
+   * @param {string} hostName - Last machine that answered, or the origin.
+   * @param {number} ttl - First silent hop.
+   * @returns {void}
+   */
+  function showSilence(hostName, ttl) {
+    const { group } = drawPill(hostName, t('topology.silentHop', { ttl }), 'lookup', 14);
+    mark = { group, redraw: () => showSilence(hostName, ttl) };
+  }
+
+  /**
+   * Plays what traceroute or tracert found out: the dot goes from one machine that answered to the next, each gets its hop
+   * number, and it stops at the last one, even if the packets went further.
+   * @param {import('../shell/common.js').Effect} effect - The "trace" effect.
+   * @param {{onEvent?: function(PacketEvent): void}} [options] - onEvent is told what happens when it happens.
+   * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
+   */
+  async function showTrace({ request: { hops }, answers, silentTtl, reached }, { onEvent = () => {} } = {}) {
+    clearAnimation();
+    const token = runToken;
+    const [x, y] = hostPos[hops[0].host];
+    const dot = svgEl('circle', { cx: x, cy: y, r: 7, class: 'packet request' });
+    overlay.append(dot);
+    const badges = {};
+    let at = 0;
+    for (const { ttl, hop } of answers) {
+      for (; at < hop; at += 1) {
+        onEvent('hop');
+        await moveAlong(dot, linkPoints(hops[at], hops[at + 1]), token);
+        if (token !== runToken) {
+          return;
+        }
+      }
+      if (ttl > 0) {
+        const { host } = hops[at];
+        // In a loop the same machine answers again: the last number stays.
+        badges[host]?.remove();
+        badges[host] = drawHopBadge(host, ttl);
+      }
+    }
+    if (silentTtl !== null) {
+      onEvent('hop');
+      await sleep(600);
+      if (token !== runToken) {
+        return;
+      }
+    }
+    dot.remove();
+    const { host } = hops[at];
+    const error = answers[answers.length - 1]?.error;
+    if (reached) {
+      hostGroups[host].classList.add('hit');
+      onEvent('returned');
+    } else if (error !== undefined) {
+      showFailure(host, error);
+      onEvent('lost');
+    } else if (silentTtl !== null) {
+      showSilence(host, silentTtl);
+      onEvent('lost');
+    }
+    await sleep(600);
+  }
+
+  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, showLookup, clearLookup, relabel };
 }

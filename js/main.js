@@ -25,10 +25,11 @@ import {
   overlayStory,
 } from './i18n.js';
 
-/** Commands that only read the machine they run on, as the shells report them in both systems. */
-const LISTING_COMMANDS = ['ip-addr', 'ip-route-show', 'ip-route-get'];
-/** What sounds when something happens to the packet of a ping (or tracert) and to the one of an ssh. */
+/** What sounds after a command that only reads the machine it runs on, by the name the shells report in both systems. */
+const READING_SOUNDS = { 'ip-addr': 'listed', 'ip-route-show': 'listed', 'ip-route-get': 'queried' };
+/** What sounds when something happens to the packet of a ping, of a trace and of an ssh. */
 const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'lost' };
+const TRACE_SOUNDS = { hop: 'scanned', returned: 'located', lost: 'lost' };
 const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'refused' };
 /** Pause between the sound of a command and the one of a solved level, in milliseconds. */
 const SOUND_PAUSE = 600;
@@ -66,7 +67,13 @@ function handleCommand(line) {
   // A successful ssh: the packet travels to the new host first, then the console highlight moves there.
   const entering = outcome.effects.some((effect) => effect.type === 'session' && effect.action === 'push');
   const isSsh = /^\s*ssh(\.exe)?\s/i.test(line);
-  const sounds = isSsh ? SSH_SOUNDS : PING_SOUNDS;
+  const isTrace = outcome.effects.some((effect) => effect.type === 'trace');
+  let sounds = PING_SOUNDS;
+  if (isSsh) {
+    sounds = SSH_SOUNDS;
+  } else if (isTrace) {
+    sounds = TRACE_SOUNDS;
+  }
   const onEvent = (event) => {
     // The packet of an ssh that fails may arrive too: what gets lost then is the reply.
     if (sounds[event] !== undefined && (event !== 'arrived' || entering)) {
@@ -85,11 +92,13 @@ function handleCommand(line) {
       clear = true;
     } else if (effect.type === 'dim') {
       dimLines = effect.lines;
-    } else if (effect.type === 'ran' && LISTING_COMMANDS.includes(effect.command)) {
-      playSound('listed');
+    } else if (effect.type === 'ran' && READING_SOUNDS[effect.command] !== undefined) {
+      playSound(READING_SOUNDS[effect.command]);
       animation = new Promise((resolve) => setTimeout(resolve, SOUND_PAUSE));
     } else if (effect.type === 'lookup') {
       topology.showLookup(effect);
+    } else if (effect.type === 'trace') {
+      animation = topology.showTrace(effect, { onEvent });
     } else if (effect.type === 'mutate') {
       // What a table answered before the change may no longer be true.
       topology.clearLookup();
