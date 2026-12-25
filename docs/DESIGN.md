@@ -34,6 +34,10 @@ js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
 js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
 js/ui/story.js             opening story overlay (text from levels/story.json)
+js/ui/keypad.js            phones: buttons that build a command word by word
+js/ui/command-tree.js      which words may come next in a Linux command (no DOM)
+js/ui/drawing-view.js      phones: folds, crops and enlarges the drawing
+js/ui/result.js            phones: window with the result of a solved level
 js/game.js                 level loading, goal checking, undo/reset, command counting, progress
 levels/index.json          level groups and order
 levels/<id>.json           one file per level
@@ -391,6 +395,19 @@ broken, so it can be true from the start without looking like progress.
   dark gutter; each has a frame with a cut corner in its own colour: green console (grey in Windows mode), cyan network,
   magenta explanations, and a yellow line under the top bar. Yellow marks where you are and the main action. The colours
   are variables at the top of `css/style.css`. Keyboard focus stays in the console.
+
+### Phones
+
+Up to 800 px wide with a coarse pointer, in Linux mode only (`applyInputMode` in `js/main.js`); Windows mode keeps the
+keyboard and the stacked layout.
+
+- Commands are built by tapping: `ip`, `ping`, `traceroute`… and then the words that may follow. Wrong commands can be
+  built and fail with the real error. The first words are always all there, whatever the challenge needs.
+- The keypad offers only addresses already in sight (drawing, goal, answers of the terminal), never those of a "???" machine.
+- Everything fits in one screen, in this order: goal, drawing, terminal, keypad. The top bar folds into a menu.
+- The victory card opens in a window of its own; "Ver resultado" opens it again.
+- Held sideways, a phone gets a notice that asks to turn it. It can be dismissed.
+- A new Linux command must be added to `js/ui/command-tree.js` too, or phones cannot use it.
 
 ## Usage statistics
 
