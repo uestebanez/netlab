@@ -2,5 +2,27 @@
   "title": "Map of the Thule-9 colony",
   "nodes": {
     "muelle-term": "you · 10.0.1.10"
+  },
+  "about": {
+    "muelle-term": "Your terminal, on the dock where your shuttle docked. This is where you type the commands.",
+    "rt-principal": "The colony's main router. It joins the dock to almost every module and to the north sector.",
+    "rt-emergencia": "The backup router. It reaches the infirmary and the radio beacon by a different path from the main one.",
+    "taller-srv": "The workshop server. It has one cable to the dock and another to maintenance, and works as a router between the two.",
+    "invernadero-srv": "The greenhouse server. It has one cable to the dock and another to the power plant, and works as a router between the two.",
+    "esclusa-srv": "The server of the airlock between the colony and the sealed sector. It has a cable on each side, but no longer lets packets through.",
+    "rt-norte": "The north sector router. It leads to the sample store and the prospecting post.",
+    "muestras-srv": "The north store server. It controls the door of the place where the samples from the dig were kept.",
+    "prosp-srv": "The server of the prospecting post, next to the dig. Its camera points at the shaft.",
+    "muelle-ctl": "The dock control server. It runs the gate that leads to the rest of the colony.",
+    "hab-srv": "The server of the common area of the habitat, where the colonists lived. It handles the loudspeakers, the roll call and the messages with HQ.",
+    "lab-srv": "The laboratory server. It keeps the notes of the staff who worked there.",
+    "sensores-srv": "The outer sensors server. It keeps their readings of movement outside the colony.",
+    "camaras-srv": "The server of the outdoor camera, next to the sensors. It keeps its images.",
+    "antena-srv": "The server of the long-range antenna, which links the colony to HQ.",
+    "mant-srv": "The maintenance server. It keeps the duty log, where the team wrote down the network faults.",
+    "enfermeria-srv": "The infirmary server. It locates patients by their medical wristband.",
+    "baliza-srv": "The server of the colony's emergency radio beacon.",
+    "energia-srv": "The power plant server. It shares out the electricity among the modules and controls the backup generator.",
+    "hk-nodo": "A machine owned by HQ, Halvorsen-Kade, in the sealed north sector. Your orders were being overridden from it."
   }
 }

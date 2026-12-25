@@ -9,6 +9,10 @@ import { t } from '../i18n.js';
 import { createLogHead } from './log.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+/** The machine of the corporation, drawn in its own colour. */
+const CORPORATE_HOST = 'hk-nodo';
+/** Space between a machine and its tooltip, and between the tooltip and the edge of the window, in pixels. */
+const TIP_GAP = 8;
 
 /**
  * Map file contents.
@@ -16,8 +20,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * @property {string} title - Panel title.
  * @property {number} width - Drawing width (viewBox units).
  * @property {number} height - Drawing height (viewBox units).
- * @property {{name: string, kind: string, detail: string, x: number, y: number, w: number, downIn?: string[], revealedBy: string[]}[]} nodes
- *   - Machines: kind is "console", "router" or "server"; revealedBy lists the level ids that reveal it and
+ * @property {{name: string, kind: string, detail: string, about: string, x: number, y: number, w: number, downIn?: string[], revealedBy: string[]}[]} nodes
+ *   - Machines: kind is "console", "router" or "server"; about says what it is for; revealedBy lists the level ids that reveal it and
  *   downIn the ids of the level groups in whose story it is switched off (also in the cables).
  * @property {{kind?: string, points: number[][], downIn?: string[], revealedBy: string[]}[]} lines - Cables (polylines).
  * @property {{text: string, x: number, y: number, revealedBy: string[]}[]} labels - Free labels (subnets).
@@ -57,6 +61,37 @@ function el(tag, className, text) {
     node.textContent = text;
   }
   return node;
+}
+
+/**
+ * Builds the colour legend. It explains only what is on screen, so it never hints at what is still to come.
+ * @param {ColonyMap} map - Map with the machines and cables being drawn.
+ * @param {function(Object): boolean} isRevealed - Tells whether a machine or a cable is discovered.
+ * @param {function(Object): boolean} isDown - Tells whether it is switched off in the current group.
+ * @returns {HTMLElement} The legend.
+ */
+function createLegend(map, isRevealed, isDown) {
+  const working = map.nodes.filter((node) => isRevealed(node) && !isDown(node));
+  const isCorporate = (node) => node.name === CORPORATE_HOST;
+  const entries = [
+    ['console', 'map.legendConsole', working.some((node) => node.kind === 'console')],
+    ['router', 'map.legendRouter', working.some((node) => node.kind === 'router')],
+    ['server', 'map.legendServer', working.some((node) => node.kind === 'server' && !isCorporate(node))],
+    ['corporate', 'map.legendCorporate', working.some(isCorporate)],
+    ['down', 'map.legendDown', map.nodes.some(isDown)],
+    ['emergency', 'map.legendEmergency', map.lines.some((line) => line.kind === 'emergency' && isRevealed(line) && !isDown(line))],
+    ['unknown', 'map.legendUnknown', !map.nodes.every(isRevealed)],
+  ];
+  const list = el('ul', 'map-legend');
+  list.setAttribute('aria-label', t('map.legend'));
+  for (const [kind, key, shown] of entries) {
+    if (shown) {
+      const item = el('li', 'map-legend-item');
+      item.append(el('span', `map-swatch map-swatch-${kind}`), document.createTextNode(t(key)));
+      list.append(item);
+    }
+  }
+  return list;
 }
 
 /**
@@ -119,13 +154,41 @@ export function showMap(data) {
     }
   }
 
+  const tip = el('div', 'map-tip');
+  tip.hidden = true;
+  /**
+   * Shows the description of a machine next to it: under it or, when there is no room, over it.
+   * @param {{name: string, about: string}} node - Machine of the map.
+   * @param {SVGElement} group - Its drawing.
+   * @returns {void}
+   */
+  function showTip(node, group) {
+    tip.textContent = '';
+    tip.append(el('strong', 'map-tip-name', node.name), document.createTextNode(node.about));
+    tip.hidden = false;
+    const box = group.getBoundingClientRect();
+    const left = Math.min(box.left, window.innerWidth - tip.offsetWidth - TIP_GAP);
+    const below = box.bottom + TIP_GAP;
+    const fits = below + tip.offsetHeight + TIP_GAP <= window.innerHeight;
+    tip.style.left = `${Math.max(TIP_GAP, left)}px`;
+    tip.style.top = `${fits ? below : box.top - tip.offsetHeight - TIP_GAP}px`;
+  }
+
+  /**
+   * Hides the description shown next to a machine.
+   * @returns {void}
+   */
+  function hideTip() {
+    tip.hidden = true;
+  }
+
   const logBox = el('div', 'map-log');
   /**
-   * Shows the log of a machine in the box under the drawing.
+   * Shows what a machine is, and its log if it was recovered, in the box under the drawing.
    * @param {string|null} host - Host name, or null for the placeholder text.
    * @returns {void}
    */
-  function showLog(host) {
+  function showMachine(host) {
     logBox.textContent = '';
     for (const node of svg.querySelectorAll('.map-node')) {
       node.classList.toggle('selected', node.dataset.host === host);
@@ -135,16 +198,23 @@ export function showMap(data) {
       return;
     }
     const source = map.nodes.find((node) => node.name === host);
-    const text = el('p', 'map-log-text');
-    text.innerHTML = logsByHost[host].html;
-    logBox.append(createLogHead({ name: host, forward: source.kind === 'router' }), text);
+    const about = el('p', 'map-about');
+    about.append(el('strong', 'map-tip-name', host), document.createTextNode(source.about));
+    logBox.append(about);
+    if (logsByHost[host] !== undefined) {
+      const text = el('p', 'map-log-text');
+      text.innerHTML = logsByHost[host].html;
+      logBox.append(createLogHead({ name: host, forward: source.kind === 'router' }), text);
+    }
+    hideTip();
+    logBox.scrollIntoView({ block: 'nearest' });
   }
 
   for (const node of map.nodes) {
     const known = isRevealed(node);
     const height = node.kind === 'server' ? 40 : 44;
     const hasLog = known && logsByHost[node.name] !== undefined;
-    const classes = ['map-node', `map-${node.kind}`, known ? '' : 'unknown', hasLog ? 'has-log' : '', isDown(node) ? 'down' : ''];
+    const classes = ['map-node', `map-${node.kind}`, known ? 'known' : 'unknown', isDown(node) ? 'down' : ''];
     const group = svgEl('g', { class: classes.filter(Boolean).join(' ') });
     group.dataset.host = node.name;
     group.append(svgEl('rect', { x: node.x, y: node.y, width: node.w, height, rx: 8 }));
@@ -159,23 +229,28 @@ export function showMap(data) {
     } else {
       group.append(svgEl('text', { x: node.x + node.w / 2, y: node.y + height / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'map-node-detail' }, '???'));
     }
-    if (hasLog) {
+    if (known) {
       group.setAttribute('tabindex', '0');
       group.setAttribute('role', 'button');
-      group.setAttribute('aria-label', t('map.readLog', { host: node.name }));
-      group.addEventListener('click', () => showLog(node.name));
+      group.setAttribute('aria-label', `${node.name}. ${node.about}`);
+      group.addEventListener('mouseenter', () => showTip(node, group));
+      group.addEventListener('mouseleave', hideTip);
+      group.addEventListener('focus', () => showTip(node, group));
+      group.addEventListener('blur', hideTip);
+      group.addEventListener('click', () => showMachine(node.name));
       group.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          showLog(node.name);
+          showMachine(node.name);
         }
       });
     }
     svg.append(group);
   }
   drawing.append(svg);
-  panel.append(drawing, logBox);
-  showLog(null);
+  panel.append(createLegend(map, isRevealed, isDown), drawing, logBox);
+  showMachine(null);
+  panel.addEventListener('scroll', hideTip);
 
   const recoveredCount = diary.filter((entry) => entry.recovered).length;
   const diaryBox = el('div', 'map-diary');
@@ -201,7 +276,7 @@ export function showMap(data) {
   closeButton.type = 'button';
   footer.append(closeButton);
   panel.append(footer);
-  backdrop.append(panel);
+  backdrop.append(panel, tip);
 
   /**
    * Removes the overlay.

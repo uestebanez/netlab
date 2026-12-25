@@ -322,8 +322,10 @@ broken, so it can be true from the start without looking like progress.
   node, cable and label lists the level ids that reveal it (`revealedBy`); a solved level reveals every machine it
   shows. Unrevealed machines are dashed "???" boxes and unrevealed cables are dashed, with no addresses. What belongs
   only to groups after the current one is not drawn at all until it is solved.
-  `downIn` lists the group ids in whose story a machine or a cable is switched off: red box, "caído" / "down", faded
-  red cables. Machines whose log was recovered are marked "registro" and show it when clicked. Under the map, the
+  `downIn` lists the group ids in whose story a machine or a cable is switched off: dashed red box, "caído" / "down", faded
+  red cables. Each machine has a description (`about`), shown next to it on hover or keyboard focus. Clicking a machine
+  keeps its description in the box under the drawing, with its log if it was recovered (marked "registro"). The colour
+  legend over the drawing explains only what is on screen, so it gives nothing away. Under the map, the
   diary lists the recovered logs in level order and how many are missing. The logs are read from the level files
   (`log`, `logSource`), never duplicated in the map file. Addresses in the map file are written by hand and must
   match the levels. A new level adds its machines to this file.
@@ -413,7 +415,7 @@ The top-bar button switches between Spanish and English. It shows the flag and c
   file names:
   - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `task`, `logTitle`, `log`, `outro`
   - `index.json`: `groups.<id>` (`tab`, `title`) and `levels.<level id>`
-  - `map.json`: `title` and `nodes.<host name>`, only for details that need translating
+  - `map.json`: `title`, `nodes.<host name>` (only for details that need translating) and `about.<host name>`
   - `story.json`: `header`, `paragraphs`, `signature`
 - A missing file or text shows the Spanish one, and so does a list whose length differs from the Spanish list.
 - Host names and command output are never translated, except `help`.

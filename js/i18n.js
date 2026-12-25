@@ -233,10 +233,17 @@ const STRINGS = {
 
     'map.label': 'Mapa',
     'map.discovered': '{count} de {total} máquinas descubiertas',
-    'map.pickMachine': 'Pulsa una máquina marcada con «registro» para leerlo.',
+    'map.pickMachine': 'Pasa el ratón por una máquina para ver qué es. Púlsala para dejar aquí su descripción y su registro, si lo tiene.',
+    'map.legend': 'Leyenda de colores',
+    'map.legendConsole': 'Tu terminal',
+    'map.legendRouter': 'Router, o servidor que une dos redes',
+    'map.legendServer': 'Servidor',
+    'map.legendCorporate': 'Máquina de la sede',
+    'map.legendDown': 'Router apagado y sus cables',
+    'map.legendEmergency': 'Cable de la red de emergencia',
+    'map.legendUnknown': 'Por descubrir',
     'map.logMark': 'registro',
     'map.down': 'caído',
-    'map.readLog': 'Leer el registro de {host}',
     'map.diary': 'Diario · {count} de {total} registros',
     'map.missingOne': '1 registro por recuperar',
     'map.missingMany': '{count} registros por recuperar',
@@ -470,10 +477,17 @@ const STRINGS = {
 
     'map.label': 'Map',
     'map.discovered': '{count} of {total} hosts discovered',
-    'map.pickMachine': 'Click a host marked “log” to read it.',
+    'map.pickMachine': 'Hover over a machine to see what it is. Click it to keep its description here, with its log if it has one.',
+    'map.legend': 'Colour legend',
+    'map.legendConsole': 'Your terminal',
+    'map.legendRouter': 'Router, or server joining two networks',
+    'map.legendServer': 'Server',
+    'map.legendCorporate': 'Machine owned by HQ',
+    'map.legendDown': 'Router switched off, and its cables',
+    'map.legendEmergency': 'Emergency network cable',
+    'map.legendUnknown': 'Not discovered yet',
     'map.logMark': 'log',
     'map.down': 'down',
-    'map.readLog': 'Read the log of {host}',
     'map.diary': 'Diary · {count} of {total} logs',
     'map.missingOne': '1 log still to recover',
     'map.missingMany': '{count} logs still to recover',
@@ -657,7 +671,7 @@ export function overlayIndex(index, text) {
 }
 
 /**
- * Applies the English texts of a colony map (title and machine details).
+ * Applies the English texts of a colony map (title, machine details and descriptions).
  * @param {Object} map - Spanish map file.
  * @param {Object|null} text - Contents of levels/en/map.json, or null to keep Spanish.
  * @returns {Object} Map with the translated texts (the same object when there is nothing to apply).
@@ -669,7 +683,11 @@ export function overlayMap(map, text) {
   return {
     ...map,
     title: pickText(map.title, text.title),
-    nodes: map.nodes.map((node) => ({ ...node, detail: pickText(node.detail, text.nodes?.[node.name]) })),
+    nodes: map.nodes.map((node) => ({
+      ...node,
+      detail: pickText(node.detail, text.nodes?.[node.name]),
+      about: pickText(node.about, text.about?.[node.name]),
+    })),
   };
 }
 

@@ -1420,6 +1420,8 @@ html[lang="en"] .flag-uk {
   fill: #2b0a10;
   stroke: var(--bad);
   stroke-width: 2;
+  /* Dashed, so it is not mistaken for the machine of the corporation. */
+  stroke-dasharray: 7 4;
 }
 
 .map-node.down .map-node-detail {
@@ -1432,12 +1434,12 @@ html[lang="en"] .flag-uk {
   stroke-dasharray: 4 3;
 }
 
-.map-node.has-log {
+.map-node.known {
   cursor: pointer;
 }
 
-.map-node.has-log:hover rect,
-.map-node.has-log:focus rect {
+.map-node.known:hover rect,
+.map-node.known:focus rect {
   stroke: #ffffff;
   stroke-width: 2;
 }
@@ -1482,6 +1484,93 @@ html[lang="en"] .flag-uk {
 
 .map-log-empty {
   color: var(--term-dim);
+}
+
+.map-about {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+}
+
+.map-about:not(:last-child) {
+  /* The heading of the log reaches the edges of the box with negative margins. */
+  margin-bottom: 20px;
+}
+
+.map-tip-name {
+  display: block;
+  color: var(--signal);
+}
+
+/* Description of a machine, next to it while the pointer or the keyboard focus is on it. */
+.map-tip {
+  position: fixed;
+  z-index: 1;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 8px 11px;
+  border: 1px solid var(--signal);
+  background: #101922;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Same colours as the machines and cables of the drawing. */
+.map-swatch {
+  width: 20px;
+  height: 13px;
+  border: 1.5px solid #ffb000;
+  background: #2b2008;
+}
+
+.map-swatch-console {
+  border-color: var(--good);
+  background: #123420;
+}
+
+.map-swatch-router {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.map-swatch-corporate {
+  border-color: #ff4055;
+  background: #2b0a10;
+}
+
+.map-swatch-down {
+  border: 1.5px dashed var(--bad);
+  background: #2b0a10;
+}
+
+.map-swatch-emergency {
+  height: 0;
+  border: 0;
+  border-top: 2px solid #ff8a3d;
+}
+
+.map-swatch-unknown {
+  border: 1.5px dashed #4d6370;
+  background: transparent;
 }
 
 .map-diary {
