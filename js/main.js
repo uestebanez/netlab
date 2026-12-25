@@ -36,6 +36,8 @@ const TRACE_SOUNDS = { hop: 'scanned', returned: 'located', lost: 'failed' };
 const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'failed' };
 /** Pause between the sound of a command and the one of a solved level, in milliseconds. */
 const SOUND_PAUSE = 600;
+/** Time to see the answer of the last command before the result window opens on phones, in milliseconds. */
+const RESULT_PAUSE = 700;
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Whether the story already opened by itself during this visit. */
 let storyAutoShown = false;
@@ -135,7 +137,10 @@ function handleCommand(line) {
   }
   applyView(outcome.view);
   if (outcome.view.justSolved) {
-    animation.then(() => playSound('solved'));
+    animation.then(() => {
+      playSound('solved');
+      setTimeout(() => tutor.openResult(), RESULT_PAUSE);
+    });
   }
   return { output: outcome.output, clear, dimLines };
 }
@@ -157,7 +162,11 @@ phoneScreen.addEventListener('change', applyInputMode);
 const tutor = createTutor(document.getElementById('tutor'), {
   onUndo() {
     topology.clearLookup();
-    applyView(game.undo());
+    const view = game.undo();
+    applyView(view);
+    if (view.justSolved) {
+      tutor.openResult();
+    }
   },
   onReset() {
     topology.clearAnimation();
@@ -239,6 +248,7 @@ function applyInputMode() {
   document.documentElement.classList.toggle('one-screen', touch);
   keypadRoot.hidden = !touch;
   drawingView.setCompact(touch);
+  tutor.setPopup(touch);
   terminal.setTouchInput(touch);
   keypad.clear();
 }

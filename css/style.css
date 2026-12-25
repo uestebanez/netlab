@@ -2040,14 +2040,49 @@ html[lang="en"] .flag-uk {
   display: none;
 }
 
-/* When it is solved, the answer of the terminal stays in sight and the keypad leaves its place to the card. */
-.one-screen .tutor[data-view="outro"]:not(.collapsed) {
-  flex: 1.4 1 0;
-  min-height: 200px;
+/* Result of a solved level (js/ui/result.js): from the top, as tall as its card. The backdrop is light,
+   so the last answer of the terminal can still be read under a short card. */
+.result-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: 100dvh;
+  padding: 8px;
+  background: rgba(2, 4, 6, 0.45);
 }
 
-.one-screen .layout:has(.tutor[data-view="outro"]:not(.collapsed)) .keypad {
-  display: none;
+.result {
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 14px 14px 0;
+  border: 1.5px solid #c9326a;
+  border-top: 4px solid var(--good);
+  outline: 0;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+
+/* The way on is always in sight, however long the card is. */
+.result .card-pager {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--paper-edge);
+  background: var(--paper);
+}
+
+.result .card-pager .btn {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+
+.goal-result {
+  margin-bottom: 8px;
 }
 
 .one-screen .pane-topology {
@@ -2134,10 +2169,6 @@ html[lang="en"] .flag-uk {
   order: 3;
   flex: 1 1 0;
   height: auto;
-  min-height: 90px;
-}
-
-.one-screen .layout:not(:has(.tutor[data-view="outro"]:not(.collapsed))) .pane-console {
   min-height: 255px;
 }
 

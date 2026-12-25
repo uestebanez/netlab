@@ -7,6 +7,7 @@
 
 import { t } from '../i18n.js';
 import { createLogHead } from './log.js';
+import { showResult } from './result.js';
 
 /**
  * Callbacks the tutor uses to talk to the rest of the app.
@@ -69,7 +70,7 @@ function button(label, className, onClick) {
  * Creates the tutor panel inside a container.
  * @param {HTMLElement} root - Container element.
  * @param {TutorHandlers} handlers - Callbacks into the app.
- * @returns {{setLevel: function(Object, boolean, number=): void, setSkipTab: function((string|null)): void, setReturnTitle: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, relabel: function(Object, Object): void}} Tutor controller.
+ * @returns {{setLevel: function(Object, boolean, number=): void, setSkipTab: function((string|null)): void, setReturnTitle: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, setPopup: function(boolean): void, openResult: function(): void, relabel: function(Object, Object): void}} Tutor controller.
  */
 export function createTutor(root, handlers) {
   let level = null;
@@ -80,6 +81,12 @@ export function createTutor(root, handlers) {
   let status = { canUndo: false };
   /** @type {OutroData} */
   let outro = { hasNext: false, groupComplete: false, groupTab: '', nextGroupTab: null, nextGroupState: null };
+  /** True on phones: the victory card opens in its own window instead of taking the place of the goal. */
+  let popup = false;
+  /** True while the result of the solved level can be opened in that window. */
+  let resultReady = false;
+  /** Closes the result window (null when it is not open). */
+  let closeWindow = null;
   /** Tab label of the group the "skip" button of optional levels leads to (null hides the button). */
   let skipTab = null;
   /** Title of the challenge the player left to read this step (null when they did not come from one). */
@@ -321,6 +328,10 @@ export function createTutor(root, handlers) {
   function renderGoal() {
     const box = el('div', 'card');
     box.append(el('h3', 'card-title', t('tutor.goal')));
+    // Before the list, so it is in sight however long the list is.
+    if (popup && resultReady) {
+      box.append(button(t('tutor.seeResult'), 'btn btn-primary goal-result', openResult));
+    }
     const list = el('ul', 'goal-list');
     const constraints = el('ul', 'goal-list');
     level.goalText.forEach((text, i) => {
@@ -351,10 +362,31 @@ export function createTutor(root, handlers) {
   }
 
   /**
-   * Draws the victory card.
+   * Closes the result window, if it is open.
    * @returns {void}
    */
-  function renderOutro() {
+  function closeResult() {
+    if (closeWindow !== null) {
+      closeWindow();
+      closeWindow = null;
+    }
+  }
+
+  /**
+   * Opens the victory card in its own window. Does nothing if there is no result to show or it is already open.
+   * @returns {void}
+   */
+  function openResult() {
+    if (popup && resultReady && closeWindow === null) {
+      closeWindow = showResult(createOutroCard(), { label: t('tutor.result'), onEscape: closeResult });
+    }
+  }
+
+  /**
+   * Builds the victory card.
+   * @returns {HTMLElement} The card, with its buttons.
+   */
+  function createOutroCard() {
     // Training levels (the "Academia" group) are lessons, not challenges: plainer wording, no story.
     const training = Boolean(level.optional);
     const box = el('div', 'card card-win');
@@ -401,6 +433,7 @@ export function createTutor(root, handlers) {
     }
     const pager = el('div', 'card-pager');
     pager.append(button(t('tutor.keepTrying'), 'btn', () => {
+      closeResult();
       view = 'goal';
       render();
       handlers.onAfterAction();
@@ -411,10 +444,13 @@ export function createTutor(root, handlers) {
       const nextLabel = t(training ? 'tutor.nextStep' : 'tutor.nextChallenge');
       const label = outro.groupComplete ? t('tutor.skipTo', { tab: outro.nextGroupTab }) : nextLabel;
       const action = outro.groupComplete ? handlers.onSkipGroup : handlers.onNext;
-      pager.append(button(label, 'btn btn-primary', () => run(action)));
+      pager.append(button(label, 'btn btn-primary', () => {
+        closeResult();
+        run(action);
+      }));
     }
     box.append(pager);
-    body.append(box);
+    return box;
   }
 
   /**
@@ -433,7 +469,7 @@ export function createTutor(root, handlers) {
     if (view === 'intro') {
       renderIntro();
     } else if (view === 'outro') {
-      renderOutro();
+      body.append(createOutroCard());
     } else {
       renderGoal();
     }
@@ -455,6 +491,8 @@ export function createTutor(root, handlers) {
       hintVisible = false;
       goalStates = [];
       status = { canUndo: false };
+      resultReady = false;
+      closeResult();
       if (showIntro) {
         collapsed = false;
         root.classList.remove('collapsed');
@@ -488,6 +526,9 @@ export function createTutor(root, handlers) {
      */
     setGoals(states) {
       goalStates = states;
+      if (!states.every(Boolean)) {
+        resultReady = false;
+      }
       if (view === 'outro' && !states.every(Boolean)) {
         view = 'goal';
       }
@@ -509,12 +550,36 @@ export function createTutor(root, handlers) {
     },
 
     /**
-     * Shows the victory card.
+     * Chooses where the victory card is shown.
+     * @param {boolean} value - True for a window of its own (phones), false for the tutor panel.
+     * @returns {void}
+     */
+    setPopup(value) {
+      popup = value;
+      if (popup && view === 'outro') {
+        view = 'goal';
+      } else if (!popup) {
+        closeResult();
+      }
+      render();
+    },
+
+    openResult,
+
+    /**
+     * Shows the victory card. With the window, it only gets ready: openResult shows it, so the caller
+     * can let the player see the answer of the command first.
      * @param {OutroData} data - Result of the level.
      * @returns {void}
      */
     showOutro(data) {
       outro = data;
+      resultReady = true;
+      if (popup) {
+        view = 'goal';
+        render();
+        return;
+      }
       view = 'outro';
       collapsed = false;
       root.classList.remove('collapsed');

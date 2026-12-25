@@ -239,6 +239,8 @@ const STRINGS = {
     'tutor.groupDone': '¡Has completado {tab}!',
     'tutor.nextGroupSoon': 'El siguiente nivel llegará pronto.',
     'tutor.keepTrying': 'Seguir probando',
+    'tutor.seeResult': 'Ver resultado',
+    'tutor.result': 'Resultado',
     'tutor.nextStep': 'Siguiente paso',
     'tutor.nextChallenge': 'Siguiente reto',
 
@@ -503,6 +505,8 @@ const STRINGS = {
     'tutor.groupDone': 'You have completed {tab}!',
     'tutor.nextGroupSoon': 'The next level is coming soon.',
     'tutor.keepTrying': 'Keep experimenting',
+    'tutor.seeResult': 'See the result',
+    'tutor.result': 'Result',
     'tutor.nextStep': 'Next step',
     'tutor.nextChallenge': 'Next challenge',
 
