@@ -505,8 +505,11 @@ function runPing(args, ctx) {
   }
 
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
+  // Lost without any error: the text does not say where, so the drawing must not either.
+  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local'
+    && ICMP_MESSAGES[outcome.request.outcome] === undefined;
   const effects = [
-    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok },
+    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
   ];
   if (outcome.request.outcome === 'net_unreachable_local') {

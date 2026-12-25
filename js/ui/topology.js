@@ -518,8 +518,34 @@ export function createTopology(root) {
    */
 
   /**
-   * Animates the packet path of a command (ping or ssh).
-   * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null)}} effect - The "animate" effect.
+   * Shows a packet that gets no answer: it leaves the machine, reaches the cable and is not seen again.
+   * @param {import('../engine/network.js').Hop} origin - First hop of the request.
+   * @param {number} token - Animation token.
+   * @param {function(PacketEvent): void} notify - Told when the packet is given up for lost.
+   * @returns {Promise<void>} Resolves when the wait is over.
+   */
+  async function playSilence(origin, token, notify) {
+    const start = hostPos[origin.host];
+    const dot = svgEl('circle', { cx: start[0], cy: start[1], r: 7, class: 'packet request' });
+    overlay.append(dot);
+    await moveAlong(dot, [start, anchors[`${origin.host}/${origin.outIface}`]], token);
+    if (token !== runToken) {
+      return;
+    }
+    dot.remove();
+    await sleep(900);
+    if (token !== runToken) {
+      return;
+    }
+    showSilence(origin.host, null);
+    notify('lost');
+    await sleep(600);
+  }
+
+  /**
+   * Animates the packet path of a command (ping or ssh). When the command does not say where the packet was lost, neither
+   * does the drawing.
+   * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null), silent: boolean}} effect - The "animate" effect.
    * @param {{requestOnly?: boolean, onEvent?: function(PacketEvent): void}} [options] - Set requestOnly to play only the way to the
    *   destination, without marking it as reached (a successful ssh: the console highlight moves there instead). onEvent is
    *   told what happens to the packet when it happens.
@@ -530,6 +556,10 @@ export function createTopology(root) {
     const token = runToken;
     const notify = options.onEvent || (() => {});
     notify('sent');
+    if (effect.silent) {
+      await playSilence(effect.request.hops[0], token, notify);
+      return;
+    }
     await playTrace(effect.request, 'request', token, !options.requestOnly, notify);
     if (options.requestOnly || token !== runToken || effect.request.outcome !== 'delivered' || !effect.reply) {
       return;
@@ -560,14 +590,15 @@ export function createTopology(root) {
   }
 
   /**
-   * Shows, next to the last machine that answered, that nobody answers from some hop on. It does not say who should
-   * have, because the command does not know.
+   * Shows that nobody answered, next to the last machine the command knows about. It does not say who should have,
+   * because the command does not know.
    * @param {string} hostName - Last machine that answered, or the origin.
-   * @param {number} ttl - First silent hop.
+   * @param {number|null} ttl - First silent hop of a trace, or null for a command without hops (ping, ssh).
    * @returns {void}
    */
   function showSilence(hostName, ttl) {
-    const { group } = drawPill(hostName, t('topology.silentHop', { ttl }), 'lookup', 14);
+    const text = ttl === null ? t('topology.noAnswer') : t('topology.silentHop', { ttl });
+    const { group } = drawPill(hostName, text, 'lookup', 14);
     mark = { group, redraw: () => showSilence(hostName, ttl) };
   }
 

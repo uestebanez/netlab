@@ -268,6 +268,7 @@ const STRINGS = {
     'topology.lookupDirect': 'entrega directa',
     'topology.lookupLocal': 'es esta misma máquina',
     'topology.silentHop': 'salto {ttl}: * * *',
+    'topology.noAnswer': 'sin respuesta',
   },
   en: {
     'app.title': 'netlab - learn IP routing',
@@ -517,6 +518,7 @@ const STRINGS = {
     'topology.lookupDirect': 'direct delivery',
     'topology.lookupLocal': 'this very machine',
     'topology.silentHop': 'hop {ttl}: * * *',
+    'topology.noAnswer': 'no answer',
   },
 };
 

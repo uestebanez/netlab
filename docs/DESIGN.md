@@ -325,8 +325,11 @@ broken, so it can be true from the start without looking like progress.
   connected to their segments, each link labelled with interface name and IP. Positions come from the level
   file (`pos`, segment `from`/`to` coordinates) — no auto-layout in v1. The console host is highlighted.
 - Packet animation after `ping` and `ssh`: a dot travels hop by hop along the request path
-  (and back along the reply path when it arrives). On failure it stops at the failing hop with a red
-  mark and a short label (e.g. "ARP sin respuesta", "sin ruta").
+  and back along the reply path when it gets back.
+- The drawing never says more than the text of the command, in any level. If an error comes back, the dot stops at the
+  machine that reports it, with a red mark and a short label (e.g. "ARP sin respuesta", "sin ruta"). If nothing comes
+  back (a lost reply, a machine that does not forward; for `ssh`, any "Connection timed out"), the dot disappears on the
+  first cable and the origin gets the label "sin respuesta".
 - `traceroute` and `tracert` draw only what their output says: the dot goes from one machine that answered to the next, each
   gets its hop number, and it stops at the last one. If nobody answers after it, a label there repeats the first silent
   line ("salto 2: * * *"). Where the packet or the reply was lost is never shown, because the command does not know.

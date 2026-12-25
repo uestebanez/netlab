@@ -28,6 +28,7 @@ import { getHost, findInterface, findHostByIp, ping } from '../engine/network.js
  * @property {number|null} [silentTtl] - For "trace": first hop of the silence it ended with, or null when it did not end in silence.
  * @property {boolean} [reached] - For "trace": true when the destination answered.
  * @property {boolean} [ok] - For "animate": true when the whole exchange succeeded.
+ * @property {boolean} [silent] - For "animate": true when the command only says that nobody answered, not where the packet was lost.
  */
 
 /**
@@ -254,7 +255,9 @@ export function runSsh(args, ctx) {
   }
   const dstText = formatIp(dstIp);
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
-  const effects = [{ type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok }];
+  // ssh only says that it got no answer, whatever the reason, so the drawing says no more than that.
+  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local';
+  const effects = [{ type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent }];
   if (outcome.request.outcome === 'net_unreachable_local') {
     return result(`ssh: connect to host ${dstText} port 22: Network is unreachable`, effects);
   }
