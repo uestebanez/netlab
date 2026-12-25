@@ -8,7 +8,7 @@
 import { parseIp } from '../engine/ip.js';
 
 /** First words, always all of them: leaving one out would give away what a challenge needs. */
-const COMMANDS = ['ip', 'ping', 'sysctl', 'ssh', 'exit', 'help'];
+const COMMANDS = ['ip', 'ping', 'traceroute', 'sysctl', 'ssh', 'exit', 'help'];
 const ROUTE_VERBS = ['add', 'del', 'replace', 'get'];
 /** Masks start with "/", which joins them to the address before them (see joinWords). */
 const MASKS = ['/8', '/16', '/24', '/32'];
@@ -72,6 +72,7 @@ export function nextWords(words, context) {
       }
       return nextRouteWords(words.slice(3), context);
     case 'ping':
+    case 'traceroute':
     case 'ssh':
       return words.length === 1 ? context.addresses : [];
     case 'sysctl':
