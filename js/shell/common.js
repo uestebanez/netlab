@@ -7,7 +7,7 @@
  */
 
 import { parseIp, formatIp } from '../engine/ip.js';
-import { getHost, findInterface, findHostByIp, ping } from '../engine/network.js';
+import { getHost, errorSource, sourceFor, findHostByIp, ping } from '../engine/network.js';
 
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
@@ -153,6 +153,7 @@ export function resolveHost(network, text) {
 export function hopAnswers(network, dstIp, { request, answers }) {
   const last = request.hops.length - 1;
   const delivered = request.outcome === 'delivered';
+  const srcIp = sourceFor(getHost(network, request.hops[0].host), dstIp);
   const heard = [];
   for (let i = 1; i <= last; i += 1) {
     const hop = request.hops[i];
@@ -165,7 +166,7 @@ export function hopAnswers(network, dstIp, { request, answers }) {
       heard.push(null);
       break;
     }
-    const ip = i === last && delivered ? dstIp : findInterface(getHost(network, hop.host), hop.inIface).ip;
+    const ip = i === last && delivered ? dstIp : errorSource(getHost(network, hop.host), srcIp, hop.inIface);
     heard.push(answers[i] ? { ip: formatIp(ip) } : null);
   }
   if (PATH_ERRORS.includes(request.outcome)) {

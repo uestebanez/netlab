@@ -70,8 +70,12 @@ rejects duplicates.
 Hop by hop, TTL starts at 64:
 1. If `dstIp` is one of the current host's addresses → delivered.
 2. Lookup. No route → at the origin: *Network is unreachable* (local error); at a router: the router
-   answers *Destination Net Unreachable* (ICMP), reported `From <router ingress IP>`. Like any ICMP error,
-   it is a packet of its own: when it has no way back, `ping` stays silent.
+   answers *Destination Net Unreachable* (ICMP), reported `From <router IP>`. Like any ICMP error,
+   it is a packet of its own: when it has no way back, `ping` stays silent. A router signs its errors with the address of
+   the interface they leave through towards the sender (Linux default, `icmp_errors_use_inbound_ifaddr` = 0), so it always
+   shows the same address to the same sender, also in a loop. Not checked on a Windows router.
+   A host drops in silence a packet that comes back with one of its own addresses as source (Linux default,
+   `accept_local` = 0).
 3. Next hop = `via` if present, else `dstIp` itself (direct delivery). Egress = route `dev`.
 4. Find a host interface on the egress interface's segment whose address IP equals the next hop. None →
    ARP fails → *Destination Host Unreachable*, reported `From <sending host's egress IP>`.
@@ -259,8 +263,6 @@ No route was added or changed. Still to check while implementing:
 - `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
 - The `cmd` prompt inside an `ssh` session.
 - Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
-- Both systems: `ping` shows a router's error even when that router has no way back to the sender; `tracert` shows
-  `*` in that case, which is right.
 
 ## Game rules
 

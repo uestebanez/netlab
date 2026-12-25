@@ -350,6 +350,19 @@ export function sourceFor(host, dstIp) {
 }
 
 /**
+ * Chooses the address a router signs its ICMP errors with. Like Linux by default, it is the one of the interface the
+ * error leaves through on its way to the sender, so the same router always shows the same address to the same sender.
+ * @param {Host} router - Host that sends the error.
+ * @param {number|null} senderIp - Source address of the packet that failed.
+ * @param {string} inIface - Interface the packet came in through: its address is used when there is no way back.
+ * @returns {number} Source address of the error.
+ */
+export function errorSource(router, senderIp, inIface) {
+  const chosen = senderIp === null ? null : sourceFor(router, senderIp);
+  return chosen === null ? findInterface(router, inIface).ip : chosen;
+}
+
+/**
  * Validates a gateway like the kernel does: it must be reachable through an on-link
  * route (a route without gateway), optionally restricted to one device, and must not
  * be one of the host's own addresses.
@@ -540,6 +553,7 @@ function findNeighbour(network, sender, egress, ip) {
  */
 export function trace(network, fromName, dstIp) {
   const origin = getHost(network, fromName);
+  const srcIp = sourceFor(origin, dstIp);
   /** @type {Hop[]} */
   const hops = [];
   let current = origin;
@@ -569,12 +583,16 @@ export function trace(network, fromName, dstIp) {
     }
     const isFirstHop = hops.length === 1;
     if (!isFirstHop) {
+      // Its own packet comes back in a loop: Linux drops what arrives with one of its addresses as source.
+      if (srcIp !== null && isLocalAddress(current, srcIp)) {
+        return finish('dropped', null);
+      }
       if (!findInterface(current, inIface).forward) {
         return finish('dropped', null);
       }
       ttl -= 1;
       if (ttl <= 0) {
-        return finish('ttl_exceeded', { host: current.name, ip: formatIp(findInterface(current, inIface).ip) });
+        return finish('ttl_exceeded', { host: current.name, ip: formatIp(errorSource(current, srcIp, inIface)) });
       }
     }
 
@@ -583,7 +601,7 @@ export function trace(network, fromName, dstIp) {
       if (isFirstHop) {
         return finish('net_unreachable_local', null);
       }
-      return finish('net_unreachable', { host: current.name, ip: formatIp(findInterface(current, inIface).ip) });
+      return finish('net_unreachable', { host: current.name, ip: formatIp(errorSource(current, srcIp, inIface)) });
     }
 
     const nextHopIp = route.via !== null ? route.via : dstIp;
@@ -593,7 +611,8 @@ export function trace(network, fromName, dstIp) {
 
     const neighbour = findNeighbour(network, current, egress, nextHopIp);
     if (neighbour === null) {
-      return finish('host_unreachable', { host: current.name, ip: formatIp(egress.ip) });
+      const ip = isFirstHop ? egress.ip : errorSource(current, srcIp, inIface);
+      return finish('host_unreachable', { host: current.name, ip: formatIp(ip) });
     }
     current = neighbour.host;
     inIface = neighbour.iface.name;
