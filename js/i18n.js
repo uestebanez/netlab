@@ -30,6 +30,9 @@ const STRINGS = {
 
     'topbar.levels': 'Niveles',
     'topbar.menu': 'Menú',
+    'rotate.title': 'Gira el móvil',
+    'rotate.text': 'En vertical cabe todo en una pantalla.',
+    'rotate.dismiss': 'Seguir así',
     'topbar.map': 'Mapa',
     'topbar.story': 'Historia',
     'topbar.sound': 'Sonido',
@@ -297,6 +300,9 @@ const STRINGS = {
 
     'topbar.levels': 'Levels',
     'topbar.menu': 'Menu',
+    'rotate.title': 'Turn your phone',
+    'rotate.text': 'Held upright, everything fits in one screen.',
+    'rotate.dismiss': 'Continue anyway',
     'topbar.map': 'Map',
     'topbar.story': 'Story',
     'topbar.sound': 'Sound',

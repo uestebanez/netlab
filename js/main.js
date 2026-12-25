@@ -158,6 +158,10 @@ const keypad = createKeypad(keypadRoot, {
   onRun: () => terminal.submit(),
 });
 phoneScreen.addEventListener('change', applyInputMode);
+// The style shows the notice on a phone held sideways; once dismissed it stays away until the page is loaded again.
+document.getElementById('rotate-dismiss').addEventListener('click', () => {
+  document.getElementById('rotate-notice').hidden = true;
+});
 
 const tutor = createTutor(document.getElementById('tutor'), {
   onUndo() {
