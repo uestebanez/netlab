@@ -263,6 +263,9 @@ const STRINGS = {
     'topology.ttlExpired': 'TTL agotado',
     'topology.dropped': 'descartado',
     'topology.failed': 'fallo',
+    'topology.lookupVia': 'se lo daría a {ip}',
+    'topology.lookupDirect': 'entrega directa',
+    'topology.lookupLocal': 'es esta misma máquina',
   },
   en: {
     'app.title': 'netlab - learn IP routing',
@@ -507,6 +510,9 @@ const STRINGS = {
     'topology.ttlExpired': 'TTL expired',
     'topology.dropped': 'dropped',
     'topology.failed': 'failed',
+    'topology.lookupVia': 'would hand it to {ip}',
+    'topology.lookupDirect': 'direct delivery',
+    'topology.lookupLocal': 'this very machine',
   },
 };
 

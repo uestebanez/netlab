@@ -11,12 +11,15 @@ import { findHostByIp, ping } from '../engine/network.js';
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
- * @property {string} type - "clear" (empty the console), "mutate" (routes or forwarding changed), "animate" (draw a packet path), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
+ * @property {string} type - "clear" (empty the console), "mutate" (routes or forwarding changed), "animate" (draw a packet path), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
  * @property {string} [command] - For "mutate": "add", "del", "replace" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "ping", "ssh" or "exit".
  * @property {number[]} [lines] - For "dim": positions of those lines in the output, from 0.
  * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
  * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
- * @property {string} [host] - For "session" with action "push": name of the host entered.
+ * @property {string} [host] - For "session" with action "push": name of the host entered. For "lookup": host whose table was read.
+ * @property {boolean} [local] - For "lookup": true when the destination is an address of that same host.
+ * @property {string|null} [dev] - For "lookup": interface the packet would leave through, or null when there is no route or it is local.
+ * @property {string|null} [via] - For "lookup": gateway it would be handed to (IP text), or null when there is none.
  * @property {string} [ip] - For "session" with action "push": address used to enter it (IP text), shown later by `exit`.
  * @property {import('../engine/network.js').TraceResult} [request] - For "animate": request path.
  * @property {import('../engine/network.js').TraceResult|null} [reply] - For "animate": reply path, if any.

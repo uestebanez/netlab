@@ -11,7 +11,7 @@
     },
     {
       "title": "Look at the drawing",
-      "body": "<p>Every time you use this command, the drawing animates the path the packet would take: to B it goes straight along the cable, and to S it goes through R1. (The game draws this to help you; the real command only prints text.)</p><p>Ask about both addresses: <code>ip route get 10.0.1.20</code> and <code>ip route get 10.0.2.20</code>, and compare the answers.</p>"
+      "body": "<p>No packet moves when you use this command. The drawing only points out what A has decided: which interface the packet would leave through and who A would hand it to. (The arrow is the game helping you; the real command only prints text.)</p><p>It is A's decision and nothing more. What R1 does next is not shown, because A does not know it.</p><p>Ask about both addresses: <code>ip route get 10.0.1.20</code> and <code>ip route get 10.0.2.20</code>, and compare the answers.</p>"
     }
   ],
   "goalText": [

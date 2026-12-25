@@ -13,6 +13,8 @@ const VIEW_HEIGHT = 400;
 /** Distance from the edge of a figure to the baseline of its name and of the line under it. */
 const NAME_GAP = 20;
 const KIND_GAP = 33;
+/** Length of the head of the arrow of a lookup. */
+const ARROW_SIZE = 12;
 
 /** String key of the label shown at the point where a packet stops, by trace outcome. */
 const FAILURE_KEYS = {
@@ -103,7 +105,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, relabel: function(Object): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -115,8 +117,10 @@ export function createTopology(root) {
   let hostGroups = {};
   /** Translatable texts of each host. */
   let hostTexts = [];
-  /** Failure mark on screen, kept so it can be redrawn in another language (null when there is none). */
-  let failure = null;
+  /** Mark with text on screen, with the function that draws it again in another language (null when there is none). */
+  let mark = null;
+  /** Whether that mark is the answer of a lookup. */
+  let lookupShown = false;
   let runToken = 0;
 
   /**
@@ -124,7 +128,8 @@ export function createTopology(root) {
    * @returns {void}
    */
   function clearOverlay() {
-    failure = null;
+    mark = null;
+    lookupShown = false;
     if (overlay !== null) {
       overlay.textContent = '';
     }
@@ -275,10 +280,10 @@ export function createTopology(root) {
       kind.textContent = t(kindKey(shape, forward));
       caption.textContent = t('topology.console');
     }
-    if (failure !== null) {
-      const { hostName, outcome, mark } = failure;
-      mark.remove();
-      showFailure(hostName, outcome);
+    if (mark !== null) {
+      const { group, redraw } = mark;
+      group.remove();
+      redraw();
     }
   }
 
@@ -383,18 +388,93 @@ export function createTopology(root) {
    */
   function showFailure(hostName, outcome) {
     const text = t(FAILURE_KEYS[outcome] || 'topology.failed');
+    const { group, left, y } = drawPill(hostName, text, 'failure', 28);
+    group.append(svgEl('text', { x: left + 16, y: y + 5, 'text-anchor': 'middle', class: 'failure-cross' }, '✕'));
+    mark = { group, redraw: () => showFailure(hostName, outcome) };
+  }
+
+  /**
+   * Draws a rounded label next to a machine, inside the drawing.
+   * @param {string} hostName - Machine the label belongs to.
+   * @param {string} text - Text of the label.
+   * @param {string} kind - Prefix of its CSS classes ("failure" or "lookup").
+   * @param {number} indent - Space before the text.
+   * @param {boolean} [beside] - Put it at one side of the machine, because something leaves it upwards.
+   * @returns {{group: SVGElement, left: number, y: number}} The label, its left edge and the height of its centre.
+   */
+  function drawPill(hostName, text, kind, indent, beside = false) {
     const pos = hostPos[hostName];
     const { half, nameAbove } = hostBoxes[hostName];
-    const width = text.length * 6.4 + 34;
+    const width = text.length * 6.4 + indent + 6;
+    let left = Math.max(4, Math.min(VIEW_WIDTH - width - 4, pos[0] - width / 2));
     // Over the machine, clear of its name; under it when there is no room.
     const over = pos[1] - half[1] - 22 - (nameAbove ? KIND_GAP : 0);
-    const y = over >= 14 ? over : pos[1] + half[1] + 20 + (nameAbove ? 0 : KIND_GAP);
-    const group = svgEl('g', { class: 'failure-mark' });
-    group.append(svgEl('rect', { x: pos[0] - width / 2, y: y - 12, width, height: 24, rx: 12, class: 'failure-pill' }));
-    group.append(svgEl('text', { x: pos[0] - width / 2 + 16, y: y + 5, 'text-anchor': 'middle', class: 'failure-cross' }, '✕'));
-    group.append(svgEl('text', { x: pos[0] - width / 2 + 28, y: y + 4, 'text-anchor': 'start', class: 'failure-text' }, text));
+    let y = over >= 14 ? over : pos[1] + half[1] + 20 + (nameAbove ? 0 : KIND_GAP);
+    if (beside) {
+      const right = pos[0] + half[0] + 12;
+      left = right + width + 4 <= VIEW_WIDTH ? right : pos[0] - half[0] - 12 - width;
+      y = pos[1];
+    }
+    const group = svgEl('g', { class: `${kind}-mark` });
+    group.append(svgEl('rect', { x: left, y: y - 12, width, height: 24, rx: 12, class: `${kind}-pill` }));
+    group.append(svgEl('text', { x: left + indent, y: y + 4, 'text-anchor': 'start', class: `${kind}-text` }, text));
     overlay.append(group);
-    failure = { hostName, outcome, mark: group };
+    return { group, left, y };
+  }
+
+  /**
+   * Shows which way a machine would send a packet, as its own table says. Nothing travels: the arrow stops at the
+   * cable, because the machine does not know whether anybody is there to take the packet.
+   * @param {{host: string, local: boolean, dev: (string|null), via: (string|null)}} effect - The "lookup" effect.
+   * @returns {void}
+   */
+  function showLookup(effect) {
+    clearAnimation();
+    drawLookup(effect);
+  }
+
+  /**
+   * Draws the arrow and the label of a lookup.
+   * @param {{host: string, local: boolean, dev: (string|null), via: (string|null)}} effect - The "lookup" effect.
+   * @returns {void}
+   */
+  function drawLookup(effect) {
+    lookupShown = true;
+    if (effect.dev === null && !effect.local) {
+      showFailure(effect.host, 'net_unreachable_local');
+      return;
+    }
+    let text = t('topology.lookupLocal');
+    if (!effect.local) {
+      text = effect.via === null ? t('topology.lookupDirect') : t('topology.lookupVia', { ip: effect.via });
+    }
+    const end = anchors[`${effect.host}/${effect.dev}`];
+    const [x, y] = hostPos[effect.host];
+    const upwards = end !== undefined && y - end[1] > Math.abs(end[0] - x);
+    const { group } = drawPill(effect.host, text, 'lookup', 14, upwards);
+    if (end !== undefined) {
+      const start = boxEdge(hostPos[effect.host], hostBoxes[effect.host].half, end);
+      const length = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
+      const [ux, uy] = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
+      const base = [end[0] - ux * ARROW_SIZE, end[1] - uy * ARROW_SIZE];
+      const side = ARROW_SIZE / 2;
+      const head = [end, [base[0] - uy * side, base[1] + ux * side], [base[0] + uy * side, base[1] - ux * side]];
+      group.append(
+        svgEl('line', { x1: start[0], y1: start[1], x2: base[0], y2: base[1], class: 'lookup-arrow' }),
+        svgEl('polygon', { points: head.map((point) => point.join(',')).join(' '), class: 'lookup-head' }),
+      );
+    }
+    mark = { group, redraw: () => drawLookup(effect) };
+  }
+
+  /**
+   * Removes the answer of a lookup, if it is on screen.
+   * @returns {void}
+   */
+  function clearLookup() {
+    if (lookupShown) {
+      clearOverlay();
+    }
   }
 
   /**
@@ -438,7 +518,7 @@ export function createTopology(root) {
    */
 
   /**
-   * Animates the packet path of a command (ping, ip route get or ssh).
+   * Animates the packet path of a command (ping, tracert or ssh).
    * @param {{request: import('../engine/network.js').TraceResult, reply: (import('../engine/network.js').TraceResult|null)}} effect - The "animate" effect.
    * @param {{requestOnly?: boolean, onEvent?: function(PacketEvent): void}} [options] - Set requestOnly to play only the way to the
    *   destination, without marking it as reached (a successful ssh: the console highlight moves there instead). onEvent is
@@ -462,5 +542,5 @@ export function createTopology(root) {
     await playTrace(effect.reply, 'reply', token, true, notify);
   }
 
-  return { render, animate, clearAnimation, setConsoleHost, setRouters, relabel };
+  return { render, animate, clearAnimation, setConsoleHost, setRouters, showLookup, clearLookup, relabel };
 }

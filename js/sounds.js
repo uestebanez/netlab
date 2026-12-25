@@ -10,8 +10,8 @@ const VOLUME = 0.3;
 const WATER_SECONDS = 3.5;
 
 /**
- * Name of an effect: a ping or ip route get leaves (sonar), its reply comes back (echo), a packet is lost, a table
- * is listed, ssh calls a machine, gets in or fails, a level is solved.
+ * Name of an effect: a ping leaves (sonar), its reply comes back (echo), a packet is lost, a table
+ * is read, ssh calls a machine, gets in or fails, a level is solved.
  * @typedef {'sent'|'returned'|'lost'|'listed'|'dialing'|'connected'|'refused'|'solved'} SoundName
  */
 

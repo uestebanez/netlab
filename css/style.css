@@ -658,6 +658,29 @@ html[data-system="windows"] .console-out:not(.note) {
   fill: #ffd3d8;
 }
 
+/* Which way a machine would send a packet (ip route get): an answer read from its table, so nothing moves. */
+.lookup-pill {
+  fill: #2a2606;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+}
+
+.lookup-text {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: #fff7b0;
+}
+
+.lookup-arrow {
+  stroke: var(--signal);
+  stroke-width: 3.5;
+}
+
+.lookup-head {
+  fill: var(--signal);
+}
+
 /* ---------- tutor ---------- */
 
 .tutor-head {

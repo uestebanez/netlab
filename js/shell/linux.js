@@ -22,7 +22,6 @@ import {
   addRoute,
   delRoute,
   sortedRoutes,
-  trace,
   ping,
   isForwarding,
   setForwarding,
@@ -377,7 +376,8 @@ function routeChange(verb, args, ctx) {
 }
 
 /**
- * Handles `ip route get <ip>`.
+ * Handles `ip route get <ip>`. It only reads the table of this machine: nothing is sent, so the drawing gets a "lookup"
+ * with what the command knows and not the path of a packet.
  * @param {string[]} args - Arguments after "get".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
@@ -392,17 +392,23 @@ function routeGet(args, ctx) {
     return result(`Error: inet address is expected rather than "${rest[0]}".`);
   }
   const host = getHost(ctx.network, ctx.hostName);
-  const request = trace(ctx.network, ctx.hostName, dstIp);
   const dstText = formatIp(dstIp);
+  const local = isLocalAddress(host, dstIp);
+  const route = local ? null : lookupRoute(host, dstIp);
   const effects = [
-    { type: 'animate', request, reply: null, ok: request.outcome === 'delivered' },
+    {
+      type: 'lookup',
+      host: ctx.hostName,
+      local,
+      dev: route === null ? null : route.dev,
+      via: route === null || route.via === null ? null : formatIp(route.via),
+    },
     { type: 'ran', command: 'ip-route-get', dst: dstText },
   ];
-  if (isLocalAddress(host, dstIp)) {
+  if (local) {
     const lines = [`local ${dstText} dev lo src ${dstText} uid 0`, '    cache <local>'];
     return result(lines.join('\n'), effects);
   }
-  const route = lookupRoute(host, dstIp);
   if (route === null) {
     return result('RTNETLINK answers: Network is unreachable', effects);
   }

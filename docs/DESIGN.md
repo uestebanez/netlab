@@ -310,9 +310,12 @@ broken, so it can be true from the start without looking like progress.
 - Topology: SVG. Segments are horizontal or vertical bars labelled with the subnet; hosts are figures
   connected to their segments, each link labelled with interface name and IP. Positions come from the level
   file (`pos`, segment `from`/`to` coordinates) — no auto-layout in v1. The console host is highlighted.
-- Packet animation after `ping` and `ip route get`: a dot travels hop by hop along the request path
+- Packet animation after `ping`, `tracert` and `ssh`: a dot travels hop by hop along the request path
   (and back along the reply path for a successful ping). On failure it stops at the failing hop with a red
   mark and a short label (e.g. "ARP sin respuesta", "sin ruta").
+- `ip route get` sends nothing, so nothing travels: a yellow arrow goes from the machine to the cable of its outgoing
+  interface, with a label ("se lo daría a 10.0.1.1", "entrega directa", "sin ruta"). The neighbour is not marked, because
+  the command does not know whether it exists. Any change of routes or forwarding removes the arrow.
 - Tutor: intro shown as paged cards (Anterior / Siguiente / ¡A jugar!), then the goal list with a tick per
   goal that is currently met; outro card on win.
 - Top bar: brand and level tabs on the first row, the location (level title and clickable dots) on the second.
@@ -337,10 +340,10 @@ broken, so it can be true from the start without looking like progress.
   emblem is added to the `MACHINES` table; any other new host is drawn as a router (`forward`) or a plain server.
 - The name goes under the figure. `"nameSide": "top"` on a host puts it above (when a link leaves downwards) and
   `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
-- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `ip route get` sound like a submarine sonar
+- Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` and `tracert` sound like a submarine sonar
   when the packet leaves (a tone in a long reverberation). A weaker echo sounds when the reply of a ping arrives. When a
-  packet is lost there is no echo: the sonar stops dead, with a short low note. Listing routes or interfaces (`ip
-  route`, `ip addr` and their Windows versions) plays an electronic readout of less than half a second. `ssh` chirps
+  packet is lost there is no echo: the sonar stops dead, with a short low note. Reading routes or interfaces (`ip
+  route`, `ip route get`, `ip addr` and the Windows versions) plays an electronic readout of less than half a second. `ssh` chirps
   like two machines greeting each other while its packet travels, then a rising tone when it gets in or two dry pulses
   when it fails. Solving a level plays three notes. The speaker button of the top bar switches the sound; it starts on
   and the choice is stored in `netlab.sound.v1`.

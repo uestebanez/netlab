@@ -51,7 +51,7 @@
     },
     {
       "title": "Mira el dibujo",
-      "body": "<p>Cada vez que usas este comando, el dibujo anima el camino que seguiría el paquete: hacia B va directo por el cable, y hacia S pasa por R1. (El juego lo dibuja para ayudarte; el comando real solo imprime texto.)</p><p>Haz la pregunta para las dos direcciones: <code>ip route get 10.0.1.20</code> y <code>ip route get 10.0.2.20</code>, y compara las respuestas.</p>"
+      "body": "<p>Al usar este comando no se mueve ningún paquete. El dibujo solo señala lo que A ha decidido: por qué interfaz saldría y a quién se lo entregaría. (La flecha es una ayuda del juego; el comando real solo imprime texto.)</p><p>Es la decisión de A y nada más. Lo que haga después R1 no aparece, porque A no lo sabe.</p><p>Haz la pregunta para las dos direcciones: <code>ip route get 10.0.1.20</code> y <code>ip route get 10.0.2.20</code>, y compara las respuestas.</p>"
     }
   ],
   "goals": [

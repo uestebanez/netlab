@@ -25,9 +25,9 @@ import {
   overlayStory,
 } from './i18n.js';
 
-/** Commands that print a table, as the shells report them in both systems. */
-const LISTING_COMMANDS = ['ip-addr', 'ip-route-show'];
-/** What sounds when something happens to the packet of a ping (or ip route get) and to the one of an ssh. */
+/** Commands that only read the machine they run on, as the shells report them in both systems. */
+const LISTING_COMMANDS = ['ip-addr', 'ip-route-show', 'ip-route-get'];
+/** What sounds when something happens to the packet of a ping (or tracert) and to the one of an ssh. */
 const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'lost' };
 const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'refused' };
 /** Pause between the sound of a command and the one of a solved level, in milliseconds. */
@@ -88,6 +88,11 @@ function handleCommand(line) {
     } else if (effect.type === 'ran' && LISTING_COMMANDS.includes(effect.command)) {
       playSound('listed');
       animation = new Promise((resolve) => setTimeout(resolve, SOUND_PAUSE));
+    } else if (effect.type === 'lookup') {
+      topology.showLookup(effect);
+    } else if (effect.type === 'mutate') {
+      // What a table answered before the change may no longer be true.
+      topology.clearLookup();
     } else if (effect.type === 'animate') {
       if (entering) {
         pendingHostMoves += 1;
@@ -116,6 +121,7 @@ const terminal = createConsole(document.getElementById('console'), { getPrompt: 
 
 const tutor = createTutor(document.getElementById('tutor'), {
   onUndo() {
+    topology.clearLookup();
     applyView(game.undo());
   },
   onReset() {
