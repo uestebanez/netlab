@@ -13,6 +13,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const CORPORATE_HOST = 'hk-nodo';
 /** Space between a machine and its tooltip, and between the tooltip and the edge of the window, in pixels. */
 const TIP_GAP = 8;
+/** Space over the first machine drawn and under the last one, in viewBox units. */
+const MAP_MARGIN = 20;
 
 /**
  * Map file contents.
@@ -95,6 +97,30 @@ function createLegend(map, isRevealed, isDown) {
 }
 
 /**
+ * Tells how tall the box of a machine is.
+ * @param {{kind: string}} node - Machine of the map.
+ * @returns {number} Height in viewBox units.
+ */
+function nodeHeight(node) {
+  return node.kind === 'server' ? 40 : 44;
+}
+
+/**
+ * Finds the rows of the drawing that hold something, so the places kept for later levels leave no blank band
+ * at the top or at the bottom.
+ * @param {ColonyMap} map - Map with only the machines and cables being drawn.
+ * @returns {{top: number, height: number}} First row and height, with a margin, in viewBox units.
+ */
+function visibleRows(map) {
+  const rows = [
+    ...map.nodes.flatMap((node) => [node.y, node.y + nodeHeight(node)]),
+    ...map.lines.flatMap((line) => line.points.map(([, y]) => y)),
+  ];
+  const top = Math.max(0, Math.min(...rows) - MAP_MARGIN);
+  return { top, height: Math.min(map.height, Math.max(...rows) + MAP_MARGIN) - top };
+}
+
+/**
  * Shows the map overlay until the player closes it.
  * @param {{map: ColonyMap, levels: Object[], solved: Object<string, *>, groupId: string, onClose: function(): void}} data - map: the
  *   map file; levels: the level files to show, in play order (they decide what is drawn and hold the logs);
@@ -141,7 +167,8 @@ export function showMap(data) {
   panel.append(head);
 
   const drawing = el('div', 'map-drawing');
-  const svg = svgEl('svg', { viewBox: `0 0 ${map.width} ${map.height}`, class: 'map-svg', role: 'img', 'aria-label': map.title });
+  const { top, height: drawnHeight } = visibleRows(map);
+  const svg = svgEl('svg', { viewBox: `0 ${top} ${map.width} ${drawnHeight}`, class: 'map-svg', role: 'img', 'aria-label': map.title });
   for (const line of map.lines) {
     const classes = ['map-line', line.kind ? `map-line-${line.kind}` : '', isRevealed(line) ? '' : 'unknown', isDown(line) ? 'down' : ''];
     svg.append(svgEl('polyline', {
@@ -212,7 +239,7 @@ export function showMap(data) {
 
   for (const node of map.nodes) {
     const known = isRevealed(node);
-    const height = node.kind === 'server' ? 40 : 44;
+    const height = nodeHeight(node);
     const hasLog = known && logsByHost[node.name] !== undefined;
     const classes = ['map-node', `map-${node.kind}`, known ? 'known' : 'unknown', isDown(node) ? 'down' : ''];
     const group = svgEl('g', { class: classes.filter(Boolean).join(' ') });

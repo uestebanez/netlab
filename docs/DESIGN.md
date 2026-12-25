@@ -360,7 +360,7 @@ broken, so it can be true from the start without looking like progress.
   colony (`levels/map.json`, one file for every group, so nothing discovered is lost when a new level starts). Every
   node, cable and label lists the level ids that reveal it (`revealedBy`); a solved level reveals every machine it
   shows. Unrevealed machines are dashed "???" boxes and unrevealed cables are dashed, with no addresses. What belongs
-  only to groups after the current one is not drawn at all until it is solved.
+  only to groups after the current one is not drawn at all until it is solved, and the drawing is cropped to the rows in use.
   `downIn` lists the group ids in whose story a machine or a cable is switched off: dashed red box, "caído" / "down", faded
   red cables. Each machine has a description (`about`), shown next to it on hover or keyboard focus. Clicking a machine
   keeps its description in the box under the drawing, with its log if it was recovered (marked "registro"). The colour
