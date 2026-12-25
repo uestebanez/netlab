@@ -16,7 +16,7 @@ const ENLARGED_SCALE = 1.05;
  * Creates the phone controls of the diagram inside its panel.
  * @param {HTMLElement} panel - Panel that holds the diagram and receives the buttons.
  * @param {HTMLElement} drawing - Element inside the panel where ui/topology.js puts the SVG.
- * @returns {{setCompact: function(boolean): void, relabel: function(): void}} View controller.
+ * @returns {{setCompact: function(boolean): void, refit: function(): void, relabel: function(): void}} View controller.
  */
 export function createDrawingView(panel, drawing) {
   let compact = false;
@@ -89,6 +89,31 @@ export function createDrawingView(panel, drawing) {
   }
 
   /**
+   * Moves under the cable each address that would be written over another one. Only the fitted view
+   * needs it: its addresses are larger than the drawing was made for.
+   * @param {SVGSVGElement} svg - The drawing.
+   * @returns {void}
+   */
+  function separateAddresses(svg) {
+    const labels = [...svg.querySelectorAll('.link-ip')];
+    labels.forEach((label) => label.classList.remove('lowered'));
+    if (!compact || folded || enlarged) {
+      return;
+    }
+    const kept = [];
+    for (const label of labels) {
+      const box = label.getBBox();
+      const collides = kept.some((other) => box.x < other.x + other.width && other.x < box.x + box.width
+        && box.y < other.y + other.height && other.y < box.y + box.height);
+      if (collides) {
+        label.classList.add('lowered');
+      } else {
+        kept.push(box);
+      }
+    }
+  }
+
+  /**
    * Scrolls the enlarged drawing to the machine the terminal is on.
    * @returns {void}
    */
@@ -116,6 +141,7 @@ export function createDrawingView(panel, drawing) {
     }
     fullViewBox ??= svg.getAttribute('viewBox');
     svg.removeAttribute('style');
+    separateAddresses(svg);
     if (!compact) {
       svg.setAttribute('viewBox', fullViewBox);
     } else if (!folded) {
@@ -152,6 +178,12 @@ export function createDrawingView(panel, drawing) {
       enlarged = false;
       update();
     },
+
+    /**
+     * Crops the drawing again, keeping it enlarged or not. Call it when machines appear or disappear.
+     * @returns {void}
+     */
+    refit: update,
     relabel,
   };
 }

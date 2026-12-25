@@ -77,6 +77,7 @@ setLanguage(loadStoredLanguage());
  * @returns {import('./ui/console.js').CommandResponse} What the console must print.
  */
 function handleCommand(line) {
+  const hiddenBefore = currentView.hiddenHosts.length;
   const outcome = game.run(line);
   // The addresses of the help are made-up examples.
   if (line.trim() !== 'help') {
@@ -136,6 +137,9 @@ function handleCommand(line) {
     }
   }
   applyView(outcome.view);
+  if (outcome.view.hiddenHosts.length !== hiddenBefore) {
+    animation.then(() => drawingView.refit());
+  }
   if (outcome.view.justSolved) {
     animation.then(() => {
       playSound('solved');
@@ -176,6 +180,7 @@ const tutor = createTutor(document.getElementById('tutor'), {
     topology.clearAnimation();
     seenOutput = [];
     applyView(game.reset(), { resetTutor: true });
+    drawingView.refit();
     terminal.reset(bannerFor(game.getView().level));
     keypad.clear();
   },
@@ -224,7 +229,7 @@ function applySystemLook() {
 
 /**
  * Lists what the keypad can offer: only addresses already in sight (network diagram, goal and answers of
- * the terminal), so it never gives away one that is still to be found.
+ * the terminal), so it never gives away one that is still to be found, such as those of a "???" machine.
  * @returns {import('./ui/command-tree.js').CommandContext} Addresses and interfaces on offer.
  */
 function keypadContext() {
@@ -232,9 +237,12 @@ function keypadContext() {
     return { addresses: [], devices: [] };
   }
   const { hosts } = currentView.network;
+  const known = shownLevel.hosts.filter((host) => !currentView.hiddenHosts.includes(host.name));
+  const links = known.flatMap((host) => host.interfaces.map((iface) => iface.segment));
   const drawn = [
-    ...shownLevel.segments.map((segment) => segment.label),
-    ...shownLevel.hosts.flatMap((host) => host.interfaces.map((iface) => iface.address)),
+    // As in the drawing: a segment has no label while every machine on it is hidden.
+    ...shownLevel.segments.filter((segment) => links.includes(segment.id)).map((segment) => segment.label),
+    ...known.flatMap((host) => host.interfaces.map((iface) => iface.address)),
   ];
   return {
     addresses: findAddresses([...drawn, ...shownLevel.goalText, ...seenOutput]),

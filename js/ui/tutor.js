@@ -142,7 +142,7 @@ export function createTutor(root, handlers) {
     handlers.onAfterAction();
   });
   goalButton.classList.add('tutor-goal-button');
-  const returnButton = button('', 'btn btn-primary', () => run(handlers.onReturn));
+  const returnButton = button('', 'btn btn-primary tutor-return', () => run(handlers.onReturn));
   actions.append(returnButton, hintButton, undoButton, resetButton, goalButton, introButton);
 
   /**
@@ -157,7 +157,10 @@ export function createTutor(root, handlers) {
     // The style shows the short name on phones, where all the buttons share one row.
     introButton.replaceChildren(el('span', 'label-full', t('tutor.intro')), el('span', 'label-short', t('tutor.introShort')));
     returnButton.hidden = returnTitle === null;
-    returnButton.textContent = returnTitle === null ? '' : t('tutor.returnTo', { title: returnTitle });
+    returnButton.replaceChildren(
+      el('span', 'label-full', returnTitle === null ? '' : t('tutor.returnTo', { title: returnTitle })),
+      el('span', 'label-short', t('tutor.returnShort')),
+    );
   }
   labelActions();
 
@@ -439,7 +442,10 @@ export function createTutor(root, handlers) {
       handlers.onAfterAction();
     }));
     if (returnTitle !== null) {
-      pager.append(button(t('tutor.returnTo', { title: returnTitle }), 'btn btn-primary', () => run(handlers.onReturn)));
+      pager.append(button(t('tutor.returnTo', { title: returnTitle }), 'btn btn-primary', () => {
+        closeResult();
+        run(handlers.onReturn);
+      }));
     } else if (nextOpen) {
       const nextLabel = t(training ? 'tutor.nextStep' : 'tutor.nextChallenge');
       const label = outro.groupComplete ? t('tutor.skipTo', { tab: outro.nextGroupTab }) : nextLabel;

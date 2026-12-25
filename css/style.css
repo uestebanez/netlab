@@ -2015,6 +2015,19 @@ html[lang="en"] .flag-uk {
   border-top: 1px solid var(--paper-edge);
 }
 
+/* The way on is always in sight, however long the card is. */
+.one-screen .tutor-body > .card > .card-pager {
+  position: sticky;
+  bottom: -8px;
+  padding: 6px 0;
+  background: var(--paper);
+}
+
+/* The question before leaving scrolls into sight above those buttons, not behind them. */
+.one-screen .card-warning {
+  scroll-margin-bottom: 60px;
+}
+
 /* While playing: the goal takes little, and each button is where it is needed. */
 .one-screen .tutor[data-view="goal"] {
   max-height: 26dvh;
@@ -2026,8 +2039,13 @@ html[lang="en"] .flag-uk {
   display: none;
 }
 
-.one-screen .tutor:not([data-view="goal"]) .tutor-actions .btn:not(.tutor-goal-button) {
+.one-screen .tutor:not([data-view="goal"]) .tutor-actions .btn:not(.tutor-goal-button, .tutor-return) {
   display: none;
+}
+
+/* On a visit to the Academia there is one button more, so they take a row of their own. */
+.one-screen .tutor[data-view="goal"]:has(.tutor-return:not([hidden])) .tutor-actions {
+  grid-area: 2 / 1 / auto / -1;
 }
 
 /* While reading the introduction there is nothing to type: the card takes the room of the terminal. */
@@ -2155,6 +2173,10 @@ html[lang="en"] .flag-uk {
 .one-screen .pane-topology:not(.enlarged) .link-ip,
 .one-screen .pane-topology:not(.enlarged) .console-caption {
   font-size: 15px;
+}
+
+.one-screen .link-ip.lowered {
+  transform: translateY(23px);
 }
 
 .one-screen .folded {
