@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Si hay alguien, tiene que comer",
+      "body": "<p>La única sala caliente es el refugio. Una sala caliente no demuestra que haya nadie dentro, pero la despensa sí puede hacerlo.</p><p><b>viveres-srv</b> (10.40.3.20) lleva la cuenta de las reservas de comida: lo que entra y lo que sale. Has pedido sus últimas salidas y no llegan.</p><p>Prueba <code>ping 10.40.3.20</code>. Esta vez no hay silencio, alguien contesta: <code>TTL expirado en tránsito</code>.</p>"
+    },
+    {
+      "title": "El contador de cada paquete",
+      "body": "<p>Cada paquete lleva un número: el <b>TTL</b> (<i>time to live</i>, «tiempo de vida»). A pesar del nombre, no mide tiempo: cuenta los routers que le quedan por cruzar.</p><p>Cada router que lo reenvía le resta uno. El que lo deja en cero tira el paquete y avisa a quien lo envió.</p><p><b>Analogía:</b> un bono de transporte. Cada router pica un viaje y, cuando se acaban, te hacen bajar.</p><p>En Windows el contador empieza en 128. En el dibujo lo verás junto al paquete.</p>"
+    },
+    {
+      "title": "Dar vueltas",
+      "body": "<p>El camino hasta la despensa es corto, así que el contador no debería agotarse. Si se agota, es que el paquete está dando vueltas: un router se lo entrega a otro, y ese otro se lo devuelve. Eso es un <b>bucle</b>.</p><p>Sin el TTL, el paquete giraría para siempre y cada paquete nuevo se sumaría a los anteriores, hasta llenar el cable.</p><p>Usa <code>tracert 10.40.3.20</code> y fíjate en qué máquinas se repiten.</p>"
+    },
+    {
+      "title": "Quién se equivoca",
+      "body": "<p>En un bucle cada router cree que el otro sabe el camino. Uno de los dos acierta. El otro no conoce el destino y lo manda por su ruta por defecto, de vuelta a donde vino.</p><p>Entra en los dos y pregúntate en cada uno: <i>«¿a quién entrega lo que va a 10.40.3.20? ¿Ese vecino está más cerca de la despensa?»</i>. La respuesta está en su tabla, con <code>route print</code>. Compáralo con el dibujo.</p>"
+    }
+  ],
+  "hint": "tracert 10.40.3.20 repite 10.0.1.3 (rt-habitat) y 10.0.3.3 (rt-servicios). rt-habitat acierta: la despensa está detrás de rt-servicios. Pero rt-servicios no tiene ninguna ruta para 10.40.3.0 y la devuelve por su ruta por defecto (0.0.0.0). Entra en él (ssh 10.0.3.3) y añade la que falta. En el dibujo, ¿qué router vecino suyo lleva a la despensa?",
+  "outro": "<p>Si dos máquinas se repiten en <code>tracert</code>, hay un bucle: se pasan el mismo paquete hasta que se agota su TTL. Busca cuál de las dos no conoce el destino y dale la ruta que le falta.</p>"
+}

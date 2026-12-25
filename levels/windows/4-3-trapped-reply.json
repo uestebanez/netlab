@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "Alguien ha tocado algo",
+      "body": "<p>Alguien se lleva raciones cada día y solo hay una sala caliente. Es hora de llamar al refugio. Su servidor es <b>refugio-srv</b> (10.40.2.20).</p><p>La llamada suena y nadie contesta. Y hay algo más: la calefacción y la despensa, que hace un momento respondían, también se han quedado calladas. Tú no has cambiado nada.</p><p>Prueba <code>ping 10.40.2.20</code> y sigue el camino como en «Sin plano».</p>"
+    },
+    {
+      "title": "Ir y volver son dos viajes",
+      "body": "<p>La respuesta no vuelve sobre los pasos de tu paquete. Es un paquete nuevo, y cada router decide por dónde mandarlo con su propia tabla. La vuelta puede ir por otras máquinas que la ida.</p><p><b>Analogía:</b> llegas a un sitio por una calle y, para volver, sigues los carteles. Los carteles pueden llevarte por otra.</p><p>Por eso no basta con que un router tenga ruta de vuelta: también importa a quién se la entrega, y qué hace ese vecino después.</p>"
+    },
+    {
+      "title": "Mirar desde el otro extremo",
+      "body": "<p>Desde tu terminal, <code>tracert</code> solo enseña el camino de ida. Si lo que se pierde es la respuesta, no verás dónde.</p><p>Para ver la vuelta, ponte en su lugar: entra en la máquina que contesta, saltando de router en router, y lanza desde allí <code>tracert 10.0.1.10</code>, hacia tu terminal.</p><p>Con lo que veas, mira la tabla de las máquinas que aparezcan.</p>"
+    }
+  ],
+  "hint": "La ida funciona: lo que se pierde es la respuesta. Entra en rt-habitat (10.0.1.3), de ahí salta a 10.0.3.4 y de ahí a 10.40.2.20. Lanza tracert 10.0.1.10: rt-refugio (10.40.2.1) y rt-servicios (10.0.3.3) se repiten. Mira con route print a quién entrega cada uno lo que va a 10.0.1.0. El único que está conectado al muelle es rt-habitat, y desde el hábitat se llega a él por 10.0.3.2. Basta con corregir uno de los dos.",
+  "outro": "<p>La ida y la vuelta son caminos distintos. Si la ida está bien y no hay respuesta, haz <code>tracert</code> desde la máquina que contesta: ahí se ve dónde queda atrapada.</p>"
+}

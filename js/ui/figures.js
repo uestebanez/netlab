@@ -41,6 +41,9 @@ const MACHINES = {
   'invernadero-srv': { emblem: 'plant' },
   'energia-srv': { emblem: 'bolt' },
   'esclusa-srv': { emblem: 'door' },
+  'clima-srv': { emblem: 'thermometer' },
+  'viveres-srv': { emblem: 'can' },
+  'refugio-srv': { emblem: 'shield' },
 };
 
 /** Line drawing of each emblem, inside x -15..15 and y -37..-6 of the server outline. */
@@ -59,6 +62,9 @@ const EMBLEMS = {
   drill: 'M-8 -36H8V-27H-8ZM-6 -27L0 -6L6 -27M-5 -21L4 -19M-3 -15L2 -13',
   plant: 'M0 -7V-24M0 -19Q-13 -19 -13 -30Q0 -30 0 -19M0 -24Q1 -36 13 -36Q13 -24 0 -24',
   bolt: 'M4 -36L-10 -20H-1L-4 -7L10 -24H1Z',
+  thermometer: 'M-4 -33A4 4 0 0 1 4 -33V-19A7 7 0 1 1 -4 -19ZM0 -28V-12M8 -33H13M8 -27H13M8 -21H13',
+  can: 'M-9 -32Q0 -37 9 -32V-11Q0 -6 -9 -11ZM-9 -32Q0 -27 9 -32M-9 -25Q0 -20 9 -25M-9 -18Q0 -13 9 -18',
+  shield: 'M0 -37L12 -32V-21Q12 -11 0 -6Q-12 -11 -12 -21V-32ZM-4 -14V-24H4V-14',
   door: 'M-12 -36H12V-8H-12ZM0 -36V-8M-5 -23V-20M5 -23V-20',
 };
 

@@ -107,8 +107,21 @@
     {
       "id": "4",
       "tab": "Nivel 4",
-      "title": "Nivel 4",
-      "levels": []
+      "title": "Nivel 4: Explorar la red",
+      "levels": [
+        {
+          "id": "4-1-no-map",
+          "title": "Sin plano"
+        },
+        {
+          "id": "4-2-looping-packet",
+          "title": "El paquete que da vueltas"
+        },
+        {
+          "id": "4-3-trapped-reply",
+          "title": "La respuesta atrapada"
+        }
+      ]
     },
     {
       "id": "5",

@@ -1,0 +1,140 @@
+{
+  "id": "4-1-no-map",
+  "title": "Sin plano",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [165, 130],
+      "to": [165, 270]
+    },
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [380, 130],
+      "to": [380, 270]
+    },
+    {
+      "id": "clima",
+      "label": "10.40.1.0/24",
+      "from": [600, 130],
+      "to": [600, 270]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [55, 200],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [272, 200],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "10.40.1.0/24 via 10.0.3.3"
+      ]
+    },
+    {
+      "name": "rt-servicios",
+      "pos": [490, 200],
+      "forward": true,
+      "hidden": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.3/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.1.1/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": []
+    },
+    {
+      "name": "clima-srv",
+      "pos": [710, 200],
+      "forward": false,
+      "hidden": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.1.20/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.40.1.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Alguien gasta energía",
+      "body": "<p>El hábitat vuelve a tener energía y su consumo está subiendo. En la zona común no contestó nadie: ni al pase de lista ni a la megafonía. Pero algo está gastando energía más adentro.</p><p>La calefacción puede decirte dónde. Su panel, que guarda <b>clima-srv</b> (10.40.1.20), apunta qué salas están encendidas. Has pedido abrirlo y no responde.</p>"
+    },
+    {
+      "title": "Sin plano",
+      "body": "<p>Al hábitat se llegaba por el router principal, que sigue apagado. Al volver la energía ha despertado otra entrada: <b>rt-habitat</b> (10.0.1.3), su router de reserva. Tu terminal ya tiene una ruta que pasa por él.</p><p>De lo que hay detrás no tienes plano. En el dibujo, las cajas <b>???</b> son máquinas por descubrir. Sabrás cuál es cada una cuando te conteste o cuando entres en ella.</p><p>Prueba <code>ping 10.40.1.20</code>. Silencio. ¿En qué punto del camino se pierde?</p>"
+    },
+    {
+      "title": "Seguir el camino: traceroute",
+      "body": "<p><code>ip route get</code> te dice a qué vecino entregas el paquete. No sabe qué pasa después.</p><p><code>traceroute</code> envía paquetes de verdad y apunta quién contesta en cada <b>salto</b>, es decir, en cada paso de una máquina a la siguiente. Se escribe <code>traceroute 10.40.1.20</code> y contesta algo así:</p><p><code>1  rt-habitat (10.0.1.3)  0.412 ms  0.384 ms  0.401 ms</code></p><p><code>2  * * *</code></p><p>Un asterisco significa que nadie contestó. El primer salto con asteriscos es donde tienes que mirar.</p><p>¿Quieres verlo con más calma? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-7-traceroute\">la Academia, paso 7</button>.</p>"
+    },
+    {
+      "title": "Quién va después",
+      "body": "<p>Los asteriscos no dicen qué máquina calla ni por qué. Puede haberse perdido la ida o la vuelta.</p><p>Pero la última máquina que contestó tiene que saber a quién entrega el paquete. Entra en ella con <code>ssh</code> y mira su tabla con <code>ip route</code>: detrás de <code>via</code> tienes la dirección de la siguiente.</p><p>Después, salta a esa máquina desde donde estás. Así avanzas sin plano: de router en router.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.40.1.20"
+    }
+  ],
+  "goalText": [
+    "El panel necesita que muelle-term, tu terminal, llegue a clima-srv (10.40.1.20). Compruébalo con ping."
+  ],
+  "hint": "traceroute 10.40.1.20 enseña que contesta rt-habitat y después nadie. Entra en él (ssh 10.0.1.3) y mira con ip route a quién entrega lo que va a 10.40.1.0/24. Salta a ese router y mira su tabla: tus paquetes le llegan, pero ¿tiene alguna ruta para devolver las respuestas a tu red (10.0.1.0/24)?",
+  "task": {
+    "text": "Abriendo el panel de calefacción del hábitat",
+    "waiting": "el panel no responde",
+    "done": [
+      "Panel abierto",
+      "Calefacción encendida en una sola sala: el refugio"
+    ]
+  },
+  "logTitle": "Registro de la calefacción",
+  "logSource": "clima-srv",
+  "log": "Día 57: Alguien apaga la calefacción sala por sala, a mano. Solo deja una encendida.",
+  "outro": "<p><code>traceroute</code> te dice hasta dónde contestan. Si después solo hay asteriscos, la tabla de la última máquina que contestó te lleva a la siguiente, y allí buscas el fallo.</p>",
+  "optimal": 1
+}

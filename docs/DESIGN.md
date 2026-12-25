@@ -508,13 +508,13 @@ Concepts may still be retouched when each level is designed in detail.
 | 1 ✓ | The routing table: how a machine picks where to send a packet. | Arrival; the detour route made by `hk-protocolo-7`. |
 | 2 | The return path: the reply needs a route too. Moving between machines with `ssh`. | The colonists received HQ's messages, but their replies never left the colony. |
 | 3 ✓ | A machine as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
-| 4 | Exploring the network: discover what surrounds a machine (`ip neigh`, `nmap -sn`, `traceroute`, reading routers' tables); routing loops as one challenge. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
+| 4 ✓ | Exploring the network: follow a path nobody has drawn (`traceroute`, reading routers' tables); routing loops and the TTL. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
 | 5 | Designing the address plan: splitting a network into subnets, summarising routes. Weakest fit with the "type and watch" format; may be merged with another level. | Reconnecting isolated modules without address clashes. |
 | 6 | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
 | 7 | Routes that drop on purpose (`blackhole`, `prohibit`): find and remove them. | The quarantine was built with those routes; opening them reveals the final truth. |
 
-Notes: `nmap` is not installed by default on Linux; the level text must say the game provides it. `ip neigh`
-needs the engine to remember which neighbours each host has talked to (ARP cache). Optional idea, not decided:
+Notes: `nmap` is left for level 5. It is not installed by default on Linux; the level text must say the game provides
+it. `ip neigh` was dropped. Optional idea, not decided:
 let the colony map fill in as machines are discovered, not only when levels are solved.
 
 ## Level group 0 — "Academia"
@@ -702,7 +702,7 @@ Open thread for group 4: what is using power in the habitat.
    hk-nodo → 10.0.8.20 and `forwardingOff` esclusa-srv, so deleting a route elsewhere is not enough; constraint: ping
    muelle-term → 10.0.8.20, so turning off invernadero-srv is not the answer. Log: esclusa-srv, day 58.
 
-## Level group 4 — exploring the network (in design, nothing implemented)
+## Level group 4 — exploring the network (implemented)
 
 The three challenges are agreed with Unai (2026-12-25). The question of the group: who is using power in the habitat?
 
@@ -759,7 +759,10 @@ end.
 - Fault: a loop on the way back only. rt-refugio has `default via 10.0.3.3` (rt-servicios), and rt-servicios has
   `10.0.1.0/24 via 10.0.3.4`. The ping is silent, because the "time exceeded" notice goes to refugio-srv, which sent the
   reply. From the terminal `traceroute` looks like 4-1 (rt-habitat, then asterisks), but this time the router does have a
-  route back. `traceroute 10.0.1.10` from rt-refugio shows the loop. No new command.
+  route back. `traceroute 10.0.1.10` from refugio-srv shows the loop. From rt-refugio it does not: its own packet comes
+  back to it and is dropped. No new command.
+- The loop is not there in 4-1 and 4-2: somebody sets it while the player works (day 59 is today), so the heating and
+  the food store go quiet too. The first card says so.
 - Fix: the default route of rt-refugio via 10.0.3.2, or deleting or correcting the route of rt-servicios. A narrower route
   for the terminal alone does not count, so a goal must check that no other dock address loops.
 - rt-refugio and refugio-srv start hidden, so the drawing does not show the loop too early.

@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Alguien gasta energía",
+      "body": "<p>El hábitat vuelve a tener energía y su consumo está subiendo. En la zona común no contestó nadie: ni al pase de lista ni a la megafonía. Pero algo está gastando energía más adentro.</p><p>La calefacción puede decirte dónde. Su panel, que guarda <b>clima-srv</b> (10.40.1.20), apunta qué salas están encendidas. Has pedido abrirlo y no responde.</p>"
+    },
+    {
+      "title": "Sin plano",
+      "body": "<p>Al hábitat se llegaba por el router principal, que sigue apagado. Al volver la energía ha despertado otra entrada: <b>rt-habitat</b> (10.0.1.3), su router de reserva. Tu terminal ya tiene una ruta que pasa por él.</p><p>De lo que hay detrás no tienes plano. En el dibujo, las cajas <b>???</b> son máquinas por descubrir. Sabrás cuál es cada una cuando te conteste o cuando entres en ella.</p><p>Prueba <code>ping 10.40.1.20</code>. Silencio. ¿En qué punto del camino se pierde?</p>"
+    },
+    {
+      "title": "Dónde se corta: tracert",
+      "body": "<p><code>tracert</code> envía paquetes de verdad y apunta quién contesta en cada <b>salto</b>, es decir, en cada paso de una máquina a la siguiente. Se escribe <code>tracert 10.40.1.20</code> y contesta algo así:</p><p><code>1    &lt;1 ms    &lt;1 ms    &lt;1 ms  10.0.1.3</code></p><p><code>2     *        *        *     Tiempo de espera agotado para esta solicitud.</code></p><p>Un asterisco significa que nadie contestó. El primer salto con asteriscos es donde tienes que mirar.</p><p>¿Quieres verlo con más calma? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-7-traceroute\">la Academia, paso 7</button>.</p>"
+    },
+    {
+      "title": "Quién va después",
+      "body": "<p>Los asteriscos no dicen qué máquina calla ni por qué. Puede haberse perdido la ida o la vuelta.</p><p>Pero la última máquina que contestó tiene que saber a quién entrega el paquete. Entra en ella con <code>ssh</code> y mira su tabla con <code>route print</code>: en la columna <code>Puerta de enlace</code> tienes la dirección de la siguiente.</p><p>Después, salta a esa máquina desde donde estás. Así avanzas sin plano: de router en router.</p>"
+    }
+  ],
+  "hint": "tracert 10.40.1.20 enseña que contesta rt-habitat (10.0.1.3) y después nadie. Entra en él (ssh 10.0.1.3) y mira con route print a quién entrega lo que va a 10.40.1.0. Salta a ese router y mira su tabla: tus paquetes le llegan, pero ¿tiene alguna ruta para devolver las respuestas a tu red (10.0.1.0)?",
+  "outro": "<p><code>tracert</code> te dice hasta dónde contestan. Si después solo hay asteriscos, la tabla de la última máquina que contestó te lleva a la siguiente, y allí buscas el fallo.</p>"
+}
