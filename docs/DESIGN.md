@@ -656,3 +656,74 @@ Open thread for group 4: what is using power in the habitat.
 3. **La puerta que nadie abrió** — esclusa-srv forwards between the sealed sector and the colony. Goals: `noPing`
    hk-nodo → 10.0.8.20 and `forwardingOff` esclusa-srv, so deleting a route elsewhere is not enough; constraint: ping
    muelle-term → 10.0.8.20, so turning off invernadero-srv is not the answer. Log: esclusa-srv, day 58.
+
+## Level group 4 — exploring the network (in design, nothing implemented)
+
+The three challenges are agreed with Unai (2026-12-25). The question of the group: who is using power in the habitat?
+
+**The habitat.** One building, one network (10.0.3.0/24) with two entrances: rt-principal, off since group 3, and
+rt-habitat, a backup entrance that had no power until 3-3 gave it back. Three zones:
+
+| Zone | Router | Machines |
+|---|---|---|
+| Common area | none, on the habitat cable | hab-srv (loudspeakers, roll call, messages with HQ) |
+| Services | rt-servicios | clima-srv (heating), viveres-srv (food store) |
+| Shelter, for emergencies such as storms; not the usual bedrooms | rt-refugio | refugio-srv |
+
+hab-srv is on the colony map but not in the drawings of the challenges. On the map the habitat is a block of its own,
+with hab-srv in it.
+
+| Network | Prefix | Machines |
+|---|---|---|
+| Dock | 10.0.1.0/24 | rt-habitat .3 (eth0) |
+| Habitat | 10.0.3.0/24 | rt-habitat .2 (eth1), rt-servicios .3 (eth0); hab-srv .20 and rt-principal .1 already exist |
+| Habitat | 10.0.3.0/24 | rt-refugio .4 (eth0) |
+| Shelter | 10.40.2.0/24 | rt-refugio .1 (eth1), refugio-srv .20 |
+| Services: heating | 10.40.1.0/24 | rt-servicios .1 (eth1), clima-srv .20 |
+| Services: link to the food store | 10.40.4.0/24 | rt-servicios .1 (eth2), rt-viveres .2 (eth0) |
+| Services: food store | 10.40.3.0/24 | rt-viveres .1 (eth1), viveres-srv .20 |
+
+10.40.0.0/16 is reserved for the inner zones of the habitat, as 10.30.0.0/16 is for the north sector.
+
+**4-1. Sin plano** — the first hop of `traceroute` that does not answer is where to look.
+- Task: read the heating panel (clima-srv) to find out what is using power in the habitat. Result: the heating is on in
+  one room only, the shelter.
+- Fault: rt-servicios has no route back to the dock, so the ping is lost in silence. `traceroute` shows rt-habitat and
+  then asterisks. The table of rt-habitat gives the address of the next router (10.0.3.3), and the player jumps to it.
+- Fix: on rt-servicios, a default route via 10.0.3.2 or a route to 10.0.1.0/24 via 10.0.3.2. The repair repeats 2-2 on
+  purpose: what is new is finding the fault.
+- Undiscovered machines are drawn as "???" boxes and appear when they answer or are entered. The packet animation must
+  stop at the last known machine; otherwise the drawing gives the answer away.
+- The TTL is not explained here: it is left for 4-2.
+
+**4-2. El paquete que da vueltas** — two routers that hand each other the same packet are a loop; the TTL, the hop counter
+of every packet, is what stops it.
+- Task: check the food reserves (viveres-srv): if there is somebody in the shelter, they have to eat. Result: "Cada día
+  salen raciones. La última salida es de hoy". No figure on purpose, so the number of survivors stays open.
+- Fault: rt-habitat sends 10.40.3.0/24 to rt-servicios, which has no route to it and sends it back with its default
+  route, the one 4-1 needed. An oversight, not sabotage. `ping` answers `Time to live exceeded` and `traceroute`
+  alternates the same two machines.
+- Fix: on rt-servicios, a route to 10.40.3.0/24 via 10.40.4.2.
+- The whole network is drawn from the start. The animation shows a few laps with the counter next to the packet, then
+  the number runs down quickly to zero: the real path has more than 60 hops.
+
+**4-3. La respuesta atrapada** — the way back can differ from the way there: when a reply is lost, follow it from the other
+end.
+- Task: call the shelter (refugio-srv). The call rings and no answer comes back. Result: the answer arrives, and it says
+  "No arregles la red".
+- Fault: a loop on the way back only. rt-refugio has `default via 10.0.3.3` (rt-servicios), and rt-servicios has
+  `10.0.1.0/24 via 10.0.3.4`. The ping is silent, because the "time exceeded" notice goes to refugio-srv, which sent the
+  reply. From the terminal `traceroute` looks like 4-1 (rt-habitat, then asterisks), but this time the router does have a
+  route back. `traceroute 10.0.1.10` from rt-refugio shows the loop. No new command.
+- Fix: the default route of rt-refugio via 10.0.3.2, or deleting or correcting the route of rt-servicios. A narrower route
+  for the terminal alone does not count, so a goal must check that no other dock address loops.
+- rt-refugio and refugio-srv start hidden, so the drawing does not show the loop too early.
+- Author of the loop: the colonists, to hide. It traps just the replies that go to the dock, where anyone from outside
+  arrives. It is the first sabotage that is not HQ's, and the player has just undone it. Log of refugio-srv, day 59: «Hemos
+  puesto dos routers a mirarse. Mientras nuestras respuestas den vueltas, nadie que llegue por el muelle podrá entrar
+  aquí». It confirms there are survivors, but not how many nor what they hide from: that is kept for group 7.
+
+**New tools.** The Academia is optional, so no challenge may depend on it: the challenge explains the minimum of its new
+tool and links to the full explanation. For `traceroute` that is a card in 4-1 (Windows: `tracert`) and a new Academia
+step 7, which also compares it with `ip route get` in Linux. The link needs a button back to the challenge and a warning
+when leaving would lose work already done. It can then serve the `ssh` reminder of 2-1 too.
