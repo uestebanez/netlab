@@ -53,6 +53,11 @@ let wantedSystem = game.getSystem();
 let wantedLevelId = null;
 /** Grows on every level start, so a slower, older one is discarded. */
 let levelRequest = 0;
+/**
+ * Visit to an Academia step from a link in a challenge (null when there is none): step, challenge and page of its card.
+ * @type {{to: string, from: string, page: number}|null}
+ */
+let detour = null;
 
 // Before any widget is created, so they start in the chosen language.
 setLanguage(loadStoredLanguage());
@@ -150,6 +155,15 @@ const tutor = createTutor(document.getElementById('tutor'), {
     const target = game.firstLevelOfNextGroup();
     if (target !== null) {
       startLevel(target);
+    }
+  },
+  onOpenLesson(id, page) {
+    detour = { to: id, from: currentView.level.id, page };
+    startLevel(id);
+  },
+  onReturn() {
+    if (detour !== null) {
+      startLevel(detour.from, detour.page);
     }
   },
   onAfterAction() {
@@ -322,6 +336,7 @@ async function refreshTexts() {
     skipTab: levelId === null ? null : skipTabFor(cachedIndex, levelId),
     groupTab: group === undefined ? '' : group.tab,
     nextGroupTab: next === undefined ? null : next.tab,
+    returnTitle: cachedIndex === null ? null : returnTitleFor(cachedIndex),
   });
   if (shownLevel !== null) {
     topology.relabel(shownLevel);
@@ -331,6 +346,18 @@ async function refreshTexts() {
   if (loadError !== null) {
     showLoadError(loadError);
   }
+}
+
+/**
+ * Finds the title of the challenge the player left to read an Academia step.
+ * @param {import('./game.js').LevelIndex} index - Level index in the current language.
+ * @returns {string|null} Title of the challenge, or null when the player did not come from one.
+ */
+function returnTitleFor(index) {
+  if (detour === null) {
+    return null;
+  }
+  return index.groups.flatMap((group) => group.levels).find((entry) => entry.id === detour.from).title;
 }
 
 /**
@@ -554,15 +581,17 @@ function showLoadError(error) {
 /**
  * Loads and starts a level on the chosen system. Only the latest call reaches the screen.
  * @param {string} id - Level id.
+ * @param {number} [page] - Intro card to open, from 0 (the first by default).
  * @returns {Promise<void>} Resolves when the level is on screen, or when a later call took over.
  */
-async function startLevel(id) {
+async function startLevel(id, page = 0) {
   levelRequest += 1;
   const request = levelRequest;
   wantedLevelId = id;
   try {
     const index = await fetchIndexOnce();
-    if (!game.isLevelUnlocked(id)) {
+    // The step a challenge links to opens even if the player skipped the ones before it.
+    if (!game.isLevelUnlocked(id) && !(detour !== null && detour.to === id)) {
       // Levels are played in order: a locked level (e.g. the last one played, from older progress)
       // falls back to the first unsolved level of its group, or to the very first level.
       const group = index.groups.find((g) => g.levels.some((l) => l.id === id));
@@ -584,7 +613,11 @@ async function startLevel(id) {
     topology.render(shownLevel);
     terminal.reset(bannerFor(shownLevel));
     tutor.setSkipTab(skipTabFor(cachedIndex, view.level.id));
-    tutor.setLevel(shownLevel, true);
+    if (detour !== null && detour.to !== id) {
+      detour = null;
+    }
+    tutor.setReturnTitle(returnTitleFor(cachedIndex));
+    tutor.setLevel(shownLevel, true, page);
     applyView(view);
     renderLocation(cachedIndex);
     renderTabs(cachedIndex);

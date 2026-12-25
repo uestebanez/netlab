@@ -906,6 +906,35 @@ html[data-system="windows"] .console-out:not(.note) {
   color: var(--ink-soft);
 }
 
+.card-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.card-link:hover,
+.card-link:focus-visible {
+  color: var(--signal);
+}
+
+.card-warning {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--signal);
+}
+
+.card-warning p {
+  margin: 0;
+}
+
+.card-warning .card-pager {
+  justify-content: flex-end;
+}
+
 .card-note {
   margin: 12px 0 0;
   font-size: 12.5px;

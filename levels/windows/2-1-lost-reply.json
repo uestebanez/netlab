@@ -14,7 +14,7 @@
     },
     {
       "title": "Recordatorio: ssh y exit",
-      "body": "<p><code>ssh &lt;dirección&gt;</code> para entrar en otra máquina; <code>exit</code> para salir y volver a la anterior. El prompt (lo que ves antes del cursor) te dice dónde estás, por ejemplo <code>admin@rt-principal C:\\Users\\admin&gt;</code>. En el juego no se pide contraseña.</p><p>Si te saltaste la Academia, está en el paso 6.</p>"
+      "body": "<p><code>ssh &lt;dirección&gt;</code> para entrar en otra máquina; <code>exit</code> para salir y volver a la anterior. El prompt (lo que ves antes del cursor) te dice dónde estás, por ejemplo <code>admin@rt-principal C:\\Users\\admin&gt;</code>. En el juego no se pide contraseña.</p><p>Si te saltaste la Academia, está en <button type=\"button\" class=\"card-link\" data-level=\"0-5-ssh\">el paso 6</button>.</p>"
     },
     {
       "title": "El salto",

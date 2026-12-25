@@ -770,5 +770,7 @@ end.
 
 **New tools.** The Academia is optional, so no challenge may depend on it: the challenge explains the minimum of its new
 tool and links to the full explanation. For `traceroute` that is a card in 4-1 (Windows: `tracert`) and a new Academia
-step 7, which also compares it with `ip route get` in Linux. The link needs a button back to the challenge and a warning
-when leaving would lose work already done. It can then serve the `ssh` reminder of 2-1 too.
+step 7, which also compares it with `ip route get` in Linux. The link is
+`<button type="button" class="card-link" data-level="0-7-traceroute">…</button>` inside the body of an intro card. It opens the
+step even if the ones before it are not done, and asks first when the challenge has changes and is not solved, because it
+starts again on the way back. During the visit a button returns to the same card. The `ssh` reminder of 2-1 uses it too.

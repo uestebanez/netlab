@@ -15,6 +15,8 @@ import { createLogHead } from './log.js';
  * @property {function(): void} onReset - Restart the level.
  * @property {function(): void} onNext - Start the next level (or the first level of the next group).
  * @property {function(): void} onSkipGroup - Start the first level of the next group (used to skip optional levels).
+ * @property {function(string, number): void} onOpenLesson - Open the Academia step a card links to; gets its level id and the page of that card.
+ * @property {function(): void} onReturn - Go back from that step to the challenge the player came from.
  * @property {function(): void} onAfterAction - Called after any tutor action, so the app can refocus the console.
  */
 
@@ -67,7 +69,7 @@ function button(label, className, onClick) {
  * Creates the tutor panel inside a container.
  * @param {HTMLElement} root - Container element.
  * @param {TutorHandlers} handlers - Callbacks into the app.
- * @returns {{setLevel: function(Object, boolean): void, setSkipTab: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, relabel: function(Object, Object): void}} Tutor controller.
+ * @returns {{setLevel: function(Object, boolean, number=): void, setSkipTab: function((string|null)): void, setReturnTitle: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, relabel: function(Object, Object): void}} Tutor controller.
  */
 export function createTutor(root, handlers) {
   let level = null;
@@ -80,6 +82,10 @@ export function createTutor(root, handlers) {
   let outro = { hasNext: false, groupComplete: false, groupTab: '', nextGroupTab: null, nextGroupState: null };
   /** Tab label of the group the "skip" button of optional levels leads to (null hides the button). */
   let skipTab = null;
+  /** Title of the challenge the player left to read this step (null when they did not come from one). */
+  let returnTitle = null;
+  /** Step whose link was pressed and waits for a yes, because leaving loses changes (null when nothing waits). */
+  let pendingLesson = null;
 
   /** Narrow screens (phones): the panel can fold down to its head line. Same breakpoint as the CSS. */
   const narrowScreen = window.matchMedia('(max-width: 800px)');
@@ -128,7 +134,8 @@ export function createTutor(root, handlers) {
     render();
     handlers.onAfterAction();
   });
-  actions.append(hintButton, undoButton, resetButton, goalButton, introButton);
+  const returnButton = button('', 'btn btn-primary', () => run(handlers.onReturn));
+  actions.append(returnButton, hintButton, undoButton, resetButton, goalButton, introButton);
 
   /**
    * Writes the labels of the action buttons in the current language.
@@ -140,6 +147,8 @@ export function createTutor(root, handlers) {
     resetButton.textContent = t('tutor.reset');
     goalButton.textContent = t('tutor.goal');
     introButton.textContent = t('tutor.intro');
+    returnButton.hidden = returnTitle === null;
+    returnButton.textContent = returnTitle === null ? '' : t('tutor.returnTo', { title: returnTitle });
   }
   labelActions();
 
@@ -216,6 +225,49 @@ export function createTutor(root, handlers) {
   }
 
   /**
+   * Makes the links of a card to an Academia step work. With changes made in an unsolved level it asks first,
+   * because the level starts again on the way back.
+   * @param {HTMLElement} text - Body of the card.
+   * @returns {void}
+   */
+  function wireLessonLinks(text) {
+    for (const link of text.querySelectorAll('.card-link')) {
+      link.addEventListener('mousedown', (event) => event.preventDefault());
+      link.addEventListener('click', () => {
+        if (status.canUndo && !goalStates.every(Boolean)) {
+          pendingLesson = link.dataset.level;
+          render();
+          body.querySelector('.card-warning').scrollIntoView({ block: 'nearest' });
+        } else {
+          handlers.onOpenLesson(link.dataset.level, page);
+        }
+        handlers.onAfterAction();
+      });
+    }
+  }
+
+  /**
+   * Builds the question shown before leaving a level with changes.
+   * @returns {HTMLElement} The question with its two buttons.
+   */
+  function createLeaveWarning() {
+    const warning = el('div', 'card-warning');
+    warning.setAttribute('role', 'alert');
+    warning.append(el('p', undefined, t('tutor.leaveWarning')));
+    const choices = el('div', 'card-pager');
+    choices.append(
+      button(t('tutor.leaveStay'), 'btn', () => {
+        pendingLesson = null;
+        render();
+        handlers.onAfterAction();
+      }),
+      button(t('tutor.leaveGo'), 'btn', () => run(() => handlers.onOpenLesson(pendingLesson, page))),
+    );
+    warning.append(choices);
+    return warning;
+  }
+
+  /**
    * Draws one intro card with its pager.
    * @returns {void}
    */
@@ -226,22 +278,28 @@ export function createTutor(root, handlers) {
     box.append(el('h3', 'card-title', card.title));
     const text = el('div', 'card-body');
     text.innerHTML = card.body;
+    wireLessonLinks(text);
     box.append(text);
+    if (pendingLesson !== null) {
+      box.append(createLeaveWarning());
+    }
 
     const pager = el('div', 'card-pager');
     pager.append(el('span', 'card-count', `${page + 1} / ${cards.length}`));
-    if (level.optional && skipTab !== null) {
+    if (level.optional && skipTab !== null && returnTitle === null) {
       pager.append(button(t('tutor.skipTo', { tab: skipTab }), 'btn', () => run(handlers.onSkipGroup)));
     }
     if (page > 0) {
       pager.append(button(t('tutor.previous'), 'btn', () => {
         page -= 1;
+        pendingLesson = null;
         render();
         handlers.onAfterAction();
       }));
     }
     const isLast = page === cards.length - 1;
     pager.append(button(t(isLast ? 'tutor.play' : 'tutor.next'), 'btn btn-primary', () => {
+      pendingLesson = null;
       if (isLast) {
         view = 'goal';
       } else {
@@ -345,7 +403,9 @@ export function createTutor(root, handlers) {
       render();
       handlers.onAfterAction();
     }));
-    if (nextOpen) {
+    if (returnTitle !== null) {
+      pager.append(button(t('tutor.returnTo', { title: returnTitle }), 'btn btn-primary', () => run(handlers.onReturn)));
+    } else if (nextOpen) {
       const nextLabel = t(training ? 'tutor.nextStep' : 'tutor.nextChallenge');
       const label = outro.groupComplete ? t('tutor.skipTo', { tab: outro.nextGroupTab }) : nextLabel;
       const action = outro.groupComplete ? handlers.onSkipGroup : handlers.onNext;
@@ -380,12 +440,14 @@ export function createTutor(root, handlers) {
      * Shows a level: resets the panel and opens the first intro card (or the goal when the intro is skipped).
      * @param {import('../engine/network.js').Level} newLevel - Level definition.
      * @param {boolean} showIntro - True to start with the intro cards, false to go straight to the goal.
+     * @param {number} [startPage] - Intro card to open, from 0 (the first by default).
      * @returns {void}
      */
-    setLevel(newLevel, showIntro) {
+    setLevel(newLevel, showIntro, startPage = 0) {
       level = newLevel;
       view = showIntro ? 'intro' : 'goal';
-      page = 0;
+      page = Math.min(startPage, newLevel.intro.length - 1);
+      pendingLesson = null;
       hintVisible = false;
       goalStates = [];
       status = { canUndo: false };
@@ -403,6 +465,16 @@ export function createTutor(root, handlers) {
      */
     setSkipTab(tab) {
       skipTab = tab;
+    },
+
+    /**
+     * Shows or hides the buttons that go back to the challenge the player came from; they stay until changed.
+     * @param {string|null} newTitle - Title of that challenge, or null to hide them.
+     * @returns {void}
+     */
+    setReturnTitle(newTitle) {
+      returnTitle = newTitle;
+      labelActions();
     },
 
     /**
@@ -450,13 +522,14 @@ export function createTutor(root, handlers) {
      * without the hint, or outro) and its scroll position.
      * @param {import('../engine/network.js').Level|null} newLevel - The same level with its texts in the
      *   current language, or null when no level is loaded.
-     * @param {{skipTab: (string|null), groupTab: string, nextGroupTab: (string|null)}} tabs - Translated tab
-     *   labels: target of the skip button, group of the level and group after it.
+     * @param {{skipTab: (string|null), groupTab: string, nextGroupTab: (string|null), returnTitle: (string|null)}} tabs - Translated
+     *   labels: target of the skip button, group of the level, group after it and challenge to go back to.
      * @returns {void}
      */
     relabel(newLevel, tabs) {
       level = newLevel;
       skipTab = tabs.skipTab;
+      returnTitle = tabs.returnTitle;
       outro = { ...outro, groupTab: tabs.groupTab, nextGroupTab: tabs.nextGroupTab };
       labelActions();
       const scroll = body.scrollTop;
