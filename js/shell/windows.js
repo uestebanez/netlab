@@ -718,7 +718,7 @@ function runTracert(args, ctx) {
   const { request } = probe;
   const heard = hopAnswers(ctx.network, dstIp, probe);
   const effects = [
-    traceEffect(request, heard, maxHops),
+    traceEffect(probe, heard, maxHops),
     { type: 'ran', command: 'tracert', dst: formatIp(dstIp) },
   ];
   const lines = ['', t('win.tracert.header', { target, hops: maxHops }), ''];

@@ -15,6 +15,10 @@ const NAME_GAP = 20;
 const KIND_GAP = 33;
 /** Length of the head of the arrow of a lookup. */
 const ARROW_SIZE = 12;
+/** Answers of a trace drawn with their round trip; the following ones only change the hop numbers. */
+const DRAWN_PROBES = 6;
+/** Share of the usual time of a packet that the ones of a trace take, because there are many of them. */
+const TRACE_PACE = 0.55;
 
 /** String key of the label shown at the point where a packet stops, by trace outcome. */
 const FAILURE_KEYS = {
@@ -337,9 +341,10 @@ export function createTopology(root) {
    * @param {SVGElement} dot - The circle to move.
    * @param {number[][]} points - Polyline points [x, y].
    * @param {number} token - Animation token; the move aborts when it no longer matches.
+   * @param {number} [pace] - Share of the usual time the move takes (1 by default).
    * @returns {Promise<void>} Resolves when the move ends or is cancelled.
    */
-  function moveAlong(dot, points, token) {
+  function moveAlong(dot, points, token, pace = 1) {
     const lengths = [];
     let total = 0;
     for (let i = 1; i < points.length; i += 1) {
@@ -347,7 +352,7 @@ export function createTopology(root) {
       lengths.push(length);
       total += length;
     }
-    const duration = Math.max(300, Math.min(1000, total * 2.6));
+    const duration = pace * Math.max(300, Math.min(1000, total * 2.6));
     return new Promise((resolve) => {
       const start = performance.now();
       /**
@@ -603,8 +608,27 @@ export function createTopology(root) {
   }
 
   /**
-   * Plays what traceroute or tracert found out: the dot goes from one machine that answered to the next, each gets its hop
-   * number, and it stops at the last one, even if the packets went further.
+   * Moves a new dot along part of a path and removes it at the end.
+   * @param {import('../engine/network.js').Hop[]} hops - Path.
+   * @param {number} end - Position in the path of the machine where the dot stops.
+   * @param {string} kind - "request" or "reply" (CSS class of the dot).
+   * @param {number} token - Animation token.
+   * @returns {Promise<void>} Resolves when the dot gets there or the animation is cancelled.
+   */
+  async function travel(hops, end, kind, token) {
+    const [x, y] = hostPos[hops[0].host];
+    const dot = svgEl('circle', { cx: x, cy: y, r: 7, class: `packet ${kind}` });
+    overlay.append(dot);
+    for (let i = 0; i < end && token === runToken; i += 1) {
+      await moveAlong(dot, linkPoints(hops[i], hops[i + 1]), token, TRACE_PACE);
+    }
+    dot.remove();
+  }
+
+  /**
+   * Plays what traceroute or tracert found out, hop by hop as the real ones work: a packet leaves for each hop, the
+   * machine it reaches answers, and it gets its hop number when the answer is back. The packet of the first silent hop
+   * vanishes at the last machine that answered, even if the real one went further.
    * @param {import('../shell/common.js').Effect} effect - The "trace" effect.
    * @param {{onEvent?: function(PacketEvent): void}} [options] - onEvent is told what happens when it happens.
    * @returns {Promise<void>} Resolves when the animation ends or is cancelled.
@@ -612,41 +636,44 @@ export function createTopology(root) {
   async function showTrace({ request: { hops }, answers, silentTtl, reached }, { onEvent = () => {} } = {}) {
     clearAnimation();
     const token = runToken;
-    const [x, y] = hostPos[hops[0].host];
-    const dot = svgEl('circle', { cx: x, cy: y, r: 7, class: 'packet request' });
-    overlay.append(dot);
     const badges = {};
-    let at = 0;
-    for (const { ttl, hop } of answers) {
-      for (; at < hop; at += 1) {
+    for (const [index, { ttl, hop, reply }] of answers.entries()) {
+      if (index >= DRAWN_PROBES) {
+        // A long path or a loop: the numbers keep coming, without the trips.
+        await sleep(80);
+      } else if (reply !== null) {
         onEvent('hop');
-        await moveAlong(dot, linkPoints(hops[at], hops[at + 1]), token);
-        if (token !== runToken) {
-          return;
+        await travel(hops, hop, 'request', token);
+        if (token === runToken) {
+          await travel(reply.hops, reply.hops.length - 1, 'reply', token);
         }
       }
+      if (token !== runToken) {
+        return;
+      }
       if (ttl > 0) {
-        const { host } = hops[at];
+        const { host } = hops[hop];
         // In a loop the same machine answers again: the last number stays.
         badges[host]?.remove();
         badges[host] = drawHopBadge(host, ttl);
       }
     }
+    const final = answers[answers.length - 1];
+    const at = final === undefined ? 0 : final.hop;
     if (silentTtl !== null) {
       onEvent('hop');
+      await travel(hops, at, 'request', token);
       await sleep(600);
       if (token !== runToken) {
         return;
       }
     }
-    dot.remove();
     const { host } = hops[at];
-    const error = answers[answers.length - 1]?.error;
     if (reached) {
       hostGroups[host].classList.add('hit');
       onEvent('returned');
-    } else if (error !== undefined) {
-      showFailure(host, error);
+    } else if (final !== undefined && final.error !== undefined) {
+      showFailure(host, final.error);
       onEvent('lost');
     } else if (silentTtl !== null) {
       showSilence(host, silentTtl);

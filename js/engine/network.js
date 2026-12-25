@@ -632,12 +632,14 @@ export function ping(network, fromName, dstIp) {
  * @param {Network} network - The network.
  * @param {string} fromName - Name of the sending host.
  * @param {number} dstIp - Destination address.
- * @returns {{request: TraceResult, answers: boolean[]}} Path of the packet and, for every entry of
- *   request.hops, whether an answer from that host gets back (always true for the sender itself).
+ * @returns {{request: TraceResult, answers: boolean[], replies: (TraceResult|null)[]}} Path of the packet and, for every
+ *   entry of request.hops, whether an answer from that host gets back (always true for the sender itself) and the path
+ *   of that answer (null for the sender itself).
  */
 export function probePath(network, fromName, dstIp) {
   const src = sourceFor(getHost(network, fromName), dstIp);
   const request = trace(network, fromName, dstIp);
-  const answers = request.hops.map((hop, i) => i === 0 || trace(network, hop.host, src).outcome === 'delivered');
-  return { request, answers };
+  const replies = request.hops.map((hop, i) => (i === 0 ? null : trace(network, hop.host, src)));
+  const answers = replies.map((reply) => reply === null || reply.outcome === 'delivered');
+  return { request, answers, replies };
 }

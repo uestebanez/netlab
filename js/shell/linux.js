@@ -646,7 +646,7 @@ function runTraceroute(args, ctx) {
   const dstText = formatIp(dstIp);
   const heard = hopAnswers(ctx.network, dstIp, probe);
   const effects = [
-    traceEffect(request, heard, maxTtl),
+    traceEffect(probe, heard, maxTtl),
     { type: 'ran', command: 'traceroute', dst: dstText },
   ];
   const lines = [`traceroute to ${target} (${dstText}), ${maxTtl} hops max, 60 byte packets`];

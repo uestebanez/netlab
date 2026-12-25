@@ -179,21 +179,23 @@ export function hopAnswers(network, dstIp, { request, answers }) {
 
 /**
  * A machine that answered a tool that follows a path.
- * @typedef {{ttl: number, hop: number, error: (string|undefined)}} TraceAnswer - Hop number the tool prints (0 when
- *   the machine itself has no route), position of the machine in the request path, and trace outcome it reports, if any.
+ * @typedef {{ttl: number, hop: number, error: (string|undefined), reply: (import('../engine/network.js').TraceResult|null)}} TraceAnswer -
+ *   Hop number the tool prints (0 when the machine itself has no route), position of the machine in the request path,
+ *   trace outcome it reports, if any, and path of its answer (null when it is the machine itself).
  */
 
 /**
  * Builds the effect that draws what a tool that follows a path prints, and nothing it does not say: where a packet
  * or its reply was lost stays out of it.
- * @param {import('../engine/network.js').TraceResult} request - Request path.
+ * @param {{request: import('../engine/network.js').TraceResult, replies: (import('../engine/network.js').TraceResult|null)[]}} probe - Result
+ *   of probePath.
  * @param {({ip: string, error: (string|undefined)}|null)[]} heard - Result of hopAnswers.
  * @param {number} maxHops - Highest TTL the tool tries.
  * @returns {Effect} The "trace" effect.
  */
-export function traceEffect(request, heard, maxHops) {
+export function traceEffect({ request, replies }, heard, maxHops) {
   if (request.outcome === 'net_unreachable_local') {
-    return { type: 'trace', request, answers: [{ ttl: 0, hop: 0, error: request.outcome }], silentTtl: null, reached: false };
+    return { type: 'trace', request, answers: [{ ttl: 0, hop: 0, error: request.outcome, reply: null }], silentTtl: null, reached: false };
   }
   const last = request.hops.length - 1;
   const answers = [];
@@ -202,7 +204,8 @@ export function traceEffect(request, heard, maxHops) {
     const answer = heard[ttl - 1];
     if (answer) {
       // The error of a machine that waited for ARP takes one TTL more than the machine itself.
-      answers.push({ ttl, hop: Math.min(ttl, last), error: answer.error });
+      const hop = Math.min(ttl, last);
+      answers.push({ ttl, hop, error: answer.error, reply: replies[hop] });
       silent = 0;
     } else {
       silent += 1;
