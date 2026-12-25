@@ -28,9 +28,9 @@ import {
 /** What sounds after a command that only reads the machine it runs on, by the name the shells report in both systems. */
 const READING_SOUNDS = { 'ip-addr': 'listed', 'ip-route-show': 'listed', 'ip-route-get': 'queried' };
 /** What sounds when something happens to the packet of a ping, of a trace and of an ssh. */
-const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'lost' };
-const TRACE_SOUNDS = { hop: 'scanned', returned: 'located', lost: 'lost' };
-const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'refused' };
+const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'failed' };
+const TRACE_SOUNDS = { hop: 'scanned', returned: 'located', lost: 'failed' };
+const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'failed' };
 /** Pause between the sound of a command and the one of a solved level, in milliseconds. */
 const SOUND_PAUSE = 600;
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
@@ -82,8 +82,10 @@ function handleCommand(line) {
   };
   // A name nobody knows fails before any packet leaves.
   if (isSsh && outcome.output.startsWith('ssh: Could not resolve')) {
-    playSound('refused');
+    playSound('failed');
   }
+  // ip route get sends nothing: it fails when its table has no route.
+  const noRoute = outcome.effects.some((effect) => effect.type === 'lookup' && effect.dev === null && !effect.local);
   let animation = Promise.resolve();
   let clear = false;
   let dimLines = [];
@@ -93,7 +95,7 @@ function handleCommand(line) {
     } else if (effect.type === 'dim') {
       dimLines = effect.lines;
     } else if (effect.type === 'ran' && READING_SOUNDS[effect.command] !== undefined) {
-      playSound(READING_SOUNDS[effect.command]);
+      playSound(noRoute ? 'failed' : READING_SOUNDS[effect.command]);
       animation = new Promise((resolve) => setTimeout(resolve, SOUND_PAUSE));
     } else if (effect.type === 'lookup') {
       topology.showLookup(effect);

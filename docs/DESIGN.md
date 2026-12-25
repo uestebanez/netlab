@@ -329,7 +329,8 @@ broken, so it can be true from the start without looking like progress.
 - The drawing never says more than the text of the command, in any level. If an error comes back, the dot stops at the
   machine that reports it, with a red mark and a short label (e.g. "ARP sin respuesta", "sin ruta"). If nothing comes
   back (a lost reply, a machine that does not forward; for `ssh`, any "Connection timed out"), the dot disappears on the
-  first cable and the origin gets the label "sin respuesta".
+  first cable and the origin gets the label "sin respuesta". Every error looks the same (red label with a cross) and sounds
+  the same, silence included.
 - `traceroute` and `tracert` draw only what their output says: for each hop a packet leaves the
   origin, reaches the machine that answers and the answer comes back; then that machine gets its hop number. After six
   answers only the numbers keep changing. If nobody answers from some hop on, that packet vanishes at the last machine that
@@ -363,9 +364,10 @@ broken, so it can be true from the start without looking like progress.
   `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
 - Sound (`js/sounds.js`): synthesized with Web Audio, no files. `ping` sounds like a submarine sonar
   when the packet leaves (a tone in a long reverberation). A weaker echo sounds when the reply of a ping arrives. When a
-  packet is lost there is no echo: the sonar stops dead, with a short low note. `traceroute` and `tracert` sound like
+  packet is lost there is no echo: the sonar stops dead. Every error, in any command that the drawing shows, plays the same
+  two dry pulses. `traceroute` and `tracert` sound like
   an electronic scanner: one sweep, up and down, for each packet that leaves, then two equal high tones when the reply
-  arrives or the same low note when something is lost. Reading routes or interfaces (`ip route`, `ip addr` and the
+  arrives. Reading routes or interfaces (`ip route`, `ip addr` and the
   Windows versions) plays an electronic readout of less than half a second. `ip route get` sounds like a query: a rising
   chirp, a short wait and two quick high tones. `ssh` chirps
   like two machines greeting each other while its packet travels, then a rising tone when it gets in or two dry pulses

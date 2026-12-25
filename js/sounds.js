@@ -10,9 +10,9 @@ const VOLUME = 0.3;
 const WATER_SECONDS = 3.5;
 
 /**
- * Name of an effect: a ping leaves (sonar), its reply comes back (echo), a packet is lost, a table
- * is read, a table is asked a question, a trace scans one more hop, its answer comes back, ssh calls a machine, gets in or fails, a level is solved.
- * @typedef {'sent'|'returned'|'lost'|'listed'|'queried'|'scanned'|'located'|'dialing'|'connected'|'refused'|'solved'} SoundName
+ * Name of an effect: a ping leaves (sonar), its reply comes back (echo), something fails, a table
+ * is read, a table is asked a question, a trace scans one more hop, its answer comes back, ssh calls a machine or gets in, a level is solved.
+ * @typedef {'sent'|'returned'|'failed'|'listed'|'queried'|'scanned'|'located'|'dialing'|'connected'|'solved'} SoundName
  */
 
 let enabled = loadEnabled();
@@ -144,11 +144,6 @@ const EFFECTS = {
     playNote({ from: 738, to: 728, length: 0.9, hold: 0.08, volume: 0.2, water: 3.5, channel });
     playNote({ from: 742, to: 731, length: 0.9, hold: 0.08, volume: 0.16, water: 3.5, channel });
   },
-  lost() {
-    // No echo: the sonar stops dead, with a short low note that small speakers can still play.
-    cutSignal();
-    playNote({ from: 300, to: 150, length: 0.3, volume: 0.6, type: 'triangle' });
-  },
   listed() {
     // An electronic readout: seven dry blips in less than half a second, the last one higher.
     [1500, 1500, 1900, 1500, 1700, 1500, 2250].forEach((pitch, index) => {
@@ -187,9 +182,10 @@ const EFFECTS = {
     playNote({ from: 420, to: 1680, length: 0.2, hold: 0.1, volume: 0.25, type: 'triangle' });
     playNote({ from: 1680, length: 0.4, hold: 0.06, volume: 0.35, type: 'triangle', delay: 0.17 });
   },
-  refused() {
+  failed() {
+    // Whatever was sounding stops dead.
     cutSignal();
-    // Access denied: two equal pulses, short and dry. A falling pitch would sound comical.
+    // The error of every command, like an access denied: two equal pulses, short and dry. A falling pitch would sound comical.
     playNote({ from: 370, length: 0.06, hold: 0.035, volume: 0.28, type: 'square' });
     playNote({ from: 370, length: 0.06, hold: 0.035, volume: 0.28, type: 'square', delay: 0.095 });
   },

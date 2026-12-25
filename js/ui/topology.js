@@ -393,9 +393,19 @@ export function createTopology(root) {
    */
   function showFailure(hostName, outcome) {
     const text = t(FAILURE_KEYS[outcome] || 'topology.failed');
+    mark = { group: drawError(hostName, text), redraw: () => showFailure(hostName, outcome) };
+  }
+
+  /**
+   * Draws the red label with a cross that every error gets.
+   * @param {string} hostName - Machine the label belongs to.
+   * @param {string} text - Text of the label.
+   * @returns {SVGElement} The label.
+   */
+  function drawError(hostName, text) {
     const { group, left, y } = drawPill(hostName, text, 'failure', 28);
     group.append(svgEl('text', { x: left + 16, y: y + 5, 'text-anchor': 'middle', class: 'failure-cross' }, '✕'));
-    mark = { group, redraw: () => showFailure(hostName, outcome) };
+    return group;
   }
 
   /**
@@ -603,8 +613,7 @@ export function createTopology(root) {
    */
   function showSilence(hostName, ttl) {
     const text = ttl === null ? t('topology.noAnswer') : t('topology.silentHop', { ttl });
-    const { group } = drawPill(hostName, text, 'lookup', 14);
-    mark = { group, redraw: () => showSilence(hostName, ttl) };
+    mark = { group: drawError(hostName, text), redraw: () => showSilence(hostName, ttl) };
   }
 
   /**

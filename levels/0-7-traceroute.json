@@ -114,6 +114,10 @@
       "body": "<p><code>ip route get</code> te dice a qué vecino entrega el paquete tu máquina. Lo que pase después no lo sabe.</p><p><code>traceroute</code> («seguir la ruta») sí lo averigua: <b>envía paquetes de verdad</b> y apunta quién contesta en cada <b>salto</b>, es decir, en cada paso de una máquina a la siguiente.</p><table class=\"card-table\"><tr><th>Comando</th><th>A quién pregunta</th><th>Qué ves</th></tr><tr><td><code>ip route get</code></td><td>A tu máquina, sin enviar nada</td><td>El primer paso</td></tr><tr><td><code>traceroute</code></td><td>A la red, con paquetes</td><td>El camino completo, o hasta donde contesten</td></tr></table><p><b>Analogía:</b> el primero lee el cartel de tu puerta. El segundo echa a andar y apunta cada cruce.</p><p>Muchos sistemas Linux no lo traen instalado. Aquí ya lo tienes.</p>"
     },
     {
+      "title": "Un paquete para cada salto",
+      "body": "<p><code>traceroute</code> no envía un único paquete que va avanzando: envía paquetes nuevos para cada salto.</p><p>Los primeros llegan solo a la primera máquina, que contesta. Los siguientes llegan a la segunda, que también contesta. Y así hasta el destino.</p><p>Por eso en el dibujo sale un punto por cada salto, y cada máquina recibe su número cuando su respuesta <b>ha vuelto</b> hasta ti.</p><p><b>Analogía:</b> lanzas una pelota cada vez un poco más lejos y esperas a que te la devuelvan.</p><p>El comando real envía tres paquetes por salto. El dibujo enseña solo uno, para que puedas seguirlo.</p>"
+    },
+    {
       "title": "Leer la salida",
       "body": "<p>Cada línea es un salto. Por ejemplo:</p><p><code>1  R1 (10.0.1.1)  0.412 ms  0.398 ms  0.401 ms</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>1</code></td><td>Número de salto</td></tr><tr><td><code>R1 (10.0.1.1)</code></td><td>Quién contestó: su nombre y su dirección</td></tr><tr><td><code>0.412 ms</code>…</td><td>Lo que tardó cada respuesta, en milisegundos (milésimas de segundo). Son tres porque hace tres intentos por salto</td></tr></table><p>La última línea es el destino, si contesta.</p>"
     },

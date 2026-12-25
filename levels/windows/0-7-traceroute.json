@@ -6,6 +6,10 @@
       "body": "<p>Ya conoces <code>tracert</code>: envía paquetes de verdad y apunta quién contesta en cada <b>salto</b>, es decir, en cada paso de una máquina a la siguiente.</p><p>Hasta ahora siempre contestaba alguien. Aquí verás qué enseña cuando el camino se corta.</p>"
     },
     {
+      "title": "Un paquete para cada salto",
+      "body": "<p><code>tracert</code> no envía un único paquete que va avanzando: envía paquetes nuevos para cada salto.</p><p>Los primeros llegan solo a la primera máquina, que contesta. Los siguientes llegan a la segunda, que también contesta. Y así hasta el destino.</p><p>Por eso en el dibujo sale un punto por cada salto, y cada máquina recibe su número cuando su respuesta <b>ha vuelto</b> hasta ti.</p><p><b>Analogía:</b> lanzas una pelota cada vez un poco más lejos y esperas a que te la devuelvan.</p><p>El comando real envía tres paquetes por salto. El dibujo enseña solo uno, para que puedas seguirlo.</p>"
+    },
+    {
       "title": "Los asteriscos",
       "body": "<p>A veces verás esto:</p><p><code>2     *        *        *     Tiempo de espera agotado para esta solicitud.</code></p><p>Cada asterisco es un intento al que nadie contestó a tiempo. No dice por qué: puede que el paquete no llegara, o que llegara y se perdiera la <b>respuesta</b>, que también necesita un camino de vuelta.</p><p>El comando real sigue probando hasta 30 saltos. El juego lo corta tras tres saltos seguidos sin respuesta y escribe <code>^C</code>, que es lo que aparece cuando paras un programa con Ctrl+C.</p>"
     },
