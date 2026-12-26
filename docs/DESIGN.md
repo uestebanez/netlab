@@ -190,6 +190,8 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | `tracert [-d] [-h N] <ip>` | One line per router. After three silent hops the game prints `^C` (the real one goes on up to 30). |
 | `netsh interface ipv4 show interface [name]` | The list of interfaces or, with a name, its settings: every line of the real output, greyed out except the title and `Forwarding`. |
 | `netsh interface ipv4 set interface <name> forwarding=<enabled\|disabled>` | Prints `Aceptar` / `Ok.`. `store=` is accepted and changes nothing. |
+| `netsh interface ipv4 set address <name> static <ip> <mask> [gateway]` | Leaves the interface with that address only; without a gateway, the default route goes too (from the real help text). |
+| `netsh interface ipv4 add address <name> <ip> <mask>`, `… delete address <name> <ip>` | Extra addresses. The same address with another mask is refused. |
 | `ssh`, `exit`, `cls`, `help` | As in Linux mode (`cls` instead of `clear`). |
 
 ### Differences that affect the lessons
@@ -268,6 +270,9 @@ No route was added or changed. Still to check while implementing:
 - The `cmd` prompt inside an `ssh` session.
 - Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
 
+- `netsh … set|add|delete address`: the syntax comes from the help of a real Windows 11; its error texts, the mask it
+  assumes when none is given and what happens to the other routes were not checked.
+
 ## Game rules
 
 - **Goal check** runs after every command against the current state (not against what was typed).
@@ -312,6 +317,14 @@ No route was added or changed. Still to check while implementing:
 ```json
 { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
 ```
+```json
+{ "type": "maskTried", "min": 26, "max": 26 }
+```
+`addressExists` and `addressAbsent` take a `host` and an `address` with its mask (`"10.40.2.20/24"`): with another mask it
+is another address. `addressExists` with `"only": true` accepts no other address on that host.
+`all` holds when every one of its `goals` does: several checks under one line of text.
+`maskTried` is met once the player has chosen, with the button of the mask control, a prefix length from `min` to `max`
+(both optional); moving the slider is not enough. Reset clears it, undo does not.
 `routeAbsent` is met when `host` has no route to `dst` (e.g. the bad route must be deleted, not dodged). With the
 optional `gateway`, only a route to `dst` through that gateway counts, so correcting it with `replace` is also accepted.
 `noPing` holds while the ping fails, whatever the reason. `noLoop` holds when no packet from `from` to any address of
@@ -526,12 +539,11 @@ Concepts may still be retouched when each level is designed in detail.
 | 2 | The return path: the reply needs a route too. Moving between machines with `ssh`. | The colonists received HQ's messages, but their replies never left the colony. |
 | 3 ✓ | A machine as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
 | 4 ✓ | Exploring the network: follow a path nobody has drawn (`traceroute`, reading routers' tables); routing loops and the TTL. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
-| 5 | Designing the address plan: splitting a network into subnets, summarising routes. Weakest fit with the "type and watch" format; may be merged with another level. | Reconnecting isolated modules without address clashes. |
+| 5 | Masks and address plan: correcting a mask, splitting a network, summarising routes. | The shelter learns to depend on nobody: heating, water and air, radio. |
 | 6 | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
 | 7 | Routes that drop on purpose (`blackhole`, `prohibit`): find and remove them. | The quarantine was built with those routes; opening them reveals the final truth. |
 
-Notes: `nmap` is left for level 5. It is not installed by default on Linux; the level text must say the game provides
-it. `ip neigh` was dropped. Optional idea, not decided:
+Notes: `nmap` and `ip neigh` were dropped: no challenge needs them. Optional idea, not decided:
 let the colony map fill in as machines are discovered, not only when levels are solved.
 
 ## Level group 0 — "Academia"
@@ -794,3 +806,43 @@ step 7, which also compares it with `ip route get` in Linux. The link is
 `<button type="button" class="card-link" data-level="0-7-traceroute">…</button>` inside the body of an intro card. It opens the
 step even if the ones before it are not done, and asks first when the challenge has changes and is not solved, because it
 starts again on the way back. During the visit a button returns to the same card. The `ssh` reminder of 2-1 uses it too.
+
+## Level group 5 — masks and address plan (approved 2026-12-26)
+
+The player is a computer science student, so binary is assumed; the bits are always shown. Describe the challenges to Unai
+with machines, symptoms and commands, without analogies.
+
+**Mask control** (`js/ui/mask-lab.js`). A slider moves the mask; the bits of each address change colour and the network each
+one falls in is redrawn. It never changes the lab. A level shows it with
+`"maskLab": { "start": 16, "verdict": true, "addresses": [{ "name": "A", "ip": "192.168.1.40" }] }`. `verdict` says in words
+whether the addresses share a network: only in the Academia, because in a challenge the player has to tell; there the
+control is folded under "Probar máscaras" and has no button to choose. While it is on
+screen the diagram shrinks, and on phones the terminal is hidden.
+
+**Academia.** Two steps after 0-6: 0-8 "La máscara, bit a bit" (binary and the control) and 0-9 "Poner y quitar direcciones"
+(`ip addr add` / `del`, the only new command). A solved level stays open when a new one is added before it.
+
+| | 5-1 | 5-2 | 5-3 |
+|---|---|---|---|
+| Task | Handle the heating from the shelter | Water and air controls talk to each other | The radio reaches four networks of the habitat |
+| Fault | refugio-srv is 10.40.2.20/16, so it looks for clima-srv (10.40.1.20) on its own cable | The water uses the whole 10.40.5.0/24 (rt-refugio eth2 .1, agua-srv .20); aire-srv is 10.40.5.200/25 with gateway .129, and rt-refugio eth3 has no address | radio-srv (10.0.1.70) takes only one more route; its default goes via rt-tunel (10.0.1.80) |
+| Fix | /24, the mask of its router | rt-refugio eth2 and agua-srv to /25, and 10.40.5.129/25 on eth3 | 10.40.0.0/21 via 10.0.1.3 |
+| Not valid | A route that dodges the fault; /23 | Leaving the router or agua-srv in /24 | /20 or shorter: it takes the traffic of salida-srv (10.40.8.20, behind rt-tunel); /22 leaves out 10.40.4.0 and 10.40.5.0 |
+
+- The four networks of 5-3 are 10.40.1.0, .2.0, .4.0 and .5.0 (/24); pinging the addresses of rt-servicios and rt-refugio on
+  them is enough, so the servers behind are not drawn: each of those cables is a short bar without a label. All the faults and fixes above were checked with the engine.
+- In 5-3 the default route of radio-srv must stay on rt-tunel. Otherwise the player could swap it for rt-habitat and add
+  one route for the tunnel, with nothing summarised.
+- aire-srv comes with its address: a machine without one cannot be entered to give it one.
+- Deleting the only address of the machine entered with ssh closes the connection, as in reality. 5-1 warns to add the new
+  one first; after undo, enter again.
+- **Changing addresses in Linux.** An interface holds none, one or several (a level leaves `address` out for none). Adding
+  one adds the route of its network. Removing the last one removes every route of the interface, as the kernel does. When
+  an address with others in its network goes, the next one inherits the route, as in systems with systemd.
+- A session opened through an address that is removed closes, with those opened from it. Undo brings the network back, not
+  the session.
+- Colony map: agua-srv and aire-srv hang from rt-refugio, radio-srv from the dock cable, and rt-tunel leads to salida-srv.
+  rt-principal and rt-emergencia are still down (`downIn` group 5).
+- Logs (draft): rt-refugio, day 54 («Hemos traído este router del almacén. La sede no lo tiene en su inventario»); aire-srv,
+  day 56 («Filtros cambiados. El aire del refugio ya no se mezcla con el del resto de la colonia»); radio-srv, day 58
+  («Hemos probado la radio. Se oye a alguien, y no es la sede»): group 6 or 7 must follow this up.
