@@ -23,12 +23,18 @@ export const INITIAL_TTL = 64;
 const MAX_TRACE_STEPS = 80;
 
 /**
- * A network interface of a host. IPs are unsigned 32-bit integers.
+ * An address of an interface.
+ * @typedef {Object} InterfaceAddress
+ * @property {number} ip - The address, as an unsigned 32-bit integer.
+ * @property {number} prefixLen - Prefix length of its network.
+ * @property {boolean} broadcast - True when it was set with its broadcast address (only `ip addr` shows it).
+ */
+
+/**
+ * A network interface of a host.
  * @typedef {Object} Interface
  * @property {string} name - Device name ("eth0").
- * @property {string} address - Address in CIDR text ("10.0.1.10/24").
- * @property {number} ip - Interface address.
- * @property {number} prefixLen - Prefix length of the connected network.
+ * @property {InterfaceAddress[]} addresses - Its addresses, oldest first (none at all is possible).
  * @property {string} segment - Id of the segment (L2 link) the interface is attached to.
  * @property {boolean} forward - True when packets that arrive here for other hosts are passed on. Linux has one switch per host, Windows one per interface.
  */
@@ -104,6 +110,13 @@ const MAX_TRACE_STEPS = 80;
  */
 
 /**
+ * Result of an address change.
+ * @typedef {Object} AddressChangeResult
+ * @property {boolean} ok - True when the addresses were changed.
+ * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "UNKNOWN_DEVICE" when not ok.
+ */
+
+/**
  * Description of a route to add or delete.
  * @typedef {Object} RouteSpec
  * @property {number} dst - Network address of the prefix.
@@ -115,17 +128,21 @@ const MAX_TRACE_STEPS = 80;
 /**
  * A goal of a level.
  * @typedef {Object} Goal
- * @property {string} type - "ping", "noPing", "noLoop", "routeExists", "routeAbsent", "maxStaticRoutes", "forwardingOff" or "commandRun".
+ * @property {string} type - "ping", "noPing", "noLoop", "routeExists", "routeAbsent", "addressExists", "addressAbsent", "maxStaticRoutes", "forwardingOff", "commandRun", "all" (every one of its `goals` holds) or "maskTried" (a mask between `min` and `max` was chosen in the mask control).
  * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
  * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
- * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes).
+ * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes); longest prefix that counts (maskTried).
+ * @property {Goal[]} [goals] - Goals that share one line of text (all).
+ * @property {number} [min] - Shortest prefix that counts (maskTried).
  * @property {string} [from] - Origin host (ping, noPing, noLoop).
  * @property {string|string[]} [to] - Destination IP text (ping, noPing); for noLoop it may also be a list, and a packet to none of them may end in a routing loop.
  * @property {string[]} [via] - Hosts that must be on the request path (ping).
  * @property {string[]} [notVia] - Hosts that must not be on the request path (ping).
- * @property {string} [host] - Host the goal looks at (routeExists, routeAbsent, maxStaticRoutes, forwardingOff).
- * @property {string} [gateway] - Gateway IP text (routeAbsent): only a route to `dst` through this gateway counts as present, so correcting it is as good as deleting it.
+ * @property {string} [host] - Host the goal looks at (routeExists, routeAbsent, addressExists, addressAbsent, maxStaticRoutes, forwardingOff).
+ * @property {string} [address] - Address with its mask, "10.0.1.10/24" (addressExists, addressAbsent). With another mask it is another address.
+ * @property {boolean} [only] - True when it must be the only address of the host (addressExists).
+ * @property {string} [gateway] - Gateway IP text: the route must go through it (routeExists), or only a route to `dst` through this gateway counts as present, so correcting it is as good as deleting it (routeAbsent).
  */
 
 /**
@@ -135,10 +152,12 @@ const MAX_TRACE_STEPS = 80;
  * @property {string} title - Level title (Spanish).
  * @property {string} console - Name of the host whose console the player uses.
  * @property {{id: string, label: string, from: number[], to: number[]}[]} segments - Segments with drawing coordinates.
- * @property {{name: string, pos: number[], forward: boolean, hidden?: boolean, connectedRoutes?: boolean, interfaces: {name: string, address: string, segment: string}[], routes: string[]}[]} hosts - Hosts. `connectedRoutes: false` starts the host without the routes of its own networks, as if someone had deleted them. A `hidden` host is drawn as "???" until it is discovered.
+ * @property {{name: string, pos: number[], forward: boolean, hidden?: boolean, connectedRoutes?: boolean, interfaces: {name: string, address?: string, segment: string}[], routes: string[]}[]} hosts - Hosts. `connectedRoutes: false` starts the host without the routes of its own networks, as if someone had deleted them. A `hidden` host is drawn as "???" until it is discovered.
+ *   An interface without `address` starts without one.
  * @property {{title: string, body: string}[]} intro - Intro cards (basic HTML bodies).
  * @property {Goal[]} goals - Goals; all must hold.
  * @property {string[]} goalText - Spanish text of each goal.
+ * @property {import('../ui/mask-lab.js').MaskLabData} [maskLab] - Shows the mask control under the goals, with these addresses.
  * @property {string} hint - Spanish hint.
  * @property {string} outro - Spanish closing sentence.
  * @property {{text: string, waiting: string, done: string[]}} [task] - What the player is trying to do in the story:
@@ -198,32 +217,21 @@ export function createNetwork(level) {
     /** @type {Host} */
     const host = { name: def.name, interfaces: [], routes: [] };
     for (const ifDef of def.interfaces) {
-      const parsed = parseCidr(ifDef.address);
-      if (parsed === null) {
+      const parsed = ifDef.address === undefined ? null : parseCidr(ifDef.address);
+      if (parsed === null && ifDef.address !== undefined) {
         throw new Error(`level ${level.id}: host ${def.name}: invalid address "${ifDef.address}"`);
       }
       if (!segments.some((s) => s.id === ifDef.segment)) {
         throw new Error(`level ${level.id}: host ${def.name}: unknown segment "${ifDef.segment}"`);
       }
-      host.interfaces.push({
-        name: ifDef.name,
-        address: ifDef.address,
-        ip: parsed.ip,
-        prefixLen: parsed.prefixLen,
-        segment: ifDef.segment,
-        forward: Boolean(def.forward),
-      });
-      if (def.connectedRoutes !== false) {
-        host.routes.push({
-          dst: networkAddress(parsed.ip, parsed.prefixLen),
-          prefixLen: parsed.prefixLen,
-          via: null,
-          dev: ifDef.name,
-          proto: 'kernel',
-          scope: 'link',
-          src: parsed.ip,
-        });
+      const iface = { name: ifDef.name, addresses: [], segment: ifDef.segment, forward: Boolean(def.forward) };
+      host.interfaces.push(iface);
+      if (parsed !== null) {
+        assignAddress(host, iface, { ip: parsed.ip, prefixLen: parsed.prefixLen, broadcast: true });
       }
+    }
+    if (def.connectedRoutes === false) {
+      host.routes = [];
     }
     network.hosts.push(host);
   }
@@ -274,13 +282,136 @@ export function findInterface(host, name) {
 }
 
 /**
+ * Address a host signs with when it sends through an interface: the oldest one of that interface or, when it has none,
+ * the first one of the machine.
+ * @param {Host} host - The host.
+ * @param {Interface} iface - Interface of that host.
+ * @returns {number|null} The address, or null when the machine has none.
+ */
+export function interfaceIp(host, iface) {
+  const all = [...iface.addresses, ...host.interfaces.flatMap((other) => other.addresses)];
+  return all.length === 0 ? null : all[0].ip;
+}
+
+/**
+ * Finds the interface of a host that has an address.
+ * @param {Host} host - The host.
+ * @param {number} ip - Address to look for.
+ * @returns {Interface|null} The interface, or null when the address is not one of its own.
+ */
+export function findInterfaceByIp(host, ip) {
+  return host.interfaces.find((iface) => iface.addresses.some((address) => address.ip === ip)) || null;
+}
+
+/**
+ * Tells whether two addresses with mask name the same network.
+ * @param {InterfaceAddress} a - One address.
+ * @param {InterfaceAddress} b - The other one.
+ * @returns {boolean} True when both the network and the mask are equal.
+ */
+function sameNetwork(a, b) {
+  return a.prefixLen === b.prefixLen && networkAddress(a.ip, a.prefixLen) === networkAddress(b.ip, b.prefixLen);
+}
+
+/**
+ * Gives an address to an interface, with the route to its network that the kernel adds by itself. There is no such route
+ * for a /32, nor a second one for another address of a network the interface is already in.
+ * @param {Host} host - Host that owns the interface (modified in place).
+ * @param {Interface} iface - The interface.
+ * @param {InterfaceAddress} address - The address.
+ * @returns {void}
+ */
+function assignAddress(host, iface, address) {
+  if (address.prefixLen < 32 && !iface.addresses.some((other) => sameNetwork(other, address))) {
+    host.routes.push({
+      dst: networkAddress(address.ip, address.prefixLen),
+      prefixLen: address.prefixLen,
+      via: null,
+      dev: iface.name,
+      proto: 'kernel',
+      scope: 'link',
+      src: address.ip,
+    });
+  }
+  iface.addresses.push(address);
+}
+
+/**
+ * Adds an address to an interface. The same address with another mask counts as a different one, as in Linux.
+ * @param {Host} host - Host to change (modified in place).
+ * @param {string} dev - Interface name.
+ * @param {InterfaceAddress} address - Address to add.
+ * @returns {AddressChangeResult} Success, or the error code.
+ */
+export function addAddress(host, dev, address) {
+  const iface = findInterface(host, dev);
+  if (iface === null) {
+    return { ok: false, error: 'UNKNOWN_DEVICE' };
+  }
+  if (iface.addresses.some((other) => other.ip === address.ip && other.prefixLen === address.prefixLen)) {
+    return { ok: false, error: 'EXISTS' };
+  }
+  assignAddress(host, iface, address);
+  return { ok: true };
+}
+
+/**
+ * Removes an address from an interface, with the route of its network unless another address is still in it. As in the
+ * kernel, an interface left without addresses also loses every route that leaves through it.
+ * @param {Host} host - Host to change (modified in place).
+ * @param {string} dev - Interface name.
+ * @param {number} ip - Address to remove.
+ * @param {number|null} prefixLen - Its prefix length, or null to remove the first one with that ip.
+ * @returns {AddressChangeResult} Success, or the error code.
+ */
+export function delAddress(host, dev, ip, prefixLen) {
+  const iface = findInterface(host, dev);
+  if (iface === null) {
+    return { ok: false, error: 'UNKNOWN_DEVICE' };
+  }
+  const index = iface.addresses.findIndex((other) => other.ip === ip && (prefixLen === null || other.prefixLen === prefixLen));
+  if (index === -1) {
+    return { ok: false, error: 'NOT_FOUND' };
+  }
+  const [removed] = iface.addresses.splice(index, 1);
+  if (iface.addresses.length === 0) {
+    host.routes = host.routes.filter((route) => route.dev !== dev);
+    return { ok: true };
+  }
+  const route = host.routes.findIndex((r) => r.proto === 'kernel' && r.dev === dev
+    && r.prefixLen === removed.prefixLen && r.dst === networkAddress(removed.ip, removed.prefixLen));
+  if (route !== -1) {
+    const heir = iface.addresses.find((other) => sameNetwork(other, removed));
+    if (heir === undefined) {
+      host.routes.splice(route, 1);
+    } else {
+      host.routes[route].src = heir.ip;
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Tells whether a host has an address with exactly the given mask.
+ * @param {Network} network - The network.
+ * @param {string} hostName - Host to inspect.
+ * @param {string} addressText - Address with mask, such as "10.0.1.10/24".
+ * @returns {boolean} True when one of its interfaces has it.
+ */
+export function hasAddress(network, hostName, addressText) {
+  const wanted = parseCidr(addressText);
+  return wanted !== null && getHost(network, hostName).interfaces.some((iface) => (
+    iface.addresses.some((address) => address.ip === wanted.ip && address.prefixLen === wanted.prefixLen)));
+}
+
+/**
  * Tells whether an address belongs to the host itself (its interfaces or the loopback 127.0.0.0/8).
  * @param {Host} host - The host.
  * @param {number} ip - Address to test.
  * @returns {boolean} True when packets for ip are delivered locally.
  */
 export function isLocalAddress(host, ip) {
-  return host.interfaces.some((i) => i.ip === ip) || contains(parseIp('127.0.0.0'), 8, ip);
+  return findInterfaceByIp(host, ip) !== null || contains(parseIp('127.0.0.0'), 8, ip);
 }
 
 /**
@@ -291,10 +422,9 @@ export function isLocalAddress(host, ip) {
  */
 export function findHostByIp(network, ip) {
   for (const host of network.hosts) {
-    for (const iface of host.interfaces) {
-      if (iface.ip === ip) {
-        return { host, iface };
-      }
+    const iface = findInterfaceByIp(host, ip);
+    if (iface !== null) {
+      return { host, iface };
     }
   }
   return null;
@@ -332,7 +462,7 @@ export function sortedRoutes(host) {
  * Chooses the source address a host uses to reach a destination.
  * @param {Host} host - The sending host.
  * @param {number} dstIp - Destination address.
- * @returns {number|null} Source address, or null when there is no route.
+ * @returns {number|null} Source address, or null when there is no route or the machine has no address.
  */
 export function sourceFor(host, dstIp) {
   if (isLocalAddress(host, dstIp)) {
@@ -346,7 +476,7 @@ export function sourceFor(host, dstIp) {
     return route.src;
   }
   const iface = findInterface(host, route.dev);
-  return iface === null ? null : iface.ip;
+  return iface === null ? null : interfaceIp(host, iface);
 }
 
 /**
@@ -359,7 +489,7 @@ export function sourceFor(host, dstIp) {
  */
 export function errorSource(router, senderIp, inIface) {
   const chosen = senderIp === null ? null : sourceFor(router, senderIp);
-  return chosen === null ? findInterface(router, inIface).ip : chosen;
+  return chosen === null ? interfaceIp(router, findInterface(router, inIface)) : chosen;
 }
 
 /**
@@ -372,7 +502,7 @@ export function errorSource(router, senderIp, inIface) {
  * @returns {string|null} Device the gateway is reached through, or null when invalid.
  */
 function resolveGateway(host, via, dev) {
-  if (host.interfaces.some((i) => i.ip === via)) {
+  if (findInterfaceByIp(host, via) !== null) {
     return null;
   }
   let best = null;
@@ -536,7 +666,7 @@ function findNeighbour(network, sender, egress, ip) {
       continue;
     }
     for (const iface of host.interfaces) {
-      if (iface.segment === egress.segment && iface.ip === ip) {
+      if (iface.segment === egress.segment && iface.addresses.some((address) => address.ip === ip)) {
         return { host, iface };
       }
     }
@@ -597,7 +727,8 @@ export function trace(network, fromName, dstIp) {
     }
 
     const route = lookupRoute(current, dstIp);
-    if (route === null) {
+    // A machine without any address has nothing to sign the packet with.
+    if (route === null || (isFirstHop && srcIp === null)) {
       if (isFirstHop) {
         return finish('net_unreachable_local', null);
       }
@@ -611,7 +742,7 @@ export function trace(network, fromName, dstIp) {
 
     const neighbour = findNeighbour(network, current, egress, nextHopIp);
     if (neighbour === null) {
-      const ip = isFirstHop ? egress.ip : errorSource(current, srcIp, inIface);
+      const ip = isFirstHop ? interfaceIp(current, egress) : errorSource(current, srcIp, inIface);
       return finish('host_unreachable', { host: current.name, ip: formatIp(ip) });
     }
     current = neighbour.host;
@@ -619,7 +750,7 @@ export function trace(network, fromName, dstIp) {
   }
 
   hops[hops.length - 1].ttl = 0;
-  return finish('ttl_exceeded', { host: current.name, ip: formatIp(current.interfaces[0].ip) });
+  return finish('ttl_exceeded', { host: current.name, ip: formatIp(interfaceIp(current, current.interfaces[0])) });
 }
 
 /**

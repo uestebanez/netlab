@@ -10,6 +10,8 @@ import {
   formatIp,
   formatCidr,
   formatPrefix,
+  networkAddress,
+  parseCidr,
   parsePrefix,
   broadcastAddress,
 } from '../engine/ip.js';
@@ -20,6 +22,8 @@ import {
   isLocalAddress,
   lookupRoute,
   sourceFor,
+  addAddress,
+  delAddress,
   addRoute,
   delRoute,
   sortedRoutes,
@@ -55,7 +59,13 @@ const IP_USAGE = [
   'where  OBJECT := { address | route }',
 ].join('\n');
 
-const ADDRESS_USAGE = 'Usage: ip address [ show [ dev IFNAME ] ]';
+const ADDRESS_USAGE = [
+  'Usage: ip address [ show [ dev IFNAME ] ]',
+  '       ip address { add | del } ADDRESS[/LEN] dev IFNAME',
+].join('\n');
+
+/** What ssh prints when the machine at the other end loses the address used to enter it. */
+export const CONNECTION_LOST = 'client_loop: send disconnect: Broken pipe';
 
 const ROUTE_USAGE = [
   'Usage: ip route { show | get ADDRESS }',
@@ -73,7 +83,7 @@ const SYSCTL_USAGE = [
   `In this lab the only VARIABLE is ${FORWARD_KEY}.`,
 ].join('\n');
 
-const UNSUPPORTED_ADDRESS = ['add', 'del', 'delete', 'flush', 'change', 'replace'];
+const UNSUPPORTED_ADDRESS = ['flush', 'change', 'replace', 'save', 'restore'];
 const UNSUPPORTED_ROUTE = ['flush', 'change', 'append', 'prepend', 'test', 'save', 'restore'];
 
 /**
@@ -174,7 +184,75 @@ function runIp(args, ctx) {
 }
 
 /**
- * Handles `ip address [show [dev IF]]`.
+ * Handles `ip address add|del ADDRESS[/LEN] dev IF`.
+ * @param {string} verb - "add" or "del".
+ * @param {string[]} args - Arguments after the subcommand.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function addressChange(verb, args, ctx) {
+  let address = null;
+  let text = null;
+  let dev = null;
+  let broadcast = false;
+  for (let i = 0; i < args.length; i += 1) {
+    const key = args[i];
+    if (['dev', 'brd', 'broadcast', 'local'].includes(key)) {
+      i += 1;
+      if (i >= args.length) {
+        return result(INCOMPLETE);
+      }
+    }
+    if (key === 'dev') {
+      if (dev !== null) {
+        return result(`Error: duplicate "dev": "${args[i]}" is the second value.`);
+      }
+      dev = args[i];
+    } else if (key === 'brd' || key === 'broadcast') {
+      broadcast = true;
+    } else {
+      if (address !== null) {
+        return result(`Error: either "local" is duplicate, or "${args[i]}" is a garbage.`);
+      }
+      text = args[i];
+      address = parseCidr(text.includes('/') ? text : `${text}/32`);
+      if (address === null) {
+        return result(`Error: any valid prefix is expected rather than "${text}".`);
+      }
+    }
+  }
+  if (dev === null) {
+    return result('Not enough information: "dev" argument is required.');
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  if (findInterface(host, dev) === null) {
+    return result(`Cannot find device "${dev}"`);
+  }
+  if (address === null) {
+    return result(INCOMPLETE);
+  }
+  const { ip, prefixLen } = address;
+  // As iproute2 does: without a mask, "del" removes that address whatever its mask is, and complains.
+  const wildcard = verb === 'del' && !text.includes('/');
+  const warning = wildcard
+    ? [
+      'Warning: Executing wildcard deletion to stay compatible with old scripts.',
+      `         Explicitly specify the prefix length (${text}/32) to avoid this warning.`,
+      '         This special behaviour is likely to disappear in further releases,',
+      '         fix your scripts!',
+    ].join('\n')
+    : '';
+  const outcome = verb === 'add'
+    ? addAddress(host, dev, { ip, prefixLen, broadcast })
+    : delAddress(host, dev, ip, wildcard ? null : prefixLen);
+  if (outcome.ok) {
+    return result(warning, [{ type: 'mutate', command: 'address' }]);
+  }
+  return result(outcome.error === 'EXISTS' ? 'Error: ipv4: Address already assigned.' : 'Error: ipv4: Address not found.');
+}
+
+/**
+ * Handles `ip address [show [dev IF]]` and passes on the subcommands that change addresses.
  * @param {string[]} args - Arguments after "address".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
@@ -187,8 +265,12 @@ function ipAddress(args, ctx) {
       rest = rest.slice(1);
     } else if (sub === 'help') {
       return result(ADDRESS_USAGE);
+    } else if (abbrev(sub, 'add', 1)) {
+      return addressChange('add', rest.slice(1), ctx);
+    } else if (abbrev(sub, 'delete', 1)) {
+      return addressChange('del', rest.slice(1), ctx);
     } else if (UNSUPPORTED_ADDRESS.includes(sub)) {
-      return result(`ip: "${sub}" is not available in this lab (addresses are read-only).`);
+      return result(`ip: "${sub}" is not available in this lab.`);
     } else {
       return result(`Command "${sub}" is unknown, try "ip address help".`);
     }
@@ -225,9 +307,13 @@ function ipAddress(args, ctx) {
       `${i + 2}: ${iface.name}: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000`,
       `    link/ether ${macAddress(network, host, i)} brd ff:ff:ff:ff:ff:ff`,
     ];
-    const brd = iface.prefixLen <= 30 ? ` brd ${formatIp(broadcastAddress(iface.ip, iface.prefixLen))}` : '';
-    lines.push(`    inet ${formatCidr(iface.ip, iface.prefixLen)}${brd} scope global ${iface.name}`);
-    lines.push('       valid_lft forever preferred_lft forever');
+    iface.addresses.forEach(({ ip, prefixLen, broadcast }, position) => {
+      const brd = broadcast && prefixLen <= 30 ? ` brd ${formatIp(broadcastAddress(ip, prefixLen))}` : '';
+      const isSecondary = iface.addresses.slice(0, position).some((other) => other.prefixLen === prefixLen
+        && networkAddress(other.ip, prefixLen) === networkAddress(ip, prefixLen));
+      lines.push(`    inet ${formatCidr(ip, prefixLen)}${brd} scope global ${isSecondary ? 'secondary ' : ''}${iface.name}`);
+      lines.push('       valid_lft forever preferred_lft forever');
+    });
     blocks.push(lines.join('\n'));
   });
   if (blocks.length === 0) {

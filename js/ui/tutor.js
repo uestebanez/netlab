@@ -7,6 +7,7 @@
 
 import { t } from '../i18n.js';
 import { createLogHead } from './log.js';
+import { createMaskLab } from './mask-lab.js';
 import { showResult } from './result.js';
 
 /**
@@ -18,6 +19,7 @@ import { showResult } from './result.js';
  * @property {function(): void} onSkipGroup - Start the first level of the next group (used to skip optional levels).
  * @property {function(string, number): void} onOpenLesson - Open the Academia step a card links to; gets its level id and the page of that card.
  * @property {function(): void} onReturn - Go back from that step to the challenge the player came from.
+ * @property {function(number): void} onTryMask - The player chose a mask in the mask control; gets its prefix length.
  * @property {function(): void} onAfterAction - Called after any tutor action, so the app can refocus the console.
  */
 
@@ -70,7 +72,7 @@ function button(label, className, onClick) {
  * Creates the tutor panel inside a container.
  * @param {HTMLElement} root - Container element.
  * @param {TutorHandlers} handlers - Callbacks into the app.
- * @returns {{setLevel: function(Object, boolean, number=): void, setSkipTab: function((string|null)): void, setReturnTitle: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, setPopup: function(boolean): void, openResult: function(): void, relabel: function(Object, Object): void}} Tutor controller.
+ * @returns {{setLevel: function(Object, boolean, number=): void, setSkipTab: function((string|null)): void, setReturnTitle: function((string|null)): void, setGoals: function(boolean[]): void, setStatus: function(Object): void, showOutro: function(OutroData): void, setPopup: function(boolean): void, openResult: function(): void, maskNetworks: function(): string[], relabel: function(Object, Object): void}} Tutor controller.
  */
 export function createTutor(root, handlers) {
   let level = null;
@@ -93,6 +95,10 @@ export function createTutor(root, handlers) {
   let returnTitle = null;
   /** Step whose link was pressed and waits for a yes, because leaving loses changes (null when nothing waits). */
   let pendingLesson = null;
+  /** Mask control of the level (null in levels without one). It is kept between redraws, so the slider stays where it was. */
+  let maskLab = null;
+  /** True while the player keeps the mask control unfolded in a challenge, where it is only an aid. */
+  let maskAidOpen = false;
 
   /** Narrow screens (phones): the panel can fold down to its head line. Same breakpoint as the CSS. */
   const narrowScreen = window.matchMedia('(max-width: 800px)');
@@ -325,6 +331,32 @@ export function createTutor(root, handlers) {
   }
 
   /**
+   * Builds the foldable box with the mask control of a challenge. The control is in the page only while it is unfolded,
+   * because the layout makes room for it (see .mask-lab in the styles).
+   * @returns {HTMLElement} The box.
+   */
+  function createMaskAid() {
+    const aid = el('details', 'mask-aid');
+    aid.open = maskAidOpen;
+    const summary = el('summary', undefined, t('mask.aid'));
+    summary.addEventListener('mousedown', (event) => event.preventDefault());
+    aid.append(summary);
+    if (maskAidOpen) {
+      aid.append(maskLab.root);
+    }
+    aid.addEventListener('toggle', () => {
+      maskAidOpen = aid.open;
+      if (aid.open) {
+        aid.append(maskLab.root);
+        aid.scrollIntoView({ block: 'nearest' });
+      } else {
+        maskLab.root.remove();
+      }
+    });
+    return aid;
+  }
+
+  /**
    * Draws the goal checklist and, when requested, the hint.
    * @returns {void}
    */
@@ -360,7 +392,14 @@ export function createTutor(root, handlers) {
       hint.append(document.createTextNode(level.hint));
       box.append(hint);
     }
-    box.append(el('p', 'card-note', t('tutor.note')));
+    if (maskLab !== null && level.maskLab.verdict) {
+      box.append(maskLab.root);
+    } else {
+      box.append(el('p', 'card-note', t('tutor.note')));
+      if (maskLab !== null) {
+        box.append(createMaskAid());
+      }
+    }
     body.append(box);
   }
 
@@ -498,6 +537,11 @@ export function createTutor(root, handlers) {
       goalStates = [];
       status = { canUndo: false };
       resultReady = false;
+      maskAidOpen = false;
+      // Only the Academia asks the player to choose a mask.
+      maskLab = newLevel.maskLab === undefined
+        ? null
+        : createMaskLab(newLevel.maskLab, newLevel.maskLab.verdict ? { onTry: handlers.onTryMask } : {});
       closeResult();
       if (showIntro) {
         collapsed = false;
@@ -573,6 +617,14 @@ export function createTutor(root, handlers) {
     openResult,
 
     /**
+     * Lists the networks the mask control has shown in this level, so that the keypad can offer them.
+     * @returns {string[]} Network addresses without mask (none in levels without the control).
+     */
+    maskNetworks() {
+      return maskLab === null ? [] : [...maskLab.networks];
+    },
+
+    /**
      * Shows the victory card. With the window, it only gets ready: openResult shows it, so the caller
      * can let the player see the answer of the command first.
      * @param {OutroData} data - Result of the level.
@@ -607,6 +659,9 @@ export function createTutor(root, handlers) {
       returnTitle = tabs.returnTitle;
       outro = { ...outro, groupTab: tabs.groupTab, nextGroupTab: tabs.nextGroupTab };
       labelActions();
+      if (maskLab !== null) {
+        maskLab.relabel();
+      }
       const scroll = body.scrollTop;
       render();
       body.scrollTop = scroll;

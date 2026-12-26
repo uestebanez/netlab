@@ -4,6 +4,7 @@
  */
 
 import { createGame } from './game.js';
+import { formatIp } from './engine/ip.js';
 import { isForwarding } from './engine/network.js';
 import { createConsole } from './ui/console.js';
 import { createKeypad } from './ui/keypad.js';
@@ -205,6 +206,14 @@ const tutor = createTutor(document.getElementById('tutor'), {
       startLevel(detour.from, detour.page);
     }
   },
+  onTryMask(prefixLen) {
+    const view = game.tryMask(prefixLen);
+    applyView(view);
+    if (view.justSolved) {
+      playSound('solved');
+      tutor.openResult();
+    }
+  },
   onAfterAction() {
     terminal.focus();
   },
@@ -228,7 +237,7 @@ function applySystemLook() {
 }
 
 /**
- * Lists what the keypad can offer: only addresses already in sight (network diagram, goal and answers of
+ * Lists what the keypad can offer: only addresses already in sight (network diagram, goal, mask control and answers of
  * the terminal), so it never gives away one that is still to be found, such as those of a "???" machine.
  * @returns {import('./ui/command-tree.js').CommandContext} Addresses and interfaces on offer.
  */
@@ -242,10 +251,11 @@ function keypadContext() {
   const drawn = [
     // As in the drawing: a segment has no label while every machine on it is hidden.
     ...shownLevel.segments.filter((segment) => links.includes(segment.id)).map((segment) => segment.label),
-    ...known.flatMap((host) => host.interfaces.map((iface) => iface.address)),
+    ...hosts.filter((host) => known.some(({ name }) => name === host.name))
+      .flatMap((host) => host.interfaces.flatMap((iface) => iface.addresses.map(({ ip }) => formatIp(ip)))),
   ];
   return {
-    addresses: findAddresses([...drawn, ...shownLevel.goalText, ...seenOutput]),
+    addresses: findAddresses([...drawn, ...tutor.maskNetworks(), ...shownLevel.goalText, ...seenOutput]),
     devices: hosts.find((host) => host.name === currentView.consoleHost).interfaces.map((iface) => iface.name),
   };
 }
@@ -449,6 +459,7 @@ function applyView(view, options = {}) {
   currentView = view;
   // While an animation plays, the drawing reveals each machine when it answers and applies this at the end.
   topology.setHidden(view.hiddenHosts);
+  topology.setAddresses(view.network.hosts);
   topology.setRouters(view.network.hosts.filter(isForwarding).map((host) => host.name));
   if (pendingHostMoves === 0) {
     topology.setConsoleHost(view.consoleHost);

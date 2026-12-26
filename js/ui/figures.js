@@ -44,6 +44,10 @@ const MACHINES = {
   'clima-srv': { emblem: 'thermometer' },
   'viveres-srv': { emblem: 'can' },
   'refugio-srv': { emblem: 'shield' },
+  'agua-srv': { emblem: 'drop' },
+  'aire-srv': { emblem: 'wind' },
+  'radio-srv': { emblem: 'radio' },
+  'salida-srv': { emblem: 'exit' },
 };
 
 /** Line drawing of each emblem, inside x -15..15 and y -37..-6 of the server outline. */
@@ -65,6 +69,10 @@ const EMBLEMS = {
   thermometer: 'M-4 -33A4 4 0 0 1 4 -33V-19A7 7 0 1 1 -4 -19ZM0 -28V-12M8 -33H13M8 -27H13M8 -21H13',
   can: 'M-9 -32Q0 -37 9 -32V-11Q0 -6 -9 -11ZM-9 -32Q0 -27 9 -32M-9 -25Q0 -20 9 -25M-9 -18Q0 -13 9 -18',
   shield: 'M0 -37L12 -32V-21Q12 -11 0 -6Q-12 -11 -12 -21V-32ZM-4 -14V-24H4V-14',
+  drop: 'M0 -37Q11 -24 11 -17A11 11 0 0 1 -11 -17Q-11 -24 0 -37ZM-6 -17A6 6 0 0 0 0 -11',
+  wind: 'M-14 -27H4A5 5 0 1 0 -1 -32M-14 -20H9A5 5 0 1 1 4 -15M-14 -13H-4A4 4 0 1 1 -8 -9',
+  radio: 'M-13 -24H13V-8H-13ZM-8 -24L7 -37M-2 -16A4 4 0 1 1 -10 -16A4 4 0 1 1 -2 -16M3 -19H9M3 -13H9',
+  exit: 'M1 -35H-12V-8H1M-5 -21.500H13M7 -28L13 -21.500L7 -15',
   door: 'M-12 -36H12V-8H-12ZM0 -36V-8M-5 -23V-20M5 -23V-20',
 };
 

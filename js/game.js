@@ -6,7 +6,7 @@
  */
 
 import { parseIp } from './engine/ip.js';
-import { createNetwork, cloneNetwork, ping, trace, hasRoute } from './engine/network.js';
+import { createNetwork, cloneNetwork, getHost, isLocalAddress, ping, trace, hasRoute, hasAddress } from './engine/network.js';
 import * as linux from './shell/linux.js';
 import * as windows from './shell/windows.js';
 
@@ -15,7 +15,7 @@ const PROGRESS_KEYS = { linux: 'netlab.progress.v1', windows: 'netlab.progress.w
 const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
 const SYSTEM_KEY = 'netlab.system.v1';
 const DEFAULT_SYSTEM = 'linux';
-/** Console dialect of each system: every module offers execute() and prompt(). */
+/** Console dialect of each system: every module offers execute(), prompt() and CONNECTION_LOST. */
 const SHELLS = { linux, windows };
 
 /**
@@ -102,13 +102,20 @@ async function defaultFetchJson(url) {
 }
 
 /**
- * Evaluates one goal against a network (and, for commandRun goals, the commands run so far).
+ * Evaluates one goal against a network (and, for the goals about what the player did, the commands run and the masks chosen so far).
  * @param {import('./engine/network.js').Network} network - Current network.
  * @param {import('./engine/network.js').Goal} goal - Goal definition.
  * @param {{command: string, dst: (string|null), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
+ * @param {number[]} [triedMasks] - Prefix lengths chosen in the mask control of this level.
  * @returns {boolean} True when the goal holds now.
  */
-export function evaluateGoal(network, goal, ranCommands = []) {
+export function evaluateGoal(network, goal, ranCommands = [], triedMasks = []) {
+  if (goal.type === 'all') {
+    return goal.goals.every((part) => evaluateGoal(network, part, ranCommands, triedMasks));
+  }
+  if (goal.type === 'maskTried') {
+    return triedMasks.some((prefixLen) => prefixLen >= (goal.min ?? 0) && prefixLen <= (goal.max ?? 32));
+  }
   if (goal.type === 'commandRun') {
     // A list holds one command per system: any of them will do.
     const commands = [goal.command].flat();
@@ -150,10 +157,17 @@ export function evaluateGoal(network, goal, ranCommands = []) {
     return host !== undefined && host.interfaces.every((iface) => !iface.forward);
   }
   if (goal.type === 'routeExists') {
-    return hasRoute(network, goal.host, goal.dst);
+    return hasRoute(network, goal.host, goal.dst, goal.gateway);
   }
   if (goal.type === 'routeAbsent') {
     return !hasRoute(network, goal.host, goal.dst, goal.gateway);
+  }
+  if (goal.type === 'addressExists') {
+    const count = getHost(network, goal.host).interfaces.flatMap((iface) => iface.addresses).length;
+    return hasAddress(network, goal.host, goal.address) && (!goal.only || count === 1);
+  }
+  if (goal.type === 'addressAbsent') {
+    return !hasAddress(network, goal.host, goal.address);
   }
   if (goal.type === 'maxStaticRoutes') {
     const host = network.hosts.find((h) => h.name === goal.host);
@@ -187,7 +201,7 @@ export function answeringHosts(effects) {
 /**
  * Creates the game controller.
  * @param {GameOptions} [options] - Optional storage and loader overrides (useful outside the browser).
- * @returns {Object} Controller with loadIndex, loadLevel, run, undo, reset, getView, getSystem, getPrompt, getProgress, getSharedProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
+ * @returns {Object} Controller with loadIndex, loadLevel, run, tryMask, undo, reset, getView, getSystem, getPrompt, getProgress, getSharedProgress, isGroupUnlocked, groupState, isLevelUnlocked, firstUnsolvedLevelOf, nextLevelId, firstLevelOfNextGroup and lastLevelId.
  */
 export function createGame(options = {}) {
   const storage = options.storage === undefined ? defaultStorage() : options.storage;
@@ -207,6 +221,8 @@ export function createGame(options = {}) {
   let lastSolveWasFirst = false;
   /** "ran" effects of the current level; cleared on load/reset, untouched by undo. */
   let ranCommands = [];
+  /** Prefix lengths chosen in the mask control of the current level; cleared on load/reset, untouched by undo. */
+  let triedMasks = [];
   /** Console sessions, oldest first: the last one is the host the console is on. `ip` is the address used to enter it. */
   let sessions = [];
   /** Names of the hosts discovered in the current level; cleared on load/reset, untouched by undo. */
@@ -315,7 +331,7 @@ export function createGame(options = {}) {
    * @returns {boolean} True when the level has just become solved.
    */
   function refreshGoals(record) {
-    goalStates = level.goals.map((goal) => evaluateGoal(network, goal, ranCommands));
+    goalStates = level.goals.map((goal) => evaluateGoal(network, goal, ranCommands, triedMasks));
     const allMet = goalStates.every(Boolean);
     if (allMet) {
       // Nothing is left to hide once the level is solved.
@@ -367,8 +383,22 @@ export function createGame(options = {}) {
     commandCount = 0;
     solved = false;
     ranCommands = [];
+    triedMasks = [];
     discovered = new Set();
     refreshGoals(false);
+  }
+
+  /**
+   * Closes the ssh sessions that came in through an address its machine no longer has, and the ones opened from them.
+   * @returns {boolean} True when some session was closed.
+   */
+  function dropLostSessions() {
+    const lost = sessions.findIndex(({ host, ip }) => ip !== null && !isLocalAddress(getHost(network, host), parseIp(ip)));
+    if (lost === -1) {
+      return false;
+    }
+    sessions = sessions.slice(0, lost);
+    return true;
   }
 
   return {
@@ -421,6 +451,7 @@ export function createGame(options = {}) {
         undoStack.push(snapshot);
         commandCount += 1;
       }
+      let { output } = outcome;
       for (const effect of outcome.effects) {
         if (effect.type === 'ran') {
           ranCommands.push({ command: effect.command, dst: effect.dst, host: runHost });
@@ -432,11 +463,24 @@ export function createGame(options = {}) {
           }
         }
       }
+      if (dropLostSessions()) {
+        output = [output, SHELLS[system].CONNECTION_LOST].filter((text) => text !== '').join('\n');
+      }
       for (const name of answeringHosts(outcome.effects)) {
         discovered.add(name);
       }
       const justSolved = refreshGoals(true);
-      return { output: outcome.output, effects: outcome.effects, view: getView(justSolved) };
+      return { output, effects: outcome.effects, view: getView(justSolved) };
+    },
+
+    /**
+     * Records a mask chosen in the mask control and re-checks the goals. The network does not change.
+     * @param {number} prefixLen - Prefix length chosen.
+     * @returns {GameView} The new view.
+     */
+    tryMask(prefixLen) {
+      triedMasks.push(prefixLen);
+      return getView(refreshGoals(true));
     },
 
     /**
@@ -448,6 +492,7 @@ export function createGame(options = {}) {
       if (undoStack.length > 0) {
         network = undoStack.pop();
         commandCount -= 1;
+        dropLostSessions();
         justSolved = refreshGoals(true);
       }
       return getView(justSolved);
@@ -498,7 +543,8 @@ export function createGame(options = {}) {
 
     /**
      * Tells whether a level can be played: its group is open and every earlier level of the group is solved
-     * in any system (levels inside a group are played in order).
+     * in any system (levels inside a group are played in order). A level already solved stays open, even if a new one
+     * was added before it.
      * @param {string} levelId - Level id.
      * @returns {boolean} True when the level is playable.
      */
@@ -512,7 +558,8 @@ export function createGame(options = {}) {
       }
       const done = getSharedProgress().solved;
       const position = group.levels.findIndex((l) => l.id === levelId);
-      return group.levels.slice(0, position).every((entry) => done[entry.id] !== undefined);
+      return done[levelId] !== undefined
+        || group.levels.slice(0, position).every((entry) => done[entry.id] !== undefined);
     },
 
     /**

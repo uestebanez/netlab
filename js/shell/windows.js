@@ -18,6 +18,10 @@ import {
   INITIAL_TTL,
   getHost,
   findInterface,
+  findInterfaceByIp,
+  interfaceIp,
+  addAddress,
+  delAddress,
   addRoute,
   delRoute,
   ping,
@@ -56,6 +60,8 @@ const METRIC_LOOPBACK = 331;
 const METRIC_INTERFACE = 25;
 /** Lines of `netsh ... show interface <name>` that matter here: the title and the forwarding state. */
 const NETSH_USEFUL_LINES = [1, 14];
+/** What ssh prints when the machine at the other end loses the address used to enter it. */
+export const CONNECTION_LOST = 'client_loop: send disconnect: Connection reset';
 /** TTL Windows puts in the packets it sends. */
 const WINDOWS_TTL = 128;
 const DEFAULT_PING_COUNT = 4;
@@ -143,17 +149,17 @@ function runIpconfig(args, ctx) {
       lines.push(`${t('win.ipconfig.mac')}${mac}`);
     }
     const hasGateway = defaultRoute !== undefined && defaultRoute.dev === iface.name && defaultRoute.via !== null;
-    lines.push(
-      `${t('win.ipconfig.ipv4')}${formatIp(iface.ip)}`,
-      `${t('win.ipconfig.mask')}${formatIp(prefixMask(iface.prefixLen))}`,
-      `${t('win.ipconfig.gateway')}${hasGateway ? formatIp(defaultRoute.via) : ''}`,
-    );
+    for (const { ip, prefixLen } of iface.addresses) {
+      lines.push(`${t('win.ipconfig.ipv4')}${formatIp(ip)}`, `${t('win.ipconfig.mask')}${formatIp(prefixMask(prefixLen))}`);
+    }
+    lines.push(`${t('win.ipconfig.gateway')}${hasGateway ? formatIp(defaultRoute.via) : ''}`);
   });
   return result(lines.join('\n'), [{ type: 'ran', command: 'ip-addr', dst: null }]);
 }
 
 /**
- * Handles `netsh interface ipv4 show|set interface ...`, the only part of `netsh` in this lab.
+ * Handles `netsh interface ipv4 show|set interface ...` and `netsh interface ipv4 add|set|delete address ...`, the only
+ * parts of `netsh` in this lab.
  * @param {string[]} args - Arguments after "netsh".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
@@ -163,11 +169,11 @@ function runNetsh(args, ctx) {
     return result(t('win.netsh.usage'));
   }
   const [area, protocol, verb, object, ...rest] = args.map((arg) => arg.toLowerCase());
-  const known = ['interface', 'int'].includes(area)
-    && ['ipv4', 'ip'].includes(protocol)
-    && ['show', 'set'].includes(verb)
-    && ['interface', 'int', 'interfaces'].includes(object);
-  if (!known) {
+  const inArea = ['interface', 'int'].includes(area) && ['ipv4', 'ip'].includes(protocol);
+  if (inArea && ['add', 'set', 'delete'].includes(verb) && ['address', 'addr'].includes(object)) {
+    return netshAddress(verb, rest, ctx);
+  }
+  if (!inArea || !['show', 'set'].includes(verb) || !['interface', 'int', 'interfaces'].includes(object)) {
     return result(t('win.netsh.unknownCommand', { command: args.join(' ') }));
   }
   const host = getHost(ctx.network, ctx.hostName);
@@ -175,13 +181,137 @@ function runNetsh(args, ctx) {
 }
 
 /**
+ * Mask Windows assumes when none is given: the one of the old address classes.
+ * @param {number} ip - Address.
+ * @returns {number} Prefix length.
+ */
+function classPrefix(ip) {
+  const first = ip >>> 24;
+  if (first < 128) {
+    return 8;
+  }
+  return first < 192 ? 16 : 24;
+}
+
+/**
+ * Handles `netsh interface ipv4 add|set|delete address <name> ...`. "set" leaves the interface with that address only and,
+ * unless a gateway is given, without a default route.
+ * @param {string} verb - "add", "set" or "delete".
+ * @param {string[]} args - Arguments after "address", in lower case.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function netshAddress(verb, args, ctx) {
+  /** Tags in the order their values are taken when they are written without them. */
+  const order = {
+    add: ['name', 'address', 'mask', 'gateway'],
+    set: ['name', 'source', 'address', 'mask', 'gateway'],
+    delete: ['name', 'address', 'gateway'],
+  }[verb];
+  const values = {};
+  for (const arg of args) {
+    const split = arg.indexOf('=');
+    const typed = split === -1 ? order.find((tag) => values[tag] === undefined) : arg.slice(0, split);
+    const tag = typed === 'addr' ? 'address' : typed;
+    if (tag === undefined || ![...order, 'store', 'gwmetric'].includes(tag)) {
+      return result(t('win.netsh.badArgument', { argument: tag === undefined ? arg : tag }));
+    }
+    values[tag] = arg.slice(split + 1);
+    // An address that carries its prefix length leaves no room for the mask.
+    if (tag === 'address' && values.address.includes('/')) {
+      values.mask ??= '';
+    }
+  }
+  const badValue = (tag) => result(t('win.netsh.badValue', { value: values[tag], tag }));
+  if (values.name === undefined || (values.address === undefined && values.gateway === undefined)) {
+    return result(t('win.netsh.missing'));
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const iface = netshInterface(values.name, host);
+  if (iface === null) {
+    return result(t('win.netsh.unknownInterface'));
+  }
+  if (values.source !== undefined && values.source !== 'static') {
+    return badValue('source');
+  }
+  let ip = null;
+  let prefixLen = null;
+  if (values.address !== undefined) {
+    const [ipText, lengthText] = values.address.split('/');
+    ip = parseIp(ipText);
+    if (ip === null || (lengthText !== undefined && !/^([1-9]|[12]\d|3[0-2])$/.test(lengthText))) {
+      return badValue('address');
+    }
+    const mask = values.mask ? parseIp(values.mask) : null;
+    prefixLen = classPrefix(ip);
+    if (lengthText !== undefined) {
+      prefixLen = Number(lengthText);
+    } else if (values.mask) {
+      prefixLen = mask === null ? null : maskLength(mask);
+    }
+    if (!prefixLen) {
+      return badValue('mask');
+    }
+    // The first and the last address of a network belong to no machine.
+    if (verb !== 'delete' && prefixLen < 31 && (!hasHostBits(ip, prefixLen) || broadcastAddress(ip, prefixLen) === ip)) {
+      return result(t('win.netsh.invalidAddress'));
+    }
+  }
+  const noGateway = values.gateway === undefined || values.gateway === 'none' || values.gateway === 'all';
+  const gateway = noGateway ? null : parseIp(values.gateway);
+  if (!noGateway && gateway === null) {
+    return badValue('gateway');
+  }
+
+  const isDefault = (route) => route.prefixLen === 0 && route.dev === iface.name && route.via !== null;
+  if (verb === 'delete') {
+    const hasIp = ip === null || iface.addresses.some((address) => address.ip === ip);
+    const doomed = values.gateway === undefined ? [] : host.routes.filter((route) => isDefault(route) && (noGateway || route.via === gateway));
+    if (!hasIp || (gateway !== null && doomed.length === 0)) {
+      return result(t('win.netsh.notFound'));
+    }
+    host.routes = host.routes.filter((route) => !doomed.includes(route));
+    if (ip !== null) {
+      delAddress(host, iface.name, ip, null);
+    }
+    return result('', [{ type: 'mutate', command: 'address' }]);
+  }
+
+  if (verb === 'add') {
+    // Unlike Linux, Windows does not take the same address twice, not even with another mask.
+    if (ip !== null && findInterfaceByIp(host, ip) !== null) {
+      return result(t('win.netsh.exists'));
+    }
+    if (ip !== null) {
+      addAddress(host, iface.name, { ip, prefixLen, broadcast: true });
+    }
+  } else {
+    if (ip === null) {
+      return result(t('win.netsh.missing'));
+    }
+    const owner = findInterfaceByIp(host, ip);
+    if (owner !== null && owner !== iface) {
+      return result(t('win.netsh.exists'));
+    }
+    const old = iface.addresses.filter((address) => address.ip !== ip || address.prefixLen !== prefixLen);
+    addAddress(host, iface.name, { ip, prefixLen, broadcast: true });
+    old.forEach((address) => delAddress(host, iface.name, address.ip, address.prefixLen));
+    host.routes = host.routes.filter((route) => !isDefault(route));
+  }
+  if (gateway !== null) {
+    addRoute(ctx.network, ctx.hostName, { dst: 0, prefixLen: 0, via: gateway, dev: iface.name }, 'replace');
+  }
+  return result('', [{ type: 'mutate', command: 'address' }]);
+}
+
+/**
  * Finds the interface named in a `netsh` command.
- * @param {string} text - Name or number, in lower case, with or without quotes and the `interface=` tag.
+ * @param {string} text - Name or number, in lower case, with or without quotes and the `interface=` or `name=` tag.
  * @param {import('../engine/network.js').Host} host - Host that owns the interfaces.
  * @returns {import('../engine/network.js').Interface|null} The interface, or null when there is none.
  */
 function netshInterface(text, host) {
-  const name = text.replace(/^interface=/, '').replaceAll('"', '');
+  const name = text.replace(/^(interface|name)=/, '').replaceAll('"', '');
   return host.interfaces.find((iface, i) => iface.name === name || String(FIRST_INTERFACE_NUMBER + i) === name) || null;
 }
 
@@ -323,17 +453,21 @@ function routeRows(host) {
   onLink(multicast, 4, loopback, METRIC_LOOPBACK);
   onLink(broadcast, 32, loopback, METRIC_LOOPBACK);
   for (const iface of host.interfaces) {
-    onLink(iface.ip, 32, iface.ip, METRIC_ON_LINK);
-    onLink(broadcastAddress(iface.ip, iface.prefixLen), 32, iface.ip, METRIC_ON_LINK);
-    onLink(multicast, 4, iface.ip, METRIC_ON_LINK);
-    onLink(broadcast, 32, iface.ip, METRIC_ON_LINK);
+    for (const { ip, prefixLen } of iface.addresses) {
+      onLink(ip, 32, ip, METRIC_ON_LINK);
+      onLink(broadcastAddress(ip, prefixLen), 32, ip, METRIC_ON_LINK);
+    }
+    if (iface.addresses.length > 0) {
+      onLink(multicast, 4, iface.addresses[0].ip, METRIC_ON_LINK);
+      onLink(broadcast, 32, iface.addresses[0].ip, METRIC_ON_LINK);
+    }
   }
   for (const route of host.routes) {
     rows.push({
       dst: route.dst,
       prefixLen: route.prefixLen,
       via: route.via,
-      ip: findInterface(host, route.dev).ip,
+      ip: route.src ?? interfaceIp(host, findInterface(host, route.dev)),
       metric: route.via === null ? METRIC_ON_LINK : METRIC_GATEWAY,
       automatic: false,
     });
@@ -508,7 +642,7 @@ function routeSet(verb, args, ctx) {
     return result(t('win.route.usage'));
   }
   const host = getHost(ctx.network, ctx.hostName);
-  const own = host.interfaces.find((iface) => iface.ip === gateway);
+  const own = findInterfaceByIp(host, gateway) ?? undefined;
   let dev = null;
   if (ifNumber !== null) {
     const iface = host.interfaces[ifNumber - FIRST_INTERFACE_NUMBER];
@@ -554,7 +688,7 @@ function routeDelete(args, ctx) {
   const host = getHost(ctx.network, ctx.hostName);
   const matches = host.routes.filter((route) => route.dst === dst
     && (!hasMask || route.prefixLen === prefixLen)
-    && (gateway === null || (route.via ?? findInterface(host, route.dev).ip) === gateway));
+    && (gateway === null || (route.via ?? route.src ?? interfaceIp(host, findInterface(host, route.dev))) === gateway));
   if (matches.length === 0) {
     return routeFailure('win.route.deleteFailed', 'win.route.notFound');
   }

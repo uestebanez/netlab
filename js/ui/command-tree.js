@@ -11,7 +11,9 @@ import { parseIp } from '../engine/ip.js';
 const COMMANDS = ['ip', 'ping', 'traceroute', 'sysctl', 'ssh', 'exit', 'help'];
 const ROUTE_VERBS = ['add', 'del', 'replace', 'get'];
 /** Masks start with "/", which joins them to the address before them (see joinWords). */
-const MASKS = ['/8', '/16', '/24', '/32'];
+const MASKS = ['/8', '/16', '/20', '/21', '/22', '/23', '/24', '/32'];
+/** An address can be given any mask that leaves room for some machines. */
+const ADDRESS_MASKS = ['/8', '/16', ...Array.from({ length: 11 }, (_, i) => `/${20 + i}`)];
 const FORWARD_KEY = 'net.ipv4.ip_forward';
 
 /**
@@ -47,6 +49,17 @@ function nextRouteWords(rest, context) {
 }
 
 /**
+ * Lists the words that may follow in `ip addr ...`.
+ * @param {string[]} rest - Words after "addr".
+ * @param {CommandContext} context - Addresses and interfaces on offer.
+ * @returns {string[]} The next words.
+ */
+function nextAddressWords(rest, context) {
+  const steps = [['add', 'del'], context.addresses, ADDRESS_MASKS, ['dev'], context.devices];
+  return steps[rest.length] ?? [];
+}
+
+/**
  * Lists the words that may come next in a command.
  * @param {string[]} words - Words chosen so far.
  * @param {CommandContext} context - Addresses and interfaces on offer.
@@ -61,8 +74,8 @@ export function nextWords(words, context) {
       if (second === undefined) {
         return ['addr', 'route'];
       }
-      if (second !== 'route') {
-        return [];
+      if (second === 'addr') {
+        return nextAddressWords(words.slice(2), context);
       }
       if (third === undefined) {
         return ROUTE_VERBS;

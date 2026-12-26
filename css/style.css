@@ -1126,6 +1126,117 @@ html[data-system="windows"] .console-out:not(.note) {
   }
 }
 
+/* Mask control: slider, and the bits of each address split in network and host part. */
+.mask-lab {
+  margin: 10px 0 0;
+}
+
+/* The addresses are compared with each other, so both must be in sight: the diagram gives way to the control. */
+.pane-right:has(.mask-lab) .pane-topology {
+  flex: 0 0 180px;
+}
+
+.pane-right:has(.mask-lab) .pane-tutor {
+  flex: 1 1 0;
+}
+
+.mask-lab-head,
+.mask-lab-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.mask-lab-label {
+  display: block;
+}
+
+.mask-lab-value {
+  font-family: var(--mono);
+  color: var(--accent-strong);
+}
+
+.mask-lab-slider {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 2px 0 0;
+  accent-color: var(--accent-strong);
+  cursor: pointer;
+}
+
+.mask-lab-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.mask-lab-item {
+  margin-top: 10px;
+}
+
+.mask-lab-host,
+.mask-lab-range {
+  font-size: 13px;
+}
+
+.mask-lab-host {
+  font-family: var(--mono);
+}
+
+.mask-lab-bits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 3px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.mask-lab-byte {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+
+.mask-lab-number {
+  grid-column: 1 / -1;
+}
+
+.mask-lab-bit {
+  background: #2b2008;
+  color: #ffc94d;
+}
+
+.mask-lab-bit.net {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.mask-lab-verdict {
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.mask-aid {
+  margin-top: 10px;
+}
+
+.mask-aid summary {
+  padding: 4px 0;
+  color: var(--accent-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bit-table td {
+  font-family: var(--mono);
+  text-align: center;
+}
+
 .goal-subtitle {
   margin: 10px 0 2px;
   font-size: 13px;
@@ -2054,8 +2165,15 @@ html[lang="en"] .flag-uk {
   min-height: 200px;
 }
 
-.one-screen .layout:has(.tutor[data-view="intro"]:not(.collapsed)) .pane-console {
+.one-screen .layout:has(.tutor[data-view="intro"]:not(.collapsed)) .pane-console,
+.one-screen .layout:has(.tutor:not(.collapsed) .mask-lab) .pane-console {
   display: none;
+}
+
+/* Nor is there anything to type while the mask control is in use. */
+.one-screen .tutor[data-view="goal"]:not(.collapsed):has(.mask-lab) {
+  flex: 1 1 0;
+  max-height: none;
 }
 
 /* Result of a solved level (js/ui/result.js): from the top, as tall as its card. The backdrop is light,

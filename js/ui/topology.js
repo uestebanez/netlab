@@ -5,6 +5,7 @@
  */
 
 import { t } from '../i18n.js';
+import { formatIp } from '../engine/ip.js';
 import { drawFigure, halfSize, shapeOf } from './figures.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -151,7 +152,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, showTrace: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, setHidden: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, showTrace: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, setAddresses: function(Object[]): void, setHidden: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -226,19 +227,25 @@ export function createTopology(root) {
    * @param {number[]} start - Point where the link leaves the host box [x, y].
    * @param {number[]} end - Point where the link touches the segment [x, y].
    * @param {string} name - Interface name.
-   * @param {string} ip - Interface IP (no mask).
+   * @param {string[]} lines - Addresses of the interface, without mask, or what to say when it has none.
    * @returns {void}
    */
-  function drawLinkLabel(parent, start, end, name, ip) {
+  function drawLinkLabel(parent, start, end, name, lines) {
     const midX = (start[0] + end[0]) / 2;
     const midY = (start[1] + end[1]) / 2;
     const horizontal = Math.abs(end[0] - start[0]) >= Math.abs(end[1] - start[1]);
     if (horizontal) {
       parent.append(svgEl('text', { x: midX, y: midY - 16, 'text-anchor': 'middle', class: 'link-label' }, name));
-      parent.append(svgEl('text', { x: midX, y: midY - 4, 'text-anchor': 'middle', class: 'link-label link-ip' }, ip));
+      // The first address goes over the link and the rest under it.
+      lines.forEach((line, i) => {
+        const y = i === 0 ? midY - 4 : midY + 12 * i;
+        parent.append(svgEl('text', { x: midX, y, 'text-anchor': 'middle', class: 'link-label link-ip' }, line));
+      });
     } else {
       parent.append(svgEl('text', { x: midX + 8, y: midY - 1, 'text-anchor': 'start', class: 'link-label' }, name));
-      parent.append(svgEl('text', { x: midX + 8, y: midY + 11, 'text-anchor': 'start', class: 'link-label link-ip' }, ip));
+      lines.forEach((line, i) => {
+        parent.append(svgEl('text', { x: midX + 8, y: midY + 11 + 12 * i, 'text-anchor': 'start', class: 'link-label link-ip' }, line));
+      });
     }
   }
 
@@ -324,7 +331,7 @@ export function createTopology(root) {
       const group = svgEl('g', { class: 'host' });
       const labels = svgEl('g');
       hostGroups[host.name] = group;
-      hostViews[host.name] = { host, group, labels, links, forward: host.forward, write: () => {} };
+      hostViews[host.name] = { host, group, labels, links, addresses: {}, forward: host.forward, write: () => {} };
       hostLayer.append(group);
       labelLayer.append(labels);
       paintHost(host.name);
@@ -399,10 +406,12 @@ export function createTopology(root) {
     // Every host carries the caption; the style shows it, instead of the kind, only on the console host.
     const caption = svgEl('text', { x, y: kindY, 'text-anchor': 'middle', class: 'console-caption' });
     group.append(figure, svgEl('text', { x, y: nameY, 'text-anchor': 'middle', class: 'host-name' }, host.name), kind, caption);
-    for (const { edge, anchor, iface } of links) {
-      drawLinkLabel(labels, edge, anchor, iface.name, iface.address.split('/')[0]);
-    }
     view.write = () => {
+      labels.textContent = '';
+      for (const { edge, anchor, iface } of links) {
+        const addresses = view.addresses[iface.name] ?? [];
+        drawLinkLabel(labels, edge, anchor, iface.name, addresses.length > 0 ? addresses : [t('topology.noAddress')]);
+      }
       kind.textContent = t(kindKey(shapeOf(host), view.forward));
       caption.textContent = t('topology.console');
     };
@@ -502,6 +511,21 @@ export function createTopology(root) {
     for (const view of Object.values(hostViews)) {
       view.forward = names.includes(view.host.name);
       setForwardClasses(view);
+      view.write();
+    }
+  }
+
+  /**
+   * Writes the addresses the machines have now: they can change during a level.
+   * @param {import('../engine/network.js').Host[]} hosts - Machines of the network.
+   * @returns {void}
+   */
+  function setAddresses(hosts) {
+    for (const host of hosts) {
+      const view = hostViews[host.name];
+      // The same address with two masks is written once.
+      view.addresses = Object.fromEntries(host.interfaces.map(({ name, addresses }) => (
+        [name, [...new Set(addresses.map(({ ip }) => formatIp(ip)))]])));
       view.write();
     }
   }
@@ -999,5 +1023,5 @@ export function createTopology(root) {
     await sleep(600);
   }
 
-  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, setHidden, showLookup, clearLookup, relabel };
+  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, setAddresses, setHidden, showLookup, clearLookup, relabel };
 }
