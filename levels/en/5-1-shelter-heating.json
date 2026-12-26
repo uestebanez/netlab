@@ -1,0 +1,34 @@
+{
+  "title": "The heating does not answer",
+  "intro": [
+    {
+      "title": "Let the shelter run it",
+      "body": "<p>They have answered: there are people in the shelter. They do not want HQ to decide for them again, and they ask you for something specific: to run the heating <b>from the shelter</b>, without depending on anyone.</p><p>The control is on <b>clima-srv</b> (10.40.1.20) and they want to open it from <b>refugio-srv</b> (10.40.2.20). They get no answer. From your terminal, though, both of them answer.</p><p>Get into refugio-srv and try <code>ping 10.40.1.20</code> from there.</p>"
+    },
+    {
+      "title": "On its cable or through the router?",
+      "body": "<p>Before sending anything, each machine checks whether the destination is on its own network. It decides with <b>its own</b> mask:</p><ul><li>If it is on its network, it looks for it on its cable, without using the router.</li><li>If it is not, it hands the packet to the router.</li></ul><p>The other machines know nothing about that decision. If just one machine has the wrong mask, that one fails and the rest of the network works.</p><p>Who reports the error tells you how far the packet got. Look at <code>ip addr</code> and <code>ip route</code> too, and compare them with those of another machine on the same network.</p>"
+    },
+    {
+      "title": "Changing a mask",
+      "body": "<p>The mask goes with the address, so you do not edit it: you add the address with the new mask and remove the one with the old mask.</p><p><code>ip addr add 10.0.1.10/24 dev eth0</code><br><code>ip addr del 10.0.1.10/8 dev eth0</code></p><p><b>Add before you remove.</b> If a machine is left with no address, it loses its routes and the <code>ssh</code> connection you came in through drops. If that happens, press “Undo” and get in again.</p><p>In “Goal” you can open <b>Try masks</b>: it shows which network each mask gives, and it changes nothing.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-8-mask-bits\">Review the mask in the Academy</button></p>"
+    }
+  ],
+  "goalText": [
+    "The control needs refugio-srv to reach clima-srv (10.40.1.20). Check it with ping from refugio-srv.",
+    "refugio-srv has a single address, 10.40.2.20, with the same mask as the rest of its network.",
+    "Your terminal still reaches refugio-srv (10.40.2.20)."
+  ],
+  "hint": "Get into refugio-srv (ssh 10.40.2.20) and try ping 10.40.1.20: it reports the error itself, so the packet has not even reached its router. Look at ip addr: with /16, its network goes from 10.40.0.0 to 10.40.255.255 and clima-srv falls inside. See on rt-refugio (10.40.2.1) which mask that network has. On refugio-srv, add 10.40.2.20 with that mask and then remove the one with /16.",
+  "task": {
+    "text": "Opening the heating control from the shelter",
+    "waiting": "clima-srv does not answer",
+    "done": [
+      "Heating control open on refugio-srv",
+      "Temperature: whatever the shelter decides"
+    ]
+  },
+  "logTitle": "Note on the shelter router",
+  "log": "Day 54: We have brought this router from the storeroom. HQ does not have it in its inventory.",
+  "outro": "<p>With <code>/16</code>, refugio-srv believed the whole 10.40.0.0 network was on its cable and looked for clima-srv there. With <code>/24</code> it knows it is on another network and uses the router. A mask that is too short hides the router.</p>"
+}

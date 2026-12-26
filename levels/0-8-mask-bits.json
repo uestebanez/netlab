@@ -1,0 +1,62 @@
+{
+  "id": "0-8-mask-bits",
+  "title": "La máscara, bit a bit",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "192.168.1.0/24", "from": [380, 90], "to": [380, 310] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [200, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "192.168.1.40/24", "segment": "lan1" } ],
+      "routes": []
+    },
+    {
+      "name": "B",
+      "pos": [560, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "192.168.1.70/24", "segment": "lan1" } ],
+      "routes": []
+    }
+  ],
+  "maskLab": {
+    "start": 16,
+    "verdict": true,
+    "addresses": [
+      { "name": "A", "ip": "192.168.1.40" },
+      { "name": "B", "ip": "192.168.1.70" }
+    ]
+  },
+  "intro": [
+    {
+      "title": "Un número, ocho bits",
+      "body": "<p>En el paso anterior la máscara cortaba entre dos números. También puede cortar <b>por la mitad de un número</b>, y ahí hay que mirar sus bits.</p><p>Cada uno de los cuatro números de una dirección ocupa 8 bits. Cada bit tiene un valor fijo, y el número es la suma de los que están a 1. Así se escribe el 70:</p><table class=\"card-table bit-table\"><tr><th>Valor</th><td>128</td><td>64</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td></tr><tr><th>Bit</th><td>0</td><td><b>1</b></td><td>0</td><td>0</td><td>0</td><td><b>1</b></td><td><b>1</b></td><td>0</td></tr></table><p>64 + 4 + 2 = <b>70</b>. Con los ocho bits a 1 sale el mayor número posible, 255.</p>"
+    },
+    {
+      "title": "Cortar por la mitad de un número",
+      "body": "<p>La máscara también son 32 bits: primero todos los unos y después todos los ceros. <code>/26</code> son 26 unos: tres números completos (24) y <b>2 bits del cuarto</b>.</p><p>Esto le pasa al cuarto número de <code>192.168.1.70/26</code>:</p><table class=\"card-table bit-table mask-table\"><tr><td></td><th colspan=\"2\" class=\"mask-net\">Red</th><th colspan=\"6\" class=\"mask-host\">Equipo</th></tr><tr><th>70</th><td class=\"mask-net\">0</td><td class=\"mask-net\">1</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">1</td><td class=\"mask-host\">1</td><td class=\"mask-host\">0</td></tr><tr><th>Máscara</th><td class=\"mask-net\">1</td><td class=\"mask-net\">1</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td></tr></table><p>En su forma larga, esa máscara es <code>255.255.255.192</code>, porque 128 + 64 = 192.</p>"
+    },
+    {
+      "title": "Dónde empieza y dónde acaba una red",
+      "body": "<p>Los bits de red no cambian. Los de equipo pueden valer cualquier cosa, y eso marca los límites:</p><ul><li><b>Primera dirección:</b> todos los bits de equipo a 0. Es la que da nombre a la red.</li><li><b>Última dirección:</b> todos los bits de equipo a 1.</li></ul><p>Con <code>192.168.1.70/26</code>, el cuarto número va de <code>01000000</code> (64) a <code>01111111</code> (127). Su red es <code>192.168.1.64/26</code> y tiene 64 direcciones.</p><p>La primera y la última no se ponen a ninguna máquina: una nombra la red, y la otra sirve para enviar a todas sus máquinas a la vez.</p>"
+    },
+    {
+      "title": "Ahora experimenta",
+      "body": "<p>Dos máquinas están en la misma red si <b>todos sus bits de red son iguales</b>.</p><p>Al pulsar «¡A jugar!» verás un control que mueve la máscara. Hacia la <b>izquierda</b> hay menos bits de red, y la red crece. Hacia la <b>derecha</b> hay más, y la red se hace más pequeña.</p><p>Es solo para probar: no cambia ninguna máquina. Muévelo, mira qué bits cambian de color y cuándo dejan A y B de estar en la misma red.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "maskTried", "max": 25 },
+    { "type": "maskTried", "min": 26, "max": 26 }
+  ],
+  "goalText": [
+    "Elige una máscara que deje a A y B en la misma red",
+    "Elige el menor número tras la barra que las deja en redes distintas"
+  ],
+  "hint": "Compara los bits de A y B de izquierda a derecha. ¿En qué posición está el primero que es distinto?",
+  "outro": "<p>Los bits de red de A y B son iguales hasta el 25. El 26 ya es distinto: con <code>/25</code> comparten red y con <code>/26</code> no. Para saber si dos direcciones son vecinas, busca el primer bit en el que se diferencian.</p>",
+  "optimal": 0
+}

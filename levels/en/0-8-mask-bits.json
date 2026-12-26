@@ -1,0 +1,27 @@
+{
+  "title": "The mask, bit by bit",
+  "intro": [
+    {
+      "title": "One number, eight bits",
+      "body": "<p>In the previous step the mask cut between two numbers. It can also cut <b>through the middle of a number</b>, and then you have to look at its bits.</p><p>Each of the four numbers of an address takes up 8 bits. Each bit has a fixed value, and the number is the sum of the ones set to 1. This is how 70 is written:</p><table class=\"card-table bit-table\"><tr><th>Value</th><td>128</td><td>64</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td></tr><tr><th>Bit</th><td>0</td><td><b>1</b></td><td>0</td><td>0</td><td>0</td><td><b>1</b></td><td><b>1</b></td><td>0</td></tr></table><p>64 + 4 + 2 = <b>70</b>. With all eight bits set to 1 you get the biggest possible number, 255.</p>"
+    },
+    {
+      "title": "Cutting through a number",
+      "body": "<p>The mask is 32 bits too: first all the ones and then all the zeros. <code>/26</code> is 26 ones: three whole numbers (24) and <b>2 bits of the fourth</b>.</p><p>This is what happens to the fourth number of <code>192.168.1.70/26</code>:</p><table class=\"card-table bit-table mask-table\"><tr><td></td><th colspan=\"2\" class=\"mask-net\">Network</th><th colspan=\"6\" class=\"mask-host\">Machine</th></tr><tr><th>70</th><td class=\"mask-net\">0</td><td class=\"mask-net\">1</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">1</td><td class=\"mask-host\">1</td><td class=\"mask-host\">0</td></tr><tr><th>Mask</th><td class=\"mask-net\">1</td><td class=\"mask-net\">1</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td><td class=\"mask-host\">0</td></tr></table><p>In its long form, that mask is <code>255.255.255.192</code>, because 128 + 64 = 192.</p>"
+    },
+    {
+      "title": "Where a network starts and ends",
+      "body": "<p>The network bits do not change. The machine bits can be anything, and that sets the limits:</p><ul><li><b>First address:</b> all the machine bits set to 0. It gives the network its name.</li><li><b>Last address:</b> all the machine bits set to 1.</li></ul><p>With <code>192.168.1.70/26</code>, the fourth number goes from <code>01000000</code> (64) to <code>01111111</code> (127). Its network is <code>192.168.1.64/26</code> and it has 64 addresses.</p><p>The first and the last are not given to any machine: one names the network, and the other is used to send to all its machines at once.</p>"
+    },
+    {
+      "title": "Now experiment",
+      "body": "<p>Two machines are on the same network if <b>all their network bits are equal</b>.</p><p>When you press “Let's play!” you will see a control that moves the mask. To the <b>left</b> there are fewer network bits, and the network grows. To the <b>right</b> there are more, and the network gets smaller.</p><p>It is only for trying things out: it does not change any machine. Move it, watch which bits change colour and when A and B stop being on the same network.</p>"
+    }
+  ],
+  "goalText": [
+    "Choose a mask that leaves A and B on the same network",
+    "Choose the smallest number after the slash that leaves them on different networks"
+  ],
+  "hint": "Compare the bits of A and B from left to right. Where is the first one that differs?",
+  "outro": "<p>The network bits of A and B are equal up to bit 25. Bit 26 differs: with <code>/25</code> they share a network and with <code>/26</code> they do not. To tell whether two addresses are neighbours, look for the first bit where they differ.</p>"
+}

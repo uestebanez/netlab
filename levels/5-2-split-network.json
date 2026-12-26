@@ -1,0 +1,248 @@
+{
+  "id": "5-2-split-network",
+  "title": "Una red para dos",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        165,
+        65
+      ],
+      "to": [
+        165,
+        175
+      ]
+    },
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [
+        380,
+        65
+      ],
+      "to": [
+        380,
+        175
+      ]
+    },
+    {
+      "id": "agua",
+      "label": "10.40.5.x",
+      "from": [
+        600,
+        65
+      ],
+      "to": [
+        600,
+        175
+      ]
+    },
+    {
+      "id": "aire",
+      "label": "10.40.5.x",
+      "from": [
+        425,
+        222
+      ],
+      "to": [
+        555,
+        222
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muelle-term",
+      "pos": [
+        55,
+        120
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [
+        272,
+        120
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "10.40.5.0/24 via 10.0.3.4"
+      ]
+    },
+    {
+      "name": "rt-refugio",
+      "pos": [
+        490,
+        120
+      ],
+      "nameSide": "top",
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.4/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth2",
+          "address": "10.40.5.1/24",
+          "segment": "agua"
+        },
+        {
+          "name": "eth3",
+          "segment": "aire"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "agua-srv",
+      "pos": [
+        710,
+        120
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.5.20/24",
+          "segment": "agua"
+        }
+      ],
+      "routes": [
+        "default via 10.40.5.1"
+      ]
+    },
+    {
+      "name": "aire-srv",
+      "pos": [
+        490,
+        320
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.5.200/25",
+          "segment": "aire"
+        }
+      ],
+      "routes": [
+        "default via 10.40.5.129"
+      ]
+    }
+  ],
+  "maskLab": {
+    "start": 24,
+    "addresses": [
+      {
+        "name": "agua-srv",
+        "ip": "10.40.5.20"
+      },
+      {
+        "name": "aire-srv",
+        "ip": "10.40.5.200"
+      }
+    ]
+  },
+  "intro": [
+    {
+      "title": "Agua para el aire",
+      "body": "<p>El refugio ya maneja su calefacción. Ahora quiere manejar también el aire.</p><p>El control del aire, <b>aire-srv</b> (10.40.5.200), es nuevo: lo acaban de conectar a <b>rt-refugio</b> con su propio cable, en <code>eth3</code>. Necesita hablar con el control del agua, <b>agua-srv</b> (10.40.5.20), que lleva tiempo en <code>eth2</code>. No se oyen.</p><p>Así han dejado configurado aire-srv:</p><table class=\"card-table\"><tr><th>Dirección</th><td><code>10.40.5.200</code></td></tr><tr><th>Máscara</th><td><code>/25</code></td></tr><tr><th>Su router</th><td><code>10.40.5.129</code></td></tr></table>"
+    },
+    {
+      "title": "Dos cables, dos redes",
+      "body": "<p>Un router une redes distintas, así que cada uno de sus cables necesita la suya. Dos redes no pueden compartir direcciones: si una dirección estuviera en las dos, no se sabría en qué cable buscarla.</p><p>Aquí los dos cables usan direcciones que empiezan por 10.40.5. Hoy el agua se queda con <b>todas</b>, de 10.40.5.0 a 10.40.5.255, y dentro está también la de aire-srv.</p><p>La solución es <b>partir la red</b>. Cada bit que añades a la máscara divide una red en dos mitades iguales: la primera tiene ese bit a 0 y la segunda, a 1.</p>"
+    },
+    {
+      "title": "Qué hay que tocar",
+      "body": "<p>Una red no es de una sola máquina. Al partirla, <b>todas</b> las que están en ese cable tienen que cambiar de máscara, también el router.</p><p>Con <code>ip addr</code>, compara lo que tiene cada interfaz de rt-refugio con lo que esperan los servidores. aire-srv ya está bien, pero no podrás entrar en él hasta que tenga router.</p><p>Recuerda: para cambiar una máscara, primero añade y después quita.</p><p>En «Objetivo», abre <b>Probar máscaras</b> para ver dónde acaba una mitad y empieza la otra.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-9-change-address\">Repasar en la Academia cómo se cambian las direcciones</button></p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "agua-srv",
+      "to": "10.40.5.200"
+    },
+    {
+      "type": "all",
+      "goals": [
+        {
+          "type": "addressExists",
+          "host": "agua-srv",
+          "address": "10.40.5.20/25",
+          "only": true
+        },
+        {
+          "type": "addressExists",
+          "host": "rt-refugio",
+          "address": "10.40.5.1/25"
+        },
+        {
+          "type": "addressAbsent",
+          "host": "rt-refugio",
+          "address": "10.40.5.1/24"
+        },
+        {
+          "type": "addressExists",
+          "host": "rt-refugio",
+          "address": "10.40.5.129/25"
+        }
+      ]
+    },
+    {
+      "type": "ping",
+      "from": "muelle-term",
+      "to": "10.40.5.20",
+      "constraint": true
+    }
+  ],
+  "goalText": [
+    "agua-srv llega a aire-srv (10.40.5.200). Compruébalo con ping desde agua-srv.",
+    "La red 10.40.5.0 queda partida en dos mitades iguales: la primera para el agua, con el router en 10.40.5.1, y la segunda para el aire, con el router en 10.40.5.129.",
+    "Tu terminal sigue llegando a agua-srv (10.40.5.20)."
+  ],
+  "hint": "La mitad de una /24 es una /25: una va de 10.40.5.0 a 10.40.5.127 y la otra, de 10.40.5.128 a 10.40.5.255. Son tres cambios. En agua-srv, 10.40.5.20 pasa de /24 a /25. En rt-refugio (10.0.3.4), 10.40.5.1 pasa de /24 a /25 en eth2, y eth3 recibe 10.40.5.129/25.",
+  "task": {
+    "text": "Conectando el control del aire con el del agua",
+    "waiting": "aire-srv no contesta",
+    "done": [
+      "Agua y aire conectados",
+      "El refugio ya no depende del aire de la colonia"
+    ]
+  },
+  "logTitle": "Nota en el control del aire",
+  "logSource": "aire-srv",
+  "log": "Día 56: Filtros cambiados. El aire del refugio ya no se mezcla con el del resto de la colonia.",
+  "outro": "<p>Un bit más en la máscara ha convertido una red de 256 direcciones en dos de 128. Cada cable tiene ahora la suya, y rt-refugio sabe en cuál buscar cada dirección.</p>",
+  "optimal": 5
+}

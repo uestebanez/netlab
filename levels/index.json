@@ -22,6 +22,14 @@
           "title": "¿Mismo cable o router? La máscara"
         },
         {
+          "id": "0-8-mask-bits",
+          "title": "La máscara, bit a bit"
+        },
+        {
+          "id": "0-9-change-address",
+          "title": "Poner y quitar direcciones"
+        },
+        {
           "id": "0-4-ping",
           "title": "¿Llego? ping"
         },
@@ -126,8 +134,21 @@
     {
       "id": "5",
       "tab": "Nivel 5",
-      "title": "Nivel 5",
-      "levels": []
+      "title": "Nivel 5: Máscaras y direcciones",
+      "levels": [
+        {
+          "id": "5-1-shelter-heating",
+          "title": "La calefacción no contesta"
+        },
+        {
+          "id": "5-2-split-network",
+          "title": "Una red para dos"
+        },
+        {
+          "id": "5-3-one-route",
+          "title": "Una ruta para cuatro redes"
+        }
+      ]
     },
     {
       "id": "6",

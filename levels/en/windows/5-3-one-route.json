@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "The shelter's radio",
+      "body": "<p>The radio is what is left. With it the shelter can warn every zone of the habitat, and also listen outside, without going through HQ. They have set it up on the dock: <b>radio-srv</b> (10.0.1.70).</p><p>It has to reach four networks of the habitat:</p><table class=\"card-table\"><tr><th>Network</th><th>Zone</th></tr><tr><td><code>10.40.1.0/24</code></td><td>Heating</td></tr><tr><td><code>10.40.2.0/24</code></td><td>Shelter</td></tr><tr><td><code>10.40.4.0/24</code></td><td>Way to the food store</td></tr><tr><td><code>10.40.5.0/24</code></td><td>Water and air</td></tr></table><p>Get into radio-srv and try <code>ping 10.40.1.1</code>. The error comes from rt-tunel (10.0.1.80): the packet has gone through the wrong router.</p>"
+    },
+    {
+      "title": "Room for one more route",
+      "body": "<p>All four networks are reached through the same router, <b>rt-habitat</b> (10.0.1.3). Normally you would add a route for each one, but the radio is old and only stores <b>two routes</b>, besides the one for its own cable. One is already taken: the default route, which goes through <b>rt-tunel</b> (10.0.1.80). That one must not be touched: the signal from outside comes in through the tunnel.</p><p>The four networks have to fit in <b>a single route</b>. It can be done, because a shorter mask covers more addresses. For example, 10.30.2.0/24 and 10.30.3.0/24 fit in one: 2 is <code>00000010</code> and 3 is <code>00000011</code>. Only the last bit changes, so taking it out of the mask is enough:</p><p><code>route add 10.30.2.0 mask 255.255.254.0 10.0.1.3</code></p>"
+    },
+    {
+      "title": "Neither too long nor too short",
+      "body": "<p>If the mask is too long, one of the four networks is left out.</p><p>If it is too short, the route also takes addresses that are not in the habitat. And since it is more specific than the default route, it wins.</p><p>That matters here: <b>salida-srv</b> (10.40.8.20) opens the emergency exit. Its address looks like the others, but it is on the other side of rt-tunel. The radio already reaches it and must keep doing so.</p><p>In “Goal”, open <b>Try masks</b>: compare the first network, the last one and the exit's.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-8-mask-bits\">Review the mask in the Academy</button></p>"
+    }
+  ],
+  "hint": "Look at the third number of each network in binary: 1 is 00000001, 2 is 00000010, 4 is 00000100, 5 is 00000101 and the exit's, 8, is 00001000. The first four start with five zeros and 8 does not. The first two numbers of the address are 16 bits, and with those five they add up to 21. A 21-bit mask is 255.255.248.0. The route is 10.40.0.0 with that mask, through rt-habitat (10.0.1.3).",
+  "outro": "<p>A single route, <code>10.40.0.0</code> with the mask <code>255.255.248.0</code>, covers from 10.40.0.0 to 10.40.7.255: the four networks of the habitat fit in and the exit, at 10.40.8.0, stays out. Joining several routes into one is called <b>summarising routes</b>.</p>"
+}

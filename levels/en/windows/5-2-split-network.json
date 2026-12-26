@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Water for the air",
+      "body": "<p>The shelter already runs its heating. Now it wants to run the air too.</p><p>The air control, <b>aire-srv</b> (10.40.5.200), is new: it has just been connected to <b>rt-refugio</b> with its own cable, on <code>eth3</code>. It needs to talk to the water control, <b>agua-srv</b> (10.40.5.20), which has long been on <code>eth2</code>. They cannot hear each other.</p><p>This is how aire-srv has been set up:</p><table class=\"card-table\"><tr><th>Address</th><td><code>10.40.5.200</code></td></tr><tr><th>Mask</th><td><code>255.255.255.128</code></td></tr><tr><th>Its router</th><td><code>10.40.5.129</code></td></tr></table>"
+    },
+    {
+      "title": "Two cables, two networks",
+      "body": "<p>A router joins different networks, so each of its cables needs its own. Two networks cannot share addresses: if an address were in both, there would be no telling which cable to look for it on.</p><p>Here both cables use addresses that start with 10.40.5. Today the water takes <b>all of them</b>, from 10.40.5.0 to 10.40.5.255, and aire-srv's is among them.</p><p>The solution is to <b>split the network</b>. Each bit you add to the mask divides a network into two equal halves: the first has that bit set to 0 and the second, to 1.</p>"
+    },
+    {
+      "title": "What needs changing",
+      "body": "<p>A network does not belong to a single machine. When you split it, <b>every</b> machine on that cable has to change its mask, the router included.</p><p>With <code>ipconfig</code>, compare what each interface of rt-refugio has with what the servers expect. aire-srv is already right, but you will not be able to get into it until it has a router.</p><p>Remember: <code>netsh interface ipv4 set address</code> also removes the default gateway. On a server, write it at the end. On <code>eth2</code> and <code>eth3</code> of rt-refugio there is no need: its gateway is on <code>eth0</code>.</p><p>In “Goal”, open <b>Try masks</b> to see where one half ends and the other begins.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-9-change-address\">Review in the Academy how addresses are changed</button></p>"
+    }
+  ],
+  "hint": "Half of a network with the mask 255.255.255.0 has the mask 255.255.255.128: one goes from 10.40.5.0 to 10.40.5.127 and the other, from 10.40.5.128 to 10.40.5.255. There are three changes with netsh interface ipv4 set address. On agua-srv, the same address with the new mask and the gateway 10.40.5.1. On rt-refugio (10.0.3.4), 10.40.5.1 with the new mask on eth2, and 10.40.5.129 with that same mask on eth3."
+}

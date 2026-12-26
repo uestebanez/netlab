@@ -1,0 +1,28 @@
+{
+  "title": "Adding and removing addresses",
+  "intro": [
+    {
+      "title": "Addresses can be changed too",
+      "body": "<p>So far every machine came with its address already set. That address is a setting of the interface, and it can be changed:</p><table class=\"card-table\"><tr><th>Command</th><th>What it does</th></tr><tr><td><code>ip addr add 10.0.1.10/24 dev eth0</code></td><td>Gives that address to <code>eth0</code></td></tr><tr><td><code>ip addr del 10.0.1.10/24 dev eth0</code></td><td>Takes it away</td></tr></table><p>Always write the mask: without it, Linux assumes <code>/32</code>, a network with a single address, and your machine would not find any neighbour.</p>"
+    },
+    {
+      "title": "The route comes by itself",
+      "body": "<p>When you add an address, Linux itself adds the route to its network. With <code>10.0.1.10/24</code> on <code>eth0</code>, <code>ip route</code> shows this line:</p><p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><p>It says that the addresses in <code>10.0.1.0/24</code> are looked for on the cable of <code>eth0</code>, with no router. The size of that network comes from the mask: <b>if the mask is wrong, so is the route</b>.</p><p>When you remove the address, Linux deletes that route.</p>"
+    },
+    {
+      "title": "Add first, remove later",
+      "body": "<p>An interface can have several addresses at once. To change an address, or just its mask, there are two steps: <b>add the new one and remove the old one</b>.</p><p>The order matters. If you remove the only address of an interface:</p><ul><li>Linux deletes <b>all</b> the routes that leave through it, the default route included.</li><li>If you had got into that machine with <code>ssh</code>, the connection drops.</li></ul>"
+    },
+    {
+      "title": "Change A's address",
+      "body": "<p>A and B are on the same cable, but A has <code>192.168.5.10/24</code> and B has <code>192.168.7.20/24</code>. They are different networks and there is no router, so they cannot talk.</p><p>Move A to B's network with the address <code>192.168.7.10/24</code> and take the old one away.</p><p>Look at <code>ip addr</code> and <code>ip route</code> after each step to see what changes.</p>"
+    }
+  ],
+  "goalText": [
+    "A has the address 192.168.7.10/24",
+    "A reaches B (192.168.7.20)",
+    "A no longer has the address 192.168.5.10/24"
+  ],
+  "hint": "It takes two commands: ip addr add 192.168.7.10/24 dev eth0 and then ip addr del 192.168.5.10/24 dev eth0.",
+  "outro": "<p>You have not typed any route: Linux added the one for the new network along with the address, and deleted the old one when you removed the old address.</p>"
+}

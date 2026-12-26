@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "La radio del refugio",
+      "body": "<p>Falta la radio. Con ella el refugio puede avisar a cada zona del hábitat, y también escuchar fuera, sin pasar por la sede. La han montado en el muelle: <b>radio-srv</b> (10.0.1.70).</p><p>Tiene que llegar a cuatro redes del hábitat:</p><table class=\"card-table\"><tr><th>Red</th><th>Zona</th></tr><tr><td><code>10.40.1.0/24</code></td><td>Calefacción</td></tr><tr><td><code>10.40.2.0/24</code></td><td>Refugio</td></tr><tr><td><code>10.40.4.0/24</code></td><td>Paso a la despensa</td></tr><tr><td><code>10.40.5.0/24</code></td><td>Agua y aire</td></tr></table><p>Entra en radio-srv y prueba <code>ping 10.40.1.1</code>. El aviso lo da rt-tunel (10.0.1.80): el paquete ha ido por el router que no es.</p>"
+    },
+    {
+      "title": "Solo cabe una ruta más",
+      "body": "<p>A las cuatro redes se llega por el mismo router, <b>rt-habitat</b> (10.0.1.3). Lo normal sería añadir una ruta para cada una, pero el equipo de radio es viejo y solo guarda <b>dos rutas</b>, además de la de su propio cable. Una ya está ocupada: la ruta por defecto, que va por <b>rt-tunel</b> (10.0.1.80). Esa no se puede tocar: por el túnel llega la señal de fuera.</p><p>Hay que meter las cuatro redes en <b>una sola ruta</b>. Se puede, porque una máscara más corta abarca más direcciones. Por ejemplo, 10.30.2.0/24 y 10.30.3.0/24 caben en una: el 2 es <code>00000010</code> y el 3 es <code>00000011</code>. Solo cambia el último bit, así que basta con quitarlo de la máscara:</p><p><code>route add 10.30.2.0 mask 255.255.254.0 10.0.1.3</code></p>"
+    },
+    {
+      "title": "Ni larga ni corta de más",
+      "body": "<p>Si la máscara es demasiado larga, alguna de las cuatro redes se queda fuera.</p><p>Si es demasiado corta, la ruta se lleva también direcciones que no están en el hábitat. Y como es más específica que la ruta por defecto, gana ella.</p><p>Eso importa aquí: <b>salida-srv</b> (10.40.8.20) abre la salida de emergencia. Su dirección se parece a las otras, pero está al otro lado de rt-tunel. La radio ya llega a ella y no puede dejar de hacerlo.</p><p>En «Objetivo», abre <b>Probar máscaras</b>: compara la primera red, la última y la de la salida.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-8-mask-bits\">Repasar la máscara en la Academia</button></p>"
+    }
+  ],
+  "hint": "Mira el tercer número de cada red en binario: 1 es 00000001, 2 es 00000010, 4 es 00000100, 5 es 00000101 y el de la salida, 8, es 00001000. Los cuatro primeros empiezan por cinco ceros y el 8 no. Los dos primeros números de la dirección son 16 bits, y con esos cinco suman 21. Una máscara de 21 bits es 255.255.248.0. La ruta es 10.40.0.0 con esa máscara, por rt-habitat (10.0.1.3).",
+  "outro": "<p>Una sola ruta, <code>10.40.0.0</code> con máscara <code>255.255.248.0</code>, abarca de 10.40.0.0 a 10.40.7.255: las cuatro redes del hábitat caben y la salida, en 10.40.8.0, queda fuera. Juntar varias rutas en una se llama <b>resumir rutas</b>.</p>"
+}

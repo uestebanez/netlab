@@ -30,6 +30,11 @@
     "rt-viveres": "The router of the habitat's food store. You reach it through rt-servicios.",
     "viveres-srv": "The server of the habitat's food store. It keeps count of the food that goes in and out.",
     "rt-refugio": "The shelter router. It joins the shelter to the rest of the habitat.",
-    "refugio-srv": "The shelter server. The shelter is the room in the habitat for emergencies such as storms."
+    "refugio-srv": "The shelter server. The shelter is the room in the habitat for emergencies such as storms.",
+    "agua-srv": "The server that controls the shelter's water.",
+    "aire-srv": "The server that controls the shelter's air. It has its own filters, separate from the colony's.",
+    "radio-srv": "The shelter's radio, set up on the dock. It warns the zones of the habitat and listens outside.",
+    "rt-tunel": "The router of the emergency tunnel. It joins the dock to the emergency exit, and the signal from outside comes in through it.",
+    "salida-srv": "The server of the emergency exit, on the other side of the tunnel."
   }
 }

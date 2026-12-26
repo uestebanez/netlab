@@ -1,0 +1,17 @@
+{
+  "intro": [
+    {
+      "title": "Agua para el aire",
+      "body": "<p>El refugio ya maneja su calefacción. Ahora quiere manejar también el aire.</p><p>El control del aire, <b>aire-srv</b> (10.40.5.200), es nuevo: lo acaban de conectar a <b>rt-refugio</b> con su propio cable, en <code>eth3</code>. Necesita hablar con el control del agua, <b>agua-srv</b> (10.40.5.20), que lleva tiempo en <code>eth2</code>. No se oyen.</p><p>Así han dejado configurado aire-srv:</p><table class=\"card-table\"><tr><th>Dirección</th><td><code>10.40.5.200</code></td></tr><tr><th>Máscara</th><td><code>255.255.255.128</code></td></tr><tr><th>Su router</th><td><code>10.40.5.129</code></td></tr></table>"
+    },
+    {
+      "title": "Dos cables, dos redes",
+      "body": "<p>Un router une redes distintas, así que cada uno de sus cables necesita la suya. Dos redes no pueden compartir direcciones: si una dirección estuviera en las dos, no se sabría en qué cable buscarla.</p><p>Aquí los dos cables usan direcciones que empiezan por 10.40.5. Hoy el agua se queda con <b>todas</b>, de 10.40.5.0 a 10.40.5.255, y dentro está también la de aire-srv.</p><p>La solución es <b>partir la red</b>. Cada bit que añades a la máscara divide una red en dos mitades iguales: la primera tiene ese bit a 0 y la segunda, a 1.</p>"
+    },
+    {
+      "title": "Qué hay que tocar",
+      "body": "<p>Una red no es de una sola máquina. Al partirla, <b>todas</b> las que están en ese cable tienen que cambiar de máscara, también el router.</p><p>Con <code>ipconfig</code>, compara lo que tiene cada interfaz de rt-refugio con lo que esperan los servidores. aire-srv ya está bien, pero no podrás entrar en él hasta que tenga router.</p><p>Recuerda: <code>netsh interface ipv4 set address</code> también quita la puerta de enlace. En un servidor, escríbela al final. En <code>eth2</code> y <code>eth3</code> de rt-refugio no hace falta: la suya está en <code>eth0</code>.</p><p>En «Objetivo», abre <b>Probar máscaras</b> para ver dónde acaba una mitad y empieza la otra.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-9-change-address\">Repasar en la Academia cómo se cambian las direcciones</button></p>"
+    }
+  ],
+  "hint": "La mitad de una red con máscara 255.255.255.0 tiene la máscara 255.255.255.128: una va de 10.40.5.0 a 10.40.5.127 y la otra, de 10.40.5.128 a 10.40.5.255. Son tres cambios con netsh interface ipv4 set address. En agua-srv, la misma dirección con la máscara nueva y la puerta 10.40.5.1. En rt-refugio (10.0.3.4), 10.40.5.1 con la máscara nueva en eth2, y 10.40.5.129 con esa misma máscara en eth3."
+}

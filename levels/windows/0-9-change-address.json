@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Las direcciones también se cambian",
+      "body": "<p>Hasta ahora cada máquina venía con su dirección puesta. Esa dirección es un ajuste de la interfaz, y se cambia con <code>netsh</code>:</p><p><code>netsh interface ipv4 set address eth0 static 10.0.1.10 255.255.255.0</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>set address eth0</code></td><td>Cambia la dirección de <code>eth0</code></td></tr><tr><td><code>static</code></td><td>La dirección la escribes tú, no te la da la red</td></tr><tr><td><code>10.0.1.10 255.255.255.0</code></td><td>La dirección nueva y su máscara</td></tr></table><p>Si todo va bien, no contesta nada.</p>"
+    },
+    {
+      "title": "La ruta llega sola",
+      "body": "<p>Al poner una dirección, Windows añade él mismo la ruta de su red. Con <code>10.0.1.10</code> y máscara <code>255.255.255.0</code>, <code>route print</code> enseña la red <code>10.0.1.0</code> como «En vínculo»: sus direcciones se buscan en el propio cable, sin router.</p><p>El tamaño de esa red sale de la máscara: <b>si la máscara está mal, la ruta también</b>.</p><p>Al quitar la dirección, Windows borra esa ruta.</p>"
+    },
+    {
+      "title": "Lo que set address se lleva",
+      "body": "<p><code>set address</code> <b>sustituye</b>: quita las direcciones que tuviera la interfaz y también su puerta de enlace predeterminada. Si la máquina necesita una, escríbela al final:</p><p><code>netsh interface ipv4 set address eth0 static 10.0.1.10 255.255.255.0 10.0.1.1</code></p><p>Una interfaz también puede tener varias direcciones. Para eso están <code>add address</code> y <code>delete address</code>:</p><p><code>netsh interface ipv4 add address eth0 10.0.1.11 255.255.255.0</code><br><code>netsh interface ipv4 delete address eth0 10.0.1.11</code></p><p>Si entras en una máquina con <code>ssh</code> y le quitas la dirección por la que entraste, la conexión se corta.</p>"
+    },
+    {
+      "title": "Cambia la dirección de A",
+      "body": "<p>A y B están en el mismo cable, pero A tiene <code>192.168.5.10</code> y B tiene <code>192.168.7.20</code>, las dos con máscara <code>255.255.255.0</code>. Son redes distintas y no hay ningún router, así que no se hablan.</p><p>Pasa A a la red de B con la dirección <code>192.168.7.10</code> y la misma máscara. Aquí no hace falta puerta de enlace.</p><p>Mira <code>ipconfig</code> y <code>route print</code> antes y después para ver qué cambia.</p>"
+    }
+  ],
+  "hint": "Basta un comando: netsh interface ipv4 set address eth0 static 192.168.7.10 255.255.255.0.",
+  "outro": "<p>No has escrito ninguna ruta: Windows ha puesto la de la red nueva y ha borrado la de la vieja al cambiar la dirección.</p>"
+}

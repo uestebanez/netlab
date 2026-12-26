@@ -1,0 +1,34 @@
+{
+  "title": "One network for two",
+  "intro": [
+    {
+      "title": "Water for the air",
+      "body": "<p>The shelter already runs its heating. Now it wants to run the air too.</p><p>The air control, <b>aire-srv</b> (10.40.5.200), is new: it has just been connected to <b>rt-refugio</b> with its own cable, on <code>eth3</code>. It needs to talk to the water control, <b>agua-srv</b> (10.40.5.20), which has long been on <code>eth2</code>. They cannot hear each other.</p><p>This is how aire-srv has been set up:</p><table class=\"card-table\"><tr><th>Address</th><td><code>10.40.5.200</code></td></tr><tr><th>Mask</th><td><code>/25</code></td></tr><tr><th>Its router</th><td><code>10.40.5.129</code></td></tr></table>"
+    },
+    {
+      "title": "Two cables, two networks",
+      "body": "<p>A router joins different networks, so each of its cables needs its own. Two networks cannot share addresses: if an address were in both, there would be no telling which cable to look for it on.</p><p>Here both cables use addresses that start with 10.40.5. Today the water takes <b>all of them</b>, from 10.40.5.0 to 10.40.5.255, and aire-srv's is among them.</p><p>The solution is to <b>split the network</b>. Each bit you add to the mask divides a network into two equal halves: the first has that bit set to 0 and the second, to 1.</p>"
+    },
+    {
+      "title": "What needs changing",
+      "body": "<p>A network does not belong to a single machine. When you split it, <b>every</b> machine on that cable has to change its mask, the router included.</p><p>With <code>ip addr</code>, compare what each interface of rt-refugio has with what the servers expect. aire-srv is already right, but you will not be able to get into it until it has a router.</p><p>Remember: to change a mask, add first and remove later.</p><p>In “Goal”, open <b>Try masks</b> to see where one half ends and the other begins.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-9-change-address\">Review in the Academy how addresses are changed</button></p>"
+    }
+  ],
+  "goalText": [
+    "agua-srv reaches aire-srv (10.40.5.200). Check it with ping from agua-srv.",
+    "The 10.40.5.0 network is split into two equal halves: the first for the water, with the router at 10.40.5.1, and the second for the air, with the router at 10.40.5.129.",
+    "Your terminal still reaches agua-srv (10.40.5.20)."
+  ],
+  "hint": "Half of a /24 is a /25: one goes from 10.40.5.0 to 10.40.5.127 and the other, from 10.40.5.128 to 10.40.5.255. There are three changes. On agua-srv, 10.40.5.20 goes from /24 to /25. On rt-refugio (10.0.3.4), 10.40.5.1 goes from /24 to /25 on eth2, and eth3 gets 10.40.5.129/25.",
+  "task": {
+    "text": "Connecting the air control to the water control",
+    "waiting": "aire-srv does not answer",
+    "done": [
+      "Water and air connected",
+      "The shelter no longer depends on the colony's air"
+    ]
+  },
+  "logTitle": "Note on the air control",
+  "log": "Day 56: Filters changed. The shelter's air no longer mixes with that of the rest of the colony.",
+  "outro": "<p>One more bit in the mask has turned a network of 256 addresses into two of 128. Each cable now has its own, and rt-refugio knows which one to look for each address on.</p>"
+}

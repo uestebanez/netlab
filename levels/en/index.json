@@ -5,7 +5,7 @@
     "2": { "tab": "Level 2", "title": "Level 2: The way back" },
     "3": { "tab": "Level 3", "title": "Level 3: Acting as a router" },
     "4": { "tab": "Level 4", "title": "Level 4: Exploring the network" },
-    "5": { "tab": "Level 5", "title": "Level 5" },
+    "5": { "tab": "Level 5", "title": "Level 5: Masks and addresses" },
     "6": { "tab": "Level 6", "title": "Level 6" },
     "7": { "tab": "Level 7", "title": "Level 7" }
   },
@@ -14,6 +14,8 @@
     "0-2-ip-route": "Your table: ip route",
     "0-3-ip-route-get": "Ask without sending: ip route get",
     "0-6-subnet-mask": "Same cable or router? The mask",
+    "0-8-mask-bits": "The mask, bit by bit",
+    "0-9-change-address": "Adding and removing addresses",
     "0-4-ping": "Can I reach it? ping",
     "0-5-ssh": "Getting into another machine: ssh",
     "0-7-traceroute": "Following the path: traceroute",
@@ -31,6 +33,9 @@
     "3-3-open-door": "The door nobody opened",
     "4-1-no-map": "Without a map",
     "4-2-looping-packet": "The packet that goes in circles",
-    "4-3-trapped-reply": "The trapped reply"
+    "4-3-trapped-reply": "The trapped reply",
+    "5-1-shelter-heating": "The heating does not answer",
+    "5-2-split-network": "One network for two",
+    "5-3-one-route": "One route for four networks"
   }
 }

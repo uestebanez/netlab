@@ -1,0 +1,22 @@
+{
+  "intro": [
+    {
+      "title": "Addresses can be changed too",
+      "body": "<p>So far every machine came with its address already set. That address is a setting of the interface, and it is changed with <code>netsh</code>:</p><p><code>netsh interface ipv4 set address eth0 static 10.0.1.10 255.255.255.0</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>set address eth0</code></td><td>Changes the address of <code>eth0</code></td></tr><tr><td><code>static</code></td><td>You type the address; the network does not hand it out</td></tr><tr><td><code>10.0.1.10 255.255.255.0</code></td><td>The new address and its mask</td></tr></table><p>If all goes well, it prints nothing.</p>"
+    },
+    {
+      "title": "The route comes by itself",
+      "body": "<p>When you set an address, Windows itself adds the route to its network. With <code>10.0.1.10</code> and the mask <code>255.255.255.0</code>, <code>route print</code> shows the network <code>10.0.1.0</code> as “On-link”: its addresses are looked for on its own cable, with no router.</p><p>The size of that network comes from the mask: <b>if the mask is wrong, so is the route</b>.</p><p>When the address is removed, Windows deletes that route.</p>"
+    },
+    {
+      "title": "What set address takes away",
+      "body": "<p><code>set address</code> <b>replaces</b>: it removes the addresses the interface had and its default gateway too. If the machine needs one, write it at the end:</p><p><code>netsh interface ipv4 set address eth0 static 10.0.1.10 255.255.255.0 10.0.1.1</code></p><p>An interface can also have several addresses. That is what <code>add address</code> and <code>delete address</code> are for:</p><p><code>netsh interface ipv4 add address eth0 10.0.1.11 255.255.255.0</code><br><code>netsh interface ipv4 delete address eth0 10.0.1.11</code></p><p>If you get into a machine with <code>ssh</code> and remove the address you came in through, the connection drops.</p>"
+    },
+    {
+      "title": "Change A's address",
+      "body": "<p>A and B are on the same cable, but A has <code>192.168.5.10</code> and B has <code>192.168.7.20</code>, both with the mask <code>255.255.255.0</code>. They are different networks and there is no router, so they cannot talk.</p><p>Move A to B's network with the address <code>192.168.7.10</code> and the same mask. No gateway is needed here.</p><p>Look at <code>ipconfig</code> and <code>route print</code> before and after to see what changes.</p>"
+    }
+  ],
+  "hint": "One command is enough: netsh interface ipv4 set address eth0 static 192.168.7.10 255.255.255.0.",
+  "outro": "<p>You have not typed any route: Windows added the one for the new network and deleted the old one when you changed the address.</p>"
+}

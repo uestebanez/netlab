@@ -1,0 +1,18 @@
+{
+  "intro": [
+    {
+      "title": "Que lo maneje el refugio",
+      "body": "<p>Han contestado: hay gente en el refugio. No quieren que la sede vuelva a decidir por ellos, y te piden algo concreto: manejar la calefacción <b>desde el refugio</b>, sin depender de nadie.</p><p>El control está en <b>clima-srv</b> (10.40.1.20) y quieren abrirlo desde <b>refugio-srv</b> (10.40.2.20). No les contesta. Desde tu terminal, en cambio, contestan los dos.</p><p>Entra en refugio-srv y prueba <code>ping 10.40.1.20</code> desde allí.</p>"
+    },
+    {
+      "title": "¿En su cable o por el router?",
+      "body": "<p>Antes de enviar nada, cada máquina mira si el destino está en su propia red. Lo decide con <b>su</b> máscara:</p><ul><li>Si está en su red, lo busca en su cable, sin usar el router.</li><li>Si no lo está, entrega el paquete al router.</li></ul><p>Las demás máquinas no se enteran de esa decisión. Si una sola tiene mal la máscara, falla ella y el resto de la red funciona.</p><p>Quién ha dado el error te dice hasta dónde ha llegado el paquete. Mira también <code>ipconfig</code> y <code>route print</code>, y compáralos con los de otra máquina de la misma red.</p>"
+    },
+    {
+      "title": "Cambiar una máscara",
+      "body": "<p>La máscara va unida a la dirección, así que se escriben juntas. Este comando sustituye la dirección, la máscara y la puerta de enlace de una interfaz:</p><p><code>netsh interface ipv4 set address eth0 static 10.0.1.10 255.255.255.0 10.0.1.1</code></p><p><b>No olvides la puerta de enlace</b>, que es la última: si no la escribes, la máquina se queda sin ella. Antes de cambiar nada, apunta la que tiene ahora con <code>ipconfig</code>.</p><p>Si algo sale mal, pulsa «Deshacer».</p><p>En «Objetivo» puedes abrir <b>Probar máscaras</b>: enseña qué red sale con cada máscara, en su forma corta y en la larga, y no cambia nada.</p><p><button type=\"button\" class=\"card-link\" data-level=\"0-8-mask-bits\">Repasar la máscara en la Academia</button></p>"
+    }
+  ],
+  "hint": "Entra en refugio-srv (ssh 10.40.2.20) y prueba ping 10.40.1.20: el error lo da él mismo, así que el paquete no ha llegado ni a su router. Mira ipconfig: con 255.255.0.0, su red va de 10.40.0.0 a 10.40.255.255 y clima-srv cae dentro. Mira en rt-refugio (10.40.2.1) qué máscara tiene esa red. En refugio-srv, usa netsh interface ipv4 set address con la misma dirección, esa máscara y su puerta de enlace, 10.40.2.1.",
+  "outro": "<p>Con <code>255.255.0.0</code>, refugio-srv creía que toda la red 10.40.0.0 estaba en su cable y buscaba allí a clima-srv. Con <code>255.255.255.0</code> sabe que está en otra red y usa el router. Una máscara demasiado corta esconde el router.</p>"
+}

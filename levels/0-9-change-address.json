@@ -1,0 +1,56 @@
+{
+  "id": "0-9-change-address",
+  "title": "Poner y quitar direcciones",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    { "id": "lan1", "label": "192.168.7.0/24", "from": [380, 90], "to": [380, 310] }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [200, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "192.168.5.10/24", "segment": "lan1" } ],
+      "routes": []
+    },
+    {
+      "name": "B",
+      "pos": [560, 200],
+      "forward": false,
+      "interfaces": [ { "name": "eth0", "address": "192.168.7.20/24", "segment": "lan1" } ],
+      "routes": []
+    }
+  ],
+  "intro": [
+    {
+      "title": "Las direcciones también se cambian",
+      "body": "<p>Hasta ahora cada máquina venía con su dirección puesta. Esa dirección es un ajuste de la interfaz, y se puede cambiar:</p><table class=\"card-table\"><tr><th>Comando</th><th>Qué hace</th></tr><tr><td><code>ip addr add 10.0.1.10/24 dev eth0</code></td><td>Pone esa dirección a <code>eth0</code></td></tr><tr><td><code>ip addr del 10.0.1.10/24 dev eth0</code></td><td>Se la quita</td></tr></table><p>Escribe siempre la máscara: sin ella, Linux entiende <code>/32</code>, una red con una sola dirección, y tu máquina no encontraría a ninguna vecina.</p>"
+    },
+    {
+      "title": "La ruta llega sola",
+      "body": "<p>Al poner una dirección, Linux añade él mismo la ruta de su red. Con <code>10.0.1.10/24</code> en <code>eth0</code>, <code>ip route</code> enseña esta línea:</p><p><code>10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</code></p><p>Dice que las direcciones de <code>10.0.1.0/24</code> se buscan en el cable de <code>eth0</code>, sin router. El tamaño de esa red sale de la máscara: <b>si la máscara está mal, la ruta también</b>.</p><p>Al quitar la dirección, Linux borra esa ruta.</p>"
+    },
+    {
+      "title": "Primero añade, después quita",
+      "body": "<p>Una interfaz puede tener varias direcciones a la vez. Para cambiar una dirección, o solo su máscara, se hacen dos pasos: <b>añadir la nueva y quitar la vieja</b>.</p><p>El orden importa. Si quitas la única dirección de una interfaz:</p><ul><li>Linux borra <b>todas</b> las rutas que salen por ella, también la ruta por defecto.</li><li>Si habías entrado en esa máquina con <code>ssh</code>, la conexión se corta.</li></ul>"
+    },
+    {
+      "title": "Cambia la dirección de A",
+      "body": "<p>A y B están en el mismo cable, pero A tiene <code>192.168.5.10/24</code> y B tiene <code>192.168.7.20/24</code>. Son redes distintas y no hay ningún router, así que no se hablan.</p><p>Pasa A a la red de B con la dirección <code>192.168.7.10/24</code> y quítale la vieja.</p><p>Mira <code>ip addr</code> e <code>ip route</code> después de cada paso para ver qué cambia.</p>"
+    }
+  ],
+  "goals": [
+    { "type": "addressExists", "host": "A", "address": "192.168.7.10/24" },
+    { "type": "ping", "from": "A", "to": "192.168.7.20" },
+    { "type": "addressAbsent", "host": "A", "address": "192.168.5.10/24" }
+  ],
+  "goalText": [
+    "A tiene la dirección 192.168.7.10/24",
+    "A llega a B (192.168.7.20)",
+    "A ya no tiene la dirección 192.168.5.10/24"
+  ],
+  "hint": "Son dos comandos: ip addr add 192.168.7.10/24 dev eth0 y después ip addr del 192.168.5.10/24 dev eth0.",
+  "outro": "<p>No has escrito ninguna ruta: Linux ha puesto la de la red nueva al añadir la dirección y ha borrado la de la vieja al quitarla.</p>",
+  "optimal": 2
+}
