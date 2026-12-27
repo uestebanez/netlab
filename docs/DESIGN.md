@@ -66,9 +66,15 @@ Rules:
   `src`. Connected routes are generated automatically from interface addresses
   (`10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10`).
 
+- **Table**: a host has the `main` table and, if needed, others with a number. Everything above goes to `main` unless it says otherwise.
+- **Rule**: `priority`, optional `from` and `to` (prefixes, none = all) and the `table` to look in. Every host starts with
+  `main` (32766) and `default` (32767). The `local` rule (0) is implicit: the addresses of the host are always checked first.
+
 ### Lookup
-Longest prefix match over the host's routes. Ties (same prefix) cannot exist in v1 because `add`
-rejects duplicates.
+The rules are read from the lowest priority number to the highest. The first one that applies to the source and destination **and**
+whose table has a route decides. Inside a table, longest prefix match. Ties (same prefix) cannot exist in a table because `add`
+rejects duplicates. A host picks the source of its own packets with the route found without a source, and replies with the
+address that was asked.
 
 ### Packet path (`trace(fromHost, dstIp)`)
 Hop by hop, TTL starts at 64:
@@ -104,6 +110,11 @@ Prompt: `root@A:~# ` (host name from the level's `console` field).
 | `ip route del <prefix> [via …] [dev …]` | |
 | `ip route replace <prefix> …` | Add or overwrite. |
 | `ip route get <ip>` (`ip r g`) | `10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0` + newline + `    cache`. |
+| `ip route get <ip> from <ip> iif <if>` | The same for a packet of another host that comes in there: `10.50.1.20 from 10.40.2.20 via 10.0.1.2 dev eth0 table 100` + newline + `    cache iif eth1`. `table` only when it is not `main`. |
+| `ip route show table <t>`; `table <t>` in `add`, `del`, `replace` | Works on another table. `table all` and `table local` are not available in the lab. |
+| `ip rule` / `ip rule show` / `ip rule list` | `100:` + tab + `from 10.40.0.0/16 lookup 200`. |
+| `ip rule add [from <prefix>] [to <prefix>] [table <t>] [priority <n>]` | Without a priority, one less than the first rule after 0, so the new rule goes first. Without a table, `main`. |
+| `ip rule del …` | Deletes the first rule that matches what is said. The `local` rule cannot be changed in the lab (the real one can; accepted deviation). |
 | `ping [-c N] <ip>` | Without `-c`, simulate 4 echoes then print `^C` before the statistics (real ping never stops). |
 | `traceroute [-n] [-m max_ttl] <host or ip>` | One line per hop, `traceroute` 2.x style: name and address (`-n`: address only) and three times. 30 hops by default (`-m` 1..255). Host names resolve as in `ssh`. `!N` / `!H` after each time when a router (or the machine itself) reports the network or the host unreachable; `!H` takes about 3000 ms (ARP). Accepted deviations: after three silent hops the game prints `^C` (the real one goes on up to `max_ttl`), and the program is always there although many distributions do not install it. |
 | `sysctl net.ipv4.ip_forward` | Reads the forwarding switch of the host. `-n` prints only the value. It is the only setting of the lab. |
@@ -121,6 +132,10 @@ Linux error messages to reproduce (exact text):
 - Garbage prefix: `Error: any valid prefix is expected rather than "<arg>".`
 - Unknown device: `Cannot find device "<dev>"`
 - `ip route get` with no route: `RTNETLINK answers: Network is unreachable`
+- `ip route get … from` an address that is not of the host, without `iif`: `RTNETLINK answers: Network is unreachable`;
+  `iif` without `from`: `RTNETLINK answers: Invalid argument`
+- Table that does not exist: `Error: ipv4: FIB table does not exist.` + newline + `Dump terminated` (show), `Error: FIB table does not exist.` (del)
+- Same rule twice with the same priority: `RTNETLINK answers: File exists`; deleting a missing one: `RTNETLINK answers: No such file or directory`
 - `ping` with no route: `ping: connect: Network is unreachable`
 - Unknown command: `bash: <cmd>: command not found`
 - Bad `ip` object: `Object "<x>" is unknown, try "ip help".`
@@ -237,10 +252,14 @@ Prompt: `C:\Users\admin>` on the starting machine and `admin@rt-norte C:\Users\a
 | 3-2 | `route add`, the same `netsh` pair and `route change` on energia-srv. |
 | 3-3 | The same `netsh` pair with `disabled`. |
 
-Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=enabled`. 6 (`ip rule`) and 7
-(`blackhole`, `prohibit`) have no direct equivalent in `route`. Rule (Unai, 2026-12-22): both systems go hand in hand,
-so every new level is designed for both from the start, in Spanish and English; those two need another challenge or
+Later levels: 3 works with `netsh interface ipv4 set interface … forwarding=enabled`. 7 (`blackhole`,
+`prohibit`) has no direct equivalent in `route`. Rule (Unai, 2026-12-22): both systems go hand in hand,
+so every new level is designed for both from the start, in Spanish and English; that one needs another challenge or
 another command in Windows.
+
+**Level 6 and Academia 0-10 (approved 2026-12-27).** No Windows command chooses a route by source, only a programming interface.
+So the router that needs it runs Linux in both modes (`"system": "linux"` in the level file) and a card explains it: rt-habitat in
+level 6 and R1 in 0-10. The prompt, the commands and the TTL of its replies (64) are those of Linux; the console keeps the look of the mode.
 
 ### Implementation
 
@@ -307,6 +326,7 @@ No route was added or changed. Still to check while implementing:
 { "type": "ping", "from": "A", "to": "10.0.2.20", "via": ["R2"], "notVia": ["R1"] }
 { "type": "routeExists", "host": "A", "dst": "default" }
 { "type": "routeAbsent", "host": "A", "dst": "10.20.0.0/16" }
+{ "type": "ruleExists", "host": "rt-habitat", "from": "10.40.0.0/16", "table": "200" }
 { "type": "noPing", "from": "A", "to": "10.0.2.20" }
 { "type": "forwardingOff", "host": "A" }
 { "type": "noLoop", "from": "refugio-srv", "to": ["10.0.1.10", "10.0.1.77"] }
@@ -320,6 +340,7 @@ No route was added or changed. Still to check while implementing:
 ```json
 { "type": "maskTried", "min": 26, "max": 26 }
 ```
+`ruleExists` holds while the host has a rule for exactly that `from` and that table, whatever its priority.
 `addressExists` and `addressAbsent` take a `host` and an `address` with its mask (`"10.40.2.20/24"`): with another mask it
 is another address. `addressExists` with `"only": true` accepts no other address on that host.
 `all` holds when every one of its `goals` does: several checks under one line of text.
@@ -332,8 +353,8 @@ optional `gateway`, only a route to `dst` through that gateway counts, so correc
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
-`command` is one of `ip-addr`, `ip-route-show`, `ip-route-get`, `ping`, `ssh`, `exit`; `dst` (optional) is the destination
-IP of `ip-route-get` / `ping` / `ssh`; `host` (optional) is the host whose console ran it (e.g. `ip route` inside R1). It holds once a matching command has run **successfully** (no usage or parse
+`command` is one of `ip-addr`, `ip-route-show`, `ip-rule-show`, `ip-route-get`, `ping`, `ssh`, `exit`; `dst` (optional) is the destination
+IP of `ip-route-get` / `ping` / `ssh`; `src` (optional) is the `from` of `ip-route-get`; `table` (optional) is the table of `ip-route-show`; `host` (optional) is the host whose console ran it (e.g. `ip route` inside R1). It holds once a matching command has run **successfully** (no usage or parse
 error; a ping that fails to reach still counts) since the level was loaded or reset. The shell reports it
 with an effect `{ type: 'ran', command, dst, host }`; the game keeps them per level (cleared on load and reset,
 not affected by undo). All goals in the list must hold. A goal with `"constraint": true` is a condition that must
@@ -459,7 +480,9 @@ its counting endpoint with `sendBeacon`; no third-party script is loaded and no 
   "optimal": 1
 }
 ```
-Static `routes` use the same syntax as `ip route add` arguments; connected routes are implicit.
+Static `routes` use the same syntax as `ip route add` arguments, `table` included; connected routes are implicit.
+`rules` (optional) are written like `"from 10.40.2.0/24 table 100 priority 200"`: the mask and the priority are mandatory.
+`"system": "linux"` (optional) makes a host run Linux also in Windows mode.
 A host with `"connectedRoutes": false` starts without the routes of its own networks, as if someone had deleted them (1-6).
 A host with `"hidden": true` starts undiscovered: it is drawn as "???" (see "UI").
 `task` (optional) is what the player is trying to do in the story: a strip under the title shows `text` and, while the
@@ -505,7 +528,7 @@ The top-bar button switches between Spanish and English. It shows the flag and c
 ] }
 ```
 `tab` is the short label shown in the top bar. A group with `"levels": []` is a placeholder shown as
-"Próximamente"; levels 2-7 are listed this way until they are written.
+"Próximamente"; levels are listed this way until they are written.
 
 ## Story
 
@@ -540,7 +563,7 @@ Concepts may still be retouched when each level is designed in detail.
 | 3 ✓ | A machine as a router: a normal machine does not forward other hosts' packets until forwarding is turned on. | With rt-principal damaged, the player improvises a router in another module. |
 | 4 ✓ | Exploring the network: follow a path nobody has drawn (`traceroute`, reading routers' tables); routing loops and the TTL. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
 | 5 | Masks and address plan: correcting a mask, splitting a network, summarising routes. | The shelter learns to depend on nobody: heating, water and air, radio. |
-| 6 | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
+| 6 ✓ | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
 | 7 | Routes that drop on purpose (`blackhole`, `prohibit`): find and remove them. | The quarantine was built with those routes; opening them reveals the final truth. |
 
 Notes: `nmap` and `ip neigh` were dropped: no challenge needs them. Optional idea, not decided:
@@ -571,6 +594,9 @@ A starts with `default via 10.0.1.1`. R1 forwards and has only its connected rou
    asterisk means. Its own drawing: A – R1 – R2 – T, with S next to R1, and R2 without a route back to A. Goals:
    `traceroute` / `tracert` to S (answers) and to T (asterisks). In Windows, where step 3 already teaches `tracert`, it is
    only about the asterisks.
+8. **Más de una tabla: ip rule** (`0-10-several-tables`) — reading rules and another table, and asking about a packet of
+   another host. A and B reach T through R1, which sends A's packets to R3 (table 100) and B's to R2. Goals, all inside R1:
+   `ip-rule-show`, `ip-route-show` of table 100, and `ip-route-get` to T from A and from B. Nothing is changed.
 
 ## Level group 1 — "La tabla de rutas"
 
@@ -845,4 +871,27 @@ screen the diagram shrinks, and on phones the terminal is hidden.
   rt-principal and rt-emergencia are still down (`downIn` group 5).
 - Logs (draft): rt-refugio, day 54 («Hemos traído este router del almacén. La sede no lo tiene en su inventario»); aire-srv,
   day 56 («Filtros cambiados. El aire del refugio ya no se mezcla con el del resto de la colonia»); radio-srv, day 58
-  («Hemos probado la radio. Se oye a alguien, y no es la sede»): group 6 or 7 must follow this up.
+  («Hemos probado la radio. Se oye a alguien, y no es la sede»): group 6 follows this up.
+
+## Level group 6 — routing by source (approved 2026-12-27)
+
+Everything is fixed on rt-habitat (10.0.1.3), which both refugio-srv (10.40.2.20) and clima-srv (10.40.1.20) cross.
+
+**New network.** 10.50.0.0/16 is kept for what lies outside the colony. 10.50.1.0/24 is the field hospital: hospital-srv .20,
+rt-tunel .1 and rt-emergencia .2. hospital-srv answers the shelter (10.40.2.0/24) through rt-emergencia and everyone else through rt-tunel.
+
+| | 6-1 | 6-2 | 6-3 |
+|---|---|---|---|
+| Task | Call the hospital from the shelter without using the tunnel | Turn up the heating in the shelter | Get the call out of the tunnel again |
+| Fault | main sends everyone through rt-tunel; table 100 (via rt-emergencia) is ready but no rule uses it | Table 100 now has a default route, so the shelter's packets to clima-srv go to rt-emergencia and loop | A rule for the whole habitat (10.40.0.0/16, table 200, priority 100) is read before the shelter's (priority 200) |
+| Fix | `ip rule add from 10.40.2.0/24 table 100` | `ip route add 10.40.1.0/24 via 10.0.3.3 table 100` | Delete the shelter's rule and add it with a number below 100 |
+| Also valid | The rule only for 10.40.2.20 | A rule `to 10.40.0.0/16 table main` read before; specific routes instead of the default one | Adding the rule again without priority; moving the general rule after |
+| Not valid | Changing the route in main: it moves clima-srv too | Deleting the rule or the default route; a direct route on rt-refugio, which skips rt-habitat | Deleting the general rule; changing table 200 |
+
+- All of these were checked with the engine, and also every route change, alone and in pairs, on any machine: none dodges the rules.
+- Story: the voice of 5-3 is Dr Reyes, at a field hospital beyond the tunnel with the two prospectors who left without suits. 6-1 says it in
+  full (who she is, the infirmary note, why not the tunnel) so nobody has to remember level 1. The shelter runs rt-emergencia on a
+  battery, only for medical traffic. She stays away because it may be contagious. The quarantine is not mentioned: it is for group 7.
+- Logs: hospital-srv, day 52 (she found them); rt-emergencia, day 51 (HQ reads what crosses the main router); hospital-srv, day 60 (HQ has
+  called and asked how many they are): group 7 must follow this up.
+- Colony map: hospital-srv hangs from rt-tunel and, with an emergency cable, from rt-emergencia. rt-principal is still down (`downIn` group 6); rt-emergencia is not.
