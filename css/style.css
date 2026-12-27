@@ -1379,24 +1379,29 @@ html[lang="en"] .flag-uk {
   display: none;
 }
 
+/* The arrival at the colony: the text goes top left, over the dark wall, clear of the ship and the carrier. */
 .story-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(2, 4, 6, 0.86);
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding: clamp(16px, 4vh, 48px) clamp(24px, 4vw, 80px);
+  background:
+    linear-gradient(90deg, rgba(2, 4, 6, 0.7), rgba(2, 4, 6, 0) 60%),
+    url("../img/story-hangar.webp") right center / cover no-repeat,
+    #020406;
 }
 
 .story {
-  max-width: 560px;
+  max-width: min(520px, 46vw);
   width: 100%;
   padding: 24px 28px;
   border: 1.5px solid var(--term-line);
   border-top: 4px solid var(--signal);
-  background: var(--term-bg);
+  background: color-mix(in srgb, var(--term-bg) 82%, transparent);
   color: var(--term-fg);
   font-family: var(--mono);
   font-size: 14px;
@@ -1604,7 +1609,18 @@ html[lang="en"] .flag-uk {
     padding: 5px 16px;
   }
 
+  /* Upright screens: the ship on top, fading into the text at the bottom. */
+  .story-backdrop {
+    padding: 16px;
+    background:
+      linear-gradient(rgba(2, 4, 6, 0) 25%, #020406 50%),
+      url("../img/story-hangar.webp") 74% top / auto 50% no-repeat,
+      #020406;
+  }
+
   .story {
+    max-width: none;
+    margin-top: auto;
     padding: 18px 18px;
     font-size: 13px;
   }
