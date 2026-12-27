@@ -35,6 +35,7 @@
     "aire-srv": "The server that controls the shelter's air. It has its own filters, separate from the colony's.",
     "radio-srv": "The shelter's radio, set up on the dock. It warns the zones of the habitat and listens outside.",
     "rt-tunel": "The router of the emergency tunnel. It joins the dock to the emergency exit, and the signal from outside comes in through it.",
-    "salida-srv": "The server of the emergency exit, on the other side of the tunnel."
+    "salida-srv": "The server of the emergency exit, on the other side of the tunnel.",
+    "hospital-srv": "The server of the field hospital, set up outside the colony, on the other side of the tunnel. Dr Reyes is there with the two prospectors."
   }
 }

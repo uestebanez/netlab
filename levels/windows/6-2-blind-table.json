@@ -1,0 +1,16 @@
+{
+  "intro": [
+    {
+      "title": "Vuelve el frío",
+      "body": "<p>La doctora Reyes necesita los historiales de sus dos pacientes. Están en la enfermería, en <b>enfermeria-srv</b> (10.0.9.5), que también está detrás de rt-emergencia.</p><p>Para que el refugio llegue a los dos sitios, alguien ha simplificado la tabla 100 de rt-habitat: donde había una ruta al hospital, ahora hay una <b>ruta por defecto</b> hacia rt-emergencia. Los historiales llegan. Pero desde entonces el refugio no puede manejar su calefacción, y la temperatura baja.</p><p>Entra en refugio-srv y prueba <code>ping 10.40.1.20</code>, que es <b>clima-srv</b>. Contesta alguien: <code>TTL expirado en tránsito</code>.</p>"
+    },
+    {
+      "title": "Una regla manda a la tabla entera",
+      "body": "<p>Todo lo que viene del refugio se busca primero en la tabla 100, vaya a donde vaya. Si allí encaja alguna ruta, Linux la usa y <b>no mira las demás tablas</b>.</p><p>La ruta por defecto encaja con cualquier destino. Da igual que main tenga una ruta mejor: no llega a leerse.</p><p>El paquete para la calefacción acaba así en rt-emergencia, que lo devuelve a rt-habitat, y vuelta a empezar. Es un bucle, como el de la despensa.</p><p>¿Quieres repasar qué es una regla? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">la Academia, paso 10</button>.</p>"
+    },
+    {
+      "title": "Trabajar con otra tabla",
+      "body": "<p>Los comandos de rutas valen para cualquier tabla si añades <code>table</code> al final:</p><table class=\"card-table\"><tr><th>Comando</th><th>Qué hace</th></tr><tr><td><code>ip route show table 300</code></td><td>Enseña la tabla 300</td></tr><tr><td><code>ip route add 10.30.1.0/24 via 10.0.1.9 table 300</code></td><td>Le añade una ruta</td></tr><tr><td><code>ip route del 10.30.1.0/24 table 300</code></td><td>Se la quita</td></tr></table><p>Dentro de una tabla gana la ruta más específica, como siempre.</p><p>Compara las dos tablas de rt-habitat con <code>ip route</code> y <code>ip route show table 100</code>: ¿qué sabe main que la tabla 100 no sabe?</p><p>rt-habitat usa Linux: dentro de él se escriben comandos de Linux.</p>"
+    }
+  ]
+}

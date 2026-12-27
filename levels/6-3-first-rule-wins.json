@@ -1,0 +1,333 @@
+{
+  "id": "6-3-first-rule-wins",
+  "title": "Gana la primera",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "refugio",
+      "label": "10.40.2.0/24",
+      "from": [
+        122,
+        40
+      ],
+      "to": [
+        122,
+        140
+      ]
+    },
+    {
+      "id": "clima",
+      "label": "10.40.1.0/24",
+      "from": [
+        122,
+        250
+      ],
+      "to": [
+        122,
+        350
+      ]
+    },
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [
+        322,
+        40
+      ],
+      "to": [
+        322,
+        350
+      ]
+    },
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        511,
+        30
+      ],
+      "to": [
+        511,
+        370
+      ]
+    },
+    {
+      "id": "ext",
+      "label": "10.50.1.0/24",
+      "from": [
+        712,
+        30
+      ],
+      "to": [
+        712,
+        370
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "refugio-srv",
+      "pos": [
+        36,
+        90
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.2.20/24",
+          "segment": "refugio"
+        }
+      ],
+      "routes": [
+        "default via 10.40.2.1"
+      ]
+    },
+    {
+      "name": "rt-refugio",
+      "pos": [
+        228,
+        90
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.4/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.2.1/24",
+          "segment": "refugio"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "clima-srv",
+      "pos": [
+        36,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.1.20/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.40.1.1"
+      ]
+    },
+    {
+      "name": "rt-servicios",
+      "pos": [
+        228,
+        300
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.3/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.1.1/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [
+        416,
+        190
+      ],
+      "forward": true,
+      "system": "linux",
+      "rules": [
+        "from 10.40.0.0/16 table 200 priority 100",
+        "from 10.40.2.0/24 table 100 priority 200"
+      ],
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "10.40.1.0/24 via 10.0.3.3",
+        "10.40.2.0/24 via 10.0.3.4",
+        "default via 10.0.1.2 table 100",
+        "10.40.1.0/24 via 10.0.3.3 table 100",
+        "10.50.1.0/24 via 10.0.1.80 table 200"
+      ]
+    },
+    {
+      "name": "muelle-term",
+      "pos": [
+        416,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.40.0.0/16 via 10.0.1.3",
+        "10.50.1.0/24 via 10.0.1.2"
+      ]
+    },
+    {
+      "name": "rt-emergencia",
+      "pos": [
+        612,
+        70
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.2/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth3",
+          "address": "10.50.1.2/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    },
+    {
+      "name": "hospital-srv",
+      "pos": [
+        612,
+        195
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.50.1.20/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "default via 10.50.1.1",
+        "10.40.2.0/24 via 10.50.1.2"
+      ]
+    },
+    {
+      "name": "rt-tunel",
+      "pos": [
+        612,
+        335
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.80/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth2",
+          "address": "10.50.1.1/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "La sede escucha",
+      "body": "<p>El refugio ha conectado con el hospital el resto del hábitat, para que cualquier zona pueda pedir ayuda. Han llevado la ruta del túnel a una <b>tabla 200</b> y han añadido una regla para todo el hábitat, 10.40.0.0/16.</p><p>Desde entonces, la llamada con la <b>doctora Reyes</b> vuelve a ir por el túnel, donde la sede puede oírla. Y nadie ha tocado la regla del refugio ni la tabla 100.</p><p>Compruébalo desde refugio-srv con <code>traceroute 10.50.1.20</code>.</p>"
+    },
+    {
+      "title": "El número de cada regla",
+      "body": "<p>El número que <code>ip rule</code> pone delante de cada regla es su <b>prioridad</b>. Linux las lee de menor a mayor y se queda con la <b>primera</b> que cumple dos cosas: el paquete viene de esa red y su tabla tiene ruta para el destino.</p><p>No es como en una tabla de rutas:</p><table class=\"card-table\"><tr><th>Dónde</th><th>Quién gana</th></tr><tr><td>Entre las rutas de una tabla</td><td>La más específica</td></tr><tr><td>Entre las reglas</td><td>La primera, aunque sea más general</td></tr></table><p>refugio-srv (10.40.2.20) está en 10.40.2.0/24, pero también en 10.40.0.0/16.</p><p>¿Quieres repasar qué es una regla? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">la Academia, paso 10</button>.</p>"
+    },
+    {
+      "title": "Cambiar el orden",
+      "body": "<p>Una regla no se mueve: se quita y se vuelve a poner con otro número.</p><p><code>ip rule del priority 40</code><br><code>ip rule add from 10.30.1.0/24 table 300 priority 20</code></p><p>Si no escribes <code>priority</code>, Linux le da un número que la pone por delante de las que ya hay.</p><p>No quites la regla de todo el hábitat: sin ella, las demás zonas se quedan sin hospital.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "refugio-srv",
+      "to": "10.50.1.20",
+      "via": [
+        "rt-emergencia"
+      ],
+      "notVia": [
+        "rt-tunel"
+      ]
+    },
+    {
+      "type": "ruleExists",
+      "host": "rt-habitat",
+      "from": "10.40.0.0/16",
+      "table": "200",
+      "constraint": true
+    },
+    {
+      "type": "ping",
+      "from": "clima-srv",
+      "to": "10.50.1.20",
+      "via": [
+        "rt-tunel"
+      ],
+      "notVia": [
+        "rt-emergencia"
+      ],
+      "constraint": true
+    }
+  ],
+  "goalText": [
+    "La llamada de refugio-srv a hospital-srv (10.50.1.20) va por rt-emergencia, no por rt-tunel.",
+    "La regla de todo el hábitat (10.40.0.0/16, tabla 200) sigue puesta en rt-habitat.",
+    "clima-srv sigue llegando a hospital-srv por rt-tunel."
+  ],
+  "hint": "En rt-habitat (10.0.1.3), ip rule enseña la regla del hábitat con el 100 y la del refugio con el 200, así que la del hábitat se lee antes. Quita la del refugio (ip rule del priority 200) y ponla con un número menor que 100: ip rule add from 10.40.2.0/24 table 100 priority 50.",
+  "task": {
+    "text": "Sacando del túnel la llamada con la doctora Reyes",
+    "waiting": "la sede puede oírla",
+    "done": [
+      "La llamada vuelve a ir por rt-emergencia",
+      "Demasiado tarde: la sede ya la ha oído"
+    ]
+  },
+  "logTitle": "Diario de la doctora Reyes",
+  "logSource": "hospital-srv",
+  "log": "Día 60: Ha llamado la sede. No ha preguntado cómo estamos. Ha preguntado cuántos somos.",
+  "outro": "<p>Entre rutas gana la más específica. Entre reglas gana la primera que encaja y tiene ruta. Por eso las reglas concretas van delante de las generales.</p>",
+  "optimal": 2
+}

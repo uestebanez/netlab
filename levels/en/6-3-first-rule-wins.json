@@ -1,0 +1,34 @@
+{
+  "title": "The first one wins",
+  "intro": [
+    {
+      "title": "HQ is listening",
+      "body": "<p>The shelter has connected the rest of the habitat to the hospital, so that any zone can ask for help. They have moved the tunnel route to a <b>table 200</b> and added a rule for the whole habitat, 10.40.0.0/16.</p><p>Since then, the call with <b>Dr Reyes</b> goes through the tunnel again, where HQ can hear it. And nobody has touched the shelter’s rule or table 100.</p><p>Check it from refugio-srv with <code>traceroute 10.50.1.20</code>.</p>"
+    },
+    {
+      "title": "The number of each rule",
+      "body": "<p>The number that <code>ip rule</code> puts before each rule is its <b>priority</b>. Linux reads them from lowest to highest and keeps the <b>first</b> one that meets two conditions: the packet comes from that network and its table has a route for the destination.</p><p>It is not like a routing table:</p><table class=\"card-table\"><tr><th>Where</th><th>Who wins</th></tr><tr><td>Among the routes of a table</td><td>The most specific one</td></tr><tr><td>Among the rules</td><td>The first one, even if it is more general</td></tr></table><p>refugio-srv (10.40.2.20) is in 10.40.2.0/24, but also in 10.40.0.0/16.</p><p>Want to go over what a rule is? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">the Academy, step 10</button>.</p>"
+    },
+    {
+      "title": "Changing the order",
+      "body": "<p>A rule cannot be moved: you remove it and add it again with another number.</p><p><code>ip rule del priority 40</code><br><code>ip rule add from 10.30.1.0/24 table 300 priority 20</code></p><p>If you do not write <code>priority</code>, Linux gives it a number that puts it before the ones already there.</p><p>Do not remove the rule for the whole habitat: without it, the other zones lose the hospital.</p>"
+    }
+  ],
+  "goalText": [
+    "The call from refugio-srv to hospital-srv (10.50.1.20) goes through rt-emergencia, not through rt-tunel.",
+    "The rule for the whole habitat (10.40.0.0/16, table 200) is still in place on rt-habitat.",
+    "clima-srv still reaches hospital-srv through rt-tunel."
+  ],
+  "hint": "On rt-habitat (10.0.1.3), ip rule shows the habitat’s rule with 100 and the shelter’s with 200, so the habitat’s is read first. Remove the shelter’s (ip rule del priority 200) and add it with a number below 100: ip rule add from 10.40.2.0/24 table 100 priority 50.",
+  "task": {
+    "text": "Getting the call with Dr Reyes out of the tunnel",
+    "waiting": "HQ can hear it",
+    "done": [
+      "The call goes through rt-emergencia again",
+      "Too late: HQ has already heard it"
+    ]
+  },
+  "logTitle": "Dr Reyes’ diary",
+  "log": "Day 60: HQ has called. They did not ask how we are. They asked how many of us there are.",
+  "outro": "<p>Among routes, the most specific one wins. Among rules, the first one that matches and has a route wins. That is why specific rules go before general ones.</p>"
+}

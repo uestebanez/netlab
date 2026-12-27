@@ -1,0 +1,16 @@
+{
+  "intro": [
+    {
+      "title": "La sede escucha",
+      "body": "<p>El refugio ha conectado con el hospital el resto del hábitat, para que cualquier zona pueda pedir ayuda. Han llevado la ruta del túnel a una <b>tabla 200</b> y han añadido una regla para todo el hábitat, 10.40.0.0/16.</p><p>Desde entonces, la llamada con la <b>doctora Reyes</b> vuelve a ir por el túnel, donde la sede puede oírla. Y nadie ha tocado la regla del refugio ni la tabla 100.</p><p>Compruébalo desde refugio-srv con <code>tracert 10.50.1.20</code>.</p>"
+    },
+    {
+      "title": "El número de cada regla",
+      "body": "<p>El número que <code>ip rule</code> pone delante de cada regla es su <b>prioridad</b>. Linux las lee de menor a mayor y se queda con la <b>primera</b> que cumple dos cosas: el paquete viene de esa red y su tabla tiene ruta para el destino.</p><p>No es como en una tabla de rutas:</p><table class=\"card-table\"><tr><th>Dónde</th><th>Quién gana</th></tr><tr><td>Entre las rutas de una tabla</td><td>La más específica</td></tr><tr><td>Entre las reglas</td><td>La primera, aunque sea más general</td></tr></table><p>refugio-srv (10.40.2.20) está en 10.40.2.0/24, pero también en 10.40.0.0/16.</p><p>¿Quieres repasar qué es una regla? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">la Academia, paso 10</button>.</p>"
+    },
+    {
+      "title": "Cambiar el orden",
+      "body": "<p>Una regla no se mueve: se quita y se vuelve a poner con otro número.</p><p><code>ip rule del priority 40</code><br><code>ip rule add from 10.30.1.0/24 table 300 priority 20</code></p><p>Si no escribes <code>priority</code>, Linux le da un número que la pone por delante de las que ya hay.</p><p>No quites la regla de todo el hábitat: sin ella, las demás zonas se quedan sin hospital.</p><p>rt-habitat usa Linux: dentro de él se escriben comandos de Linux.</p>"
+    }
+  ]
+}

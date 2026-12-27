@@ -1,0 +1,28 @@
+{
+  "intro": [
+    {
+      "title": "The voice on the radio",
+      "body": "<p>For days the shelter’s radio has been picking up a voice that is not from HQ. Now they know where it comes from: a <b>field hospital</b> set up outside the colony, on the other side of the tunnel. Its server is <b>hospital-srv</b> (10.50.1.20).</p><p>The voice does not say who it is. It only repeats: “Not through the tunnel, HQ is listening. Use the emergency router, the medical one”.</p><p>You have read that before. In the infirmary, the last note of <b>Dr Reyes</b>, the colony’s doctor, said: “Medical traffic goes through the emergency router”. Nobody has heard from her since. Could it be her?</p>"
+    },
+    {
+      "title": "One destination, two paths",
+      "body": "<p>The shelter has switched <b>rt-emergencia</b> back on with a battery. It will not last long, so only the shelter’s call can go that way. Everything else has to keep using <b>rt-tunel</b>. For example <b>clima-srv</b>, which also controls the hospital’s heating.</p><p>Both servers go to the same destination and both go through <b>rt-habitat</b>. A routing table only looks at <b>where the packet is going</b>: if you change the route to the hospital there, you change it for both.</p><p>Get into refugio-srv and try <code>tracert 10.50.1.20</code>: right now the call leaves through rt-tunel.</p>"
+    },
+    {
+      "title": "A router with Linux",
+      "body": "<p>In Windows, <code>route</code> chooses the path by destination only, and there is no command to choose it by source. That is why the shelter has replaced the machine at rt-habitat with one that runs <b>Linux</b>. All the other machines still run Windows.</p><p>You get in as usual, with <code>ssh 10.0.1.3</code>. Inside, you type this:</p><table class=\"card-table\"><tr><th>On rt-habitat</th><th>What it does</th></tr><tr><td><code>ip route</code></td><td>Shows the routing table, like <code>route print</code>. <code>via</code> is the gateway and <code>dev</code>, the interface</td></tr><tr><td><code>ip addr</code></td><td>Shows the addresses, like <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lists the commands</td></tr></table><p>Masks are written in their short form: <code>/24</code> is 255.255.255.0. <code>exit</code> takes you back to your Windows.</p>"
+    },
+    {
+      "title": "More than one table",
+      "body": "<p>A Linux machine can have several routing tables. The usual one, which <code>ip route</code> shows, is called <b>main</b>. The others have a number.</p><p>On rt-habitat they have already prepared <b>table 100</b>, with a route to the hospital through rt-emergencia. Look at it with <code>ip route show table 100</code>.</p><p>But nobody uses it yet. rt-habitat still has to be told <b>which packets</b> must use it, and that is done with a rule.</p>"
+    },
+    {
+      "title": "What a rule is",
+      "body": "<p>A <b>rule</b> is an instruction that says: “if the packet comes from here, look up its route in this table”. It does not say which way the packet leaves, only <b>which table to look in</b>.</p><p>For each packet, the machine reads its rules in order. When one applies, it looks for the route in that rule’s table. If there is none for that destination, it moves on to the next rule.</p><p>You see them with <code>ip rule</code>. These three are always there:</p><p><code>0:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from all lookup local</code><br><code>32766: from all lookup main</code><br><code>32767: from all lookup default</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>32766:</code></td><td>Its place in the order: they are read from lowest to highest</td></tr><tr><td><code>from all</code></td><td>Who the packet comes from. <b>all</b> is anyone</td></tr><tr><td><code>lookup main</code></td><td>Which table the route is looked up in</td></tr></table><p>Since all of them apply to anyone, right now everything ends up using main, whoever sends it.</p><p>Want to take it more slowly and practise? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">the Academy, step 10</button>.</p>"
+    },
+    {
+      "title": "A new rule",
+      "body": "<p>This is how you add a rule:</p><p><code>ip rule add from 10.30.1.0/24 table 300</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>from 10.30.1.0/24</code></td><td>It applies to packets that <b>come</b> from that network</td></tr><tr><td><code>table 300</code></td><td>Their route is looked up in table 300</td></tr></table><p>With that rule, whatever comes from 10.30.1.0/24 looks up its route in table 300. Everything else stays as it was.</p>"
+    }
+  ]
+}

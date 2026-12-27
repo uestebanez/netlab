@@ -1,0 +1,232 @@
+{
+  "id": "0-10-several-tables",
+  "title": "Más de una tabla: ip rule",
+  "optional": true,
+  "console": "A",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        165,
+        60
+      ],
+      "to": [
+        165,
+        340
+      ]
+    },
+    {
+      "id": "lan2",
+      "label": "10.0.2.0/24",
+      "from": [
+        380,
+        60
+      ],
+      "to": [
+        380,
+        340
+      ]
+    },
+    {
+      "id": "lan3",
+      "label": "10.0.3.0/24",
+      "from": [
+        600,
+        60
+      ],
+      "to": [
+        600,
+        340
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [
+        55,
+        110
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1"
+      ]
+    },
+    {
+      "name": "B",
+      "pos": [
+        55,
+        290
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.20/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1"
+      ]
+    },
+    {
+      "name": "R1",
+      "pos": [
+        272,
+        200
+      ],
+      "forward": true,
+      "system": "linux",
+      "rules": [
+        "from 10.0.1.10/32 table 100 priority 100"
+      ],
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.2.1/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.2.2",
+        "10.0.3.0/24 via 10.0.2.3 table 100"
+      ]
+    },
+    {
+      "name": "R2",
+      "pos": [
+        490,
+        110
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.2/24",
+          "segment": "lan2"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.1/24",
+          "segment": "lan3"
+        }
+      ],
+      "routes": [
+        "10.0.1.0/24 via 10.0.2.1"
+      ]
+    },
+    {
+      "name": "R3",
+      "pos": [
+        490,
+        290
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.3/24",
+          "segment": "lan2"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "lan3"
+        }
+      ],
+      "routes": [
+        "10.0.1.0/24 via 10.0.2.1"
+      ]
+    },
+    {
+      "name": "T",
+      "pos": [
+        710,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.30/24",
+          "segment": "lan3"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Elegir por el origen",
+      "body": "<p>Una tabla de rutas solo mira a dónde va un paquete. A veces importa también <b>de quién viene</b>: que A y B lleguen a la misma máquina por caminos distintos.</p><p>Para eso, un router con Linux puede tener varias tablas de rutas y una lista de <b>reglas</b> que dicen cuál usar con cada paquete.</p><p>En el dibujo, R1 recibe los paquetes de A y de B. Para llegar a T puede entregarlos a R2 o a R3.</p>"
+    },
+    {
+      "title": "Leer las reglas",
+      "body": "<p>Una <b>regla</b> dice: «si el paquete viene de aquí, busca su ruta en esta tabla». No elige el camino, solo la tabla en la que hay que mirar.</p><p><code>ip rule</code> enseña las reglas, en el orden en que se leen. En R1 verás esto:</p><p><code>0:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from all lookup local</code><br><code>100:&nbsp;&nbsp;&nbsp;from 10.0.1.10 lookup 100</code><br><code>32766: from all lookup main</code><br><code>32767: from all lookup default</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>100:</code></td><td>El número de orden. Se leen de menor a mayor</td></tr><tr><td><code>from 10.0.1.10</code></td><td>Se aplica a lo que viene de esa dirección. <b>all</b> es cualquiera</td></tr><tr><td><code>lookup 100</code></td><td>La ruta se busca en la tabla 100</td></tr></table><p>Las otras tres están en todas las máquinas con Linux. <b>local</b> tiene las direcciones de la propia máquina, <b>main</b> es la tabla de siempre y <b>default</b> está vacía.</p>"
+    },
+    {
+      "title": "Leer otra tabla",
+      "body": "<p><code>ip route</code> solo enseña la tabla main. Para ver otra hay que nombrarla:</p><p><code>ip route show table 100</code></p><p>La salida se lee igual. Si con una regla no aparece ninguna ruta, porque su tabla no tiene ninguna para ese destino, Linux pasa a la regla siguiente.</p>"
+    },
+    {
+      "title": "Preguntar por un paquete de otro",
+      "body": "<p><code>ip route get</code> contesta qué haría R1 con un paquete <b>suyo</b>. Para preguntar por uno de A hay que decir de quién viene y por qué interfaz entra:</p><p><code>ip route get 10.0.3.30 from 10.0.1.10 iif eth0</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>from 10.0.1.10</code></td><td>De quién viene el paquete</td></tr><tr><td><code>iif eth0</code></td><td>Por qué interfaz entra (<i>input interface</i>)</td></tr></table><p>Si la ruta no sale de main, la respuesta dice de qué tabla sale: <code>table 100</code>.</p>"
+    },
+    {
+      "title": "Un destino, dos caminos",
+      "body": "<p>Entra en R1 con <code>ssh 10.0.1.1</code>. Mira sus reglas y su tabla 100, y pregunta por el camino hasta T (10.0.3.30) de un paquete de A y de otro de B.</p><p>¿A qué router entrega cada uno?</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "commandRun",
+      "command": "ip-rule-show",
+      "host": "R1"
+    },
+    {
+      "type": "commandRun",
+      "command": "ip-route-show",
+      "table": "100",
+      "host": "R1"
+    },
+    {
+      "type": "commandRun",
+      "command": "ip-route-get",
+      "dst": "10.0.3.30",
+      "src": "10.0.1.10",
+      "host": "R1"
+    },
+    {
+      "type": "commandRun",
+      "command": "ip-route-get",
+      "dst": "10.0.3.30",
+      "src": "10.0.1.20",
+      "host": "R1"
+    }
+  ],
+  "goalText": [
+    "En R1, mira las reglas: ip rule",
+    "En R1, mira la tabla 100: ip route show table 100",
+    "En R1, pregunta por un paquete de A hacia T: ip route get 10.0.3.30 from 10.0.1.10 iif eth0",
+    "En R1, pregunta por un paquete de B hacia T: ip route get 10.0.3.30 from 10.0.1.20 iif eth0"
+  ],
+  "hint": "Primero entra en R1 con ssh 10.0.1.1. Los cuatro comandos están escritos en el objetivo.",
+  "outro": "<p>Lo de A va por R3, porque una regla manda a la tabla 100 lo que viene de su dirección. Lo de B no cumple esa regla, así que usa main y va por R2.</p>",
+  "optimal": 0
+}

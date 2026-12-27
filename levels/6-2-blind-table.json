@@ -1,0 +1,383 @@
+{
+  "id": "6-2-blind-table",
+  "title": "La tabla que no lo sabe todo",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "refugio",
+      "label": "10.40.2.0/24",
+      "from": [
+        122,
+        40
+      ],
+      "to": [
+        122,
+        140
+      ]
+    },
+    {
+      "id": "clima",
+      "label": "10.40.1.0/24",
+      "from": [
+        122,
+        250
+      ],
+      "to": [
+        122,
+        350
+      ]
+    },
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [
+        322,
+        62
+      ],
+      "to": [
+        322,
+        350
+      ]
+    },
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        511,
+        64
+      ],
+      "to": [
+        511,
+        370
+      ],
+      "labelSide": "bottom"
+    },
+    {
+      "id": "enf",
+      "label": "10.0.9.0/24",
+      "from": [
+        400,
+        22
+      ],
+      "to": [
+        640,
+        22
+      ]
+    },
+    {
+      "id": "ext",
+      "label": "10.50.1.0/24",
+      "from": [
+        712,
+        64
+      ],
+      "to": [
+        712,
+        370
+      ],
+      "labelSide": "bottom"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "refugio-srv",
+      "pos": [
+        36,
+        90
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.2.20/24",
+          "segment": "refugio"
+        }
+      ],
+      "routes": [
+        "default via 10.40.2.1"
+      ]
+    },
+    {
+      "name": "rt-refugio",
+      "pos": [
+        228,
+        90
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.4/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.2.1/24",
+          "segment": "refugio"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "clima-srv",
+      "pos": [
+        36,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.1.20/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.40.1.1"
+      ]
+    },
+    {
+      "name": "rt-servicios",
+      "pos": [
+        228,
+        300
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.3/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.1.1/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [
+        416,
+        212
+      ],
+      "forward": true,
+      "system": "linux",
+      "rules": [
+        "from 10.40.2.0/24 table 100 priority 200"
+      ],
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "10.40.1.0/24 via 10.0.3.3",
+        "10.40.2.0/24 via 10.0.3.4",
+        "10.50.1.0/24 via 10.0.1.80",
+        "default via 10.0.1.2 table 100"
+      ]
+    },
+    {
+      "name": "muelle-term",
+      "pos": [
+        416,
+        322
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.40.0.0/16 via 10.0.1.3",
+        "10.50.1.0/24 via 10.0.1.2"
+      ]
+    },
+    {
+      "name": "enfermeria-srv",
+      "pos": [
+        416,
+        102
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.9.5/24",
+          "segment": "enf"
+        }
+      ],
+      "routes": [
+        "default via 10.0.9.2"
+      ]
+    },
+    {
+      "name": "rt-emergencia",
+      "pos": [
+        612,
+        102
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.2/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.9.2/24",
+          "segment": "enf"
+        },
+        {
+          "name": "eth3",
+          "address": "10.50.1.2/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    },
+    {
+      "name": "hospital-srv",
+      "pos": [
+        612,
+        218
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.50.1.20/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "default via 10.50.1.1",
+        "10.40.2.0/24 via 10.50.1.2"
+      ]
+    },
+    {
+      "name": "rt-tunel",
+      "pos": [
+        612,
+        335
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.80/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth2",
+          "address": "10.50.1.1/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "10.40.0.0/16 via 10.0.1.3"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Vuelve el frío",
+      "body": "<p>La doctora Reyes necesita los historiales de sus dos pacientes. Están en la enfermería, en <b>enfermeria-srv</b> (10.0.9.5), que también está detrás de rt-emergencia.</p><p>Para que el refugio llegue a los dos sitios, alguien ha simplificado la tabla 100 de rt-habitat: donde había una ruta al hospital, ahora hay una <b>ruta por defecto</b> hacia rt-emergencia. Los historiales llegan. Pero desde entonces el refugio no puede manejar su calefacción, y la temperatura baja.</p><p>Entra en refugio-srv y prueba <code>ping 10.40.1.20</code>, que es <b>clima-srv</b>. Contesta alguien: <code>Time to live exceeded</code>.</p>"
+    },
+    {
+      "title": "Una regla manda a la tabla entera",
+      "body": "<p>Todo lo que viene del refugio se busca primero en la tabla 100, vaya a donde vaya. Si allí encaja alguna ruta, Linux la usa y <b>no mira las demás tablas</b>.</p><p>La ruta por defecto encaja con cualquier destino. Da igual que main tenga una ruta mejor: no llega a leerse.</p><p>El paquete para la calefacción acaba así en rt-emergencia, que lo devuelve a rt-habitat, y vuelta a empezar. Es un bucle, como el de la despensa.</p><p>¿Quieres repasar qué es una regla? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">la Academia, paso 10</button>.</p>"
+    },
+    {
+      "title": "Trabajar con otra tabla",
+      "body": "<p>Los comandos de rutas valen para cualquier tabla si añades <code>table</code> al final:</p><table class=\"card-table\"><tr><th>Comando</th><th>Qué hace</th></tr><tr><td><code>ip route show table 300</code></td><td>Enseña la tabla 300</td></tr><tr><td><code>ip route add 10.30.1.0/24 via 10.0.1.9 table 300</code></td><td>Le añade una ruta</td></tr><tr><td><code>ip route del 10.30.1.0/24 table 300</code></td><td>Se la quita</td></tr></table><p>Dentro de una tabla gana la ruta más específica, como siempre.</p><p>Compara las dos tablas de rt-habitat con <code>ip route</code> y <code>ip route show table 100</code>: ¿qué sabe main que la tabla 100 no sabe?</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "refugio-srv",
+      "to": "10.40.1.20",
+      "via": [
+        "rt-habitat"
+      ],
+      "notVia": [
+        "rt-emergencia"
+      ]
+    },
+    {
+      "type": "all",
+      "constraint": true,
+      "goals": [
+        {
+          "type": "ping",
+          "from": "refugio-srv",
+          "to": "10.50.1.20",
+          "via": [
+            "rt-emergencia"
+          ]
+        },
+        {
+          "type": "ping",
+          "from": "refugio-srv",
+          "to": "10.0.9.5",
+          "via": [
+            "rt-emergencia"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ping",
+      "from": "clima-srv",
+      "to": "10.50.1.20",
+      "via": [
+        "rt-tunel"
+      ],
+      "notVia": [
+        "rt-emergencia"
+      ],
+      "constraint": true
+    }
+  ],
+  "goalText": [
+    "refugio-srv llega a la calefacción, clima-srv (10.40.1.20), pasando por rt-habitat y sin salir a rt-emergencia.",
+    "refugio-srv sigue llegando por rt-emergencia al hospital (10.50.1.20) y a la enfermería (10.0.9.5).",
+    "clima-srv sigue llegando al hospital por rt-tunel."
+  ],
+  "hint": "En rt-habitat (10.0.1.3), ip route enseña cómo se llega a la calefacción: 10.40.1.0/24 via 10.0.3.3. A la tabla 100 le falta esa ruta: ip route add 10.40.1.0/24 via 10.0.3.3 table 100.",
+  "task": {
+    "text": "Subiendo la calefacción del refugio",
+    "waiting": "clima-srv no contesta",
+    "done": [
+      "Calefacción del refugio encendida",
+      "Historiales de los dos pacientes, en manos de la doctora Reyes"
+    ]
+  },
+  "logTitle": "Nota en el router de emergencia",
+  "logSource": "rt-emergencia",
+  "log": "Día 51, doctora Reyes: Desde hoy, lo médico va por aquí. La sede lee todo lo que pasa por el router principal.",
+  "outro": "<p>Una tabla con ruta por defecto contesta a todo. Si una regla manda tráfico a ella, tiene que saber también las rutas de dentro, no solo las de fuera.</p>",
+  "optimal": 1
+}

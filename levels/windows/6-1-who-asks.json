@@ -1,0 +1,28 @@
+{
+  "intro": [
+    {
+      "title": "La voz de la radio",
+      "body": "<p>El equipo de radio del refugio lleva días captando una voz que no es de la sede. Ya saben de dónde sale: de un <b>hospital de campaña</b> montado fuera de la colonia, al otro lado del túnel. Su servidor es <b>hospital-srv</b> (10.50.1.20).</p><p>La voz no dice quién es. Solo repite: «Por el túnel no, que la sede escucha. Usad el router de emergencia, el de lo médico».</p><p>Eso ya lo habías leído. En la enfermería, la última nota de la <b>doctora Reyes</b>, la médica de la colonia, decía: «El tráfico médico va por el router de emergencia». Nadie ha vuelto a saber de ella. ¿Será ella?</p>"
+    },
+    {
+      "title": "Un destino, dos caminos",
+      "body": "<p>El refugio ha vuelto a encender <b>rt-emergencia</b> con una batería. Aguanta poco, así que por ahí solo puede ir la llamada del refugio. Lo demás tiene que seguir por <b>rt-tunel</b>. Por ejemplo <b>clima-srv</b>, que también regula la calefacción del hospital.</p><p>Los dos servidores van al mismo destino y los dos pasan por <b>rt-habitat</b>. Una tabla de rutas solo mira <b>a dónde va</b> el paquete: si cambias allí la ruta al hospital, cambias a los dos.</p><p>Entra en refugio-srv y prueba <code>tracert 10.50.1.20</code>: ahora la llamada sale por rt-tunel.</p>"
+    },
+    {
+      "title": "Un router con Linux",
+      "body": "<p>En Windows, <code>route</code> elige el camino solo por el destino, y no hay ningún comando para elegirlo por el origen. Por eso el refugio ha cambiado el equipo de rt-habitat por uno con <b>Linux</b>. El resto de las máquinas siguen con Windows.</p><p>Entras igual, con <code>ssh 10.0.1.3</code>. Dentro se escribe así:</p><table class=\"card-table\"><tr><th>En rt-habitat</th><th>Qué hace</th></tr><tr><td><code>ip route</code></td><td>Enseña la tabla de rutas, como <code>route print</code>. <code>via</code> es la puerta de enlace y <code>dev</code>, la interfaz</td></tr><tr><td><code>ip addr</code></td><td>Enseña las direcciones, como <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lista los comandos</td></tr></table><p>Las máscaras se escriben cortas: <code>/24</code> es 255.255.255.0. Con <code>exit</code> vuelves a tu Windows.</p>"
+    },
+    {
+      "title": "Más de una tabla",
+      "body": "<p>Una máquina con Linux puede tener varias tablas de rutas. La de siempre, la que enseña <code>ip route</code>, se llama <b>main</b>. Las demás llevan un número.</p><p>En rt-habitat ya han preparado la <b>tabla 100</b>, con una ruta al hospital por rt-emergencia. Mírala con <code>ip route show table 100</code>.</p><p>Pero nadie la usa todavía. Falta decirle a rt-habitat <b>qué paquetes</b> tienen que usarla, y eso se hace con una regla.</p>"
+    },
+    {
+      "title": "Qué es una regla",
+      "body": "<p>Una <b>regla</b> es una instrucción que dice: «si el paquete viene de aquí, busca su ruta en esta tabla». No dice por dónde sale el paquete, solo <b>en qué tabla hay que mirar</b>.</p><p>Con cada paquete, la máquina lee sus reglas en orden. Cuando una se aplica, busca la ruta en su tabla. Si allí no hay ninguna para ese destino, pasa a la regla siguiente.</p><p>Las ves con <code>ip rule</code>. Estas tres vienen de serie:</p><p><code>0:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from all lookup local</code><br><code>32766: from all lookup main</code><br><code>32767: from all lookup default</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>32766:</code></td><td>Su número de orden: se leen de menor a mayor</td></tr><tr><td><code>from all</code></td><td>De quién viene el paquete. <b>all</b> es cualquiera</td></tr><tr><td><code>lookup main</code></td><td>En qué tabla se busca la ruta</td></tr></table><p>Como todas valen para cualquiera, ahora todo acaba usando main, venga de quien venga.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">la Academia, paso 10</button>.</p>"
+    },
+    {
+      "title": "Una regla nueva",
+      "body": "<p>Una regla se añade así:</p><p><code>ip rule add from 10.30.1.0/24 table 300</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>from 10.30.1.0/24</code></td><td>Se aplica a los paquetes que <b>vienen</b> de esa red</td></tr><tr><td><code>table 300</code></td><td>Su ruta se busca en la tabla 300</td></tr></table><p>Con esa regla, lo que venga de 10.30.1.0/24 busca su ruta en la tabla 300. Lo demás sigue como estaba.</p>"
+    }
+  ]
+}

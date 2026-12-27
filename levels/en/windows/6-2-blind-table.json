@@ -1,0 +1,16 @@
+{
+  "intro": [
+    {
+      "title": "The cold is back",
+      "body": "<p>Dr Reyes needs the medical records of her two patients. They are in the infirmary, on <b>enfermeria-srv</b> (10.0.9.5), which is also behind rt-emergencia.</p><p>To let the shelter reach both places, someone has simplified table 100 of rt-habitat: where there was a route to the hospital, now there is a <b>default route</b> to rt-emergencia. The records arrive. But since then the shelter cannot control its heating, and the temperature is dropping.</p><p>Get into refugio-srv and try <code>ping 10.40.1.20</code>, which is <b>clima-srv</b>. Someone answers: <code>TTL expired in transit</code>.</p>"
+    },
+    {
+      "title": "A rule sends to the whole table",
+      "body": "<p>Everything that comes from the shelter is looked up in table 100 first, wherever it is going. If some route there matches, Linux uses it and <b>does not look at the other tables</b>.</p><p>The default route matches any destination. It does not matter that main has a better route: it is never read.</p><p>So the packet for the heating ends up at rt-emergencia, which sends it back to rt-habitat, and it all starts again. It is a loop, like the one at the food store.</p><p>Want to go over what a rule is? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-10-several-tables\">the Academy, step 10</button>.</p>"
+    },
+    {
+      "title": "Working with another table",
+      "body": "<p>The route commands work on any table if you add <code>table</code> at the end:</p><table class=\"card-table\"><tr><th>Command</th><th>What it does</th></tr><tr><td><code>ip route show table 300</code></td><td>Shows table 300</td></tr><tr><td><code>ip route add 10.30.1.0/24 via 10.0.1.9 table 300</code></td><td>Adds a route to it</td></tr><tr><td><code>ip route del 10.30.1.0/24 table 300</code></td><td>Takes it out</td></tr></table><p>Inside a table the most specific route wins, as always.</p><p>Compare the two tables of rt-habitat with <code>ip route</code> and <code>ip route show table 100</code>: what does main know that table 100 does not?</p><p>rt-habitat runs Linux: inside it you type Linux commands.</p>"
+    }
+  ]
+}

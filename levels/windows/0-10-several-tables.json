@@ -1,0 +1,24 @@
+{
+  "intro": [
+    {
+      "title": "Elegir por el origen",
+      "body": "<p>Una tabla de rutas solo mira a dónde va un paquete. A veces importa también <b>de quién viene</b>: que A y B lleguen a la misma máquina por caminos distintos.</p><p>Para eso, un router con Linux puede tener varias tablas de rutas y una lista de <b>reglas</b> que dicen cuál usar con cada paquete.</p><p>En el dibujo, R1 recibe los paquetes de A y de B. Para llegar a T puede entregarlos a R2 o a R3.</p><p>En Windows no hay ningún comando para esto: <code>route</code> elige solo por el destino. Por eso en este paso <b>R1 usa Linux</b> y las demás máquinas, Windows. Entras en él con <code>ssh</code>, como siempre, y dentro escribes los comandos de Linux que verás aquí.</p>"
+    },
+    {
+      "title": "Leer las reglas",
+      "body": "<p>Una <b>regla</b> dice: «si el paquete viene de aquí, busca su ruta en esta tabla». No elige el camino, solo la tabla en la que hay que mirar.</p><p><code>ip rule</code> enseña las reglas, en el orden en que se leen. En R1 verás esto:</p><p><code>0:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from all lookup local</code><br><code>100:&nbsp;&nbsp;&nbsp;from 10.0.1.10 lookup 100</code><br><code>32766: from all lookup main</code><br><code>32767: from all lookup default</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>100:</code></td><td>El número de orden. Se leen de menor a mayor</td></tr><tr><td><code>from 10.0.1.10</code></td><td>Se aplica a lo que viene de esa dirección. <b>all</b> es cualquiera</td></tr><tr><td><code>lookup 100</code></td><td>La ruta se busca en la tabla 100</td></tr></table><p>Las otras tres están en todas las máquinas con Linux. <b>local</b> tiene las direcciones de la propia máquina, <b>main</b> es la tabla de siempre y <b>default</b> está vacía.</p>"
+    },
+    {
+      "title": "Leer otra tabla",
+      "body": "<p><code>ip route</code> solo enseña la tabla main. Para ver otra hay que nombrarla:</p><p><code>ip route show table 100</code></p><p>La salida se lee igual. Si con una regla no aparece ninguna ruta, porque su tabla no tiene ninguna para ese destino, Linux pasa a la regla siguiente.</p>"
+    },
+    {
+      "title": "Preguntar por un paquete de otro",
+      "body": "<p><code>ip route get</code> contesta qué haría R1 con un paquete <b>suyo</b>. Para preguntar por uno de A hay que decir de quién viene y por qué interfaz entra:</p><p><code>ip route get 10.0.3.30 from 10.0.1.10 iif eth0</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>from 10.0.1.10</code></td><td>De quién viene el paquete</td></tr><tr><td><code>iif eth0</code></td><td>Por qué interfaz entra (<i>input interface</i>)</td></tr></table><p>Si la ruta no sale de main, la respuesta dice de qué tabla sale: <code>table 100</code>.</p>"
+    },
+    {
+      "title": "Un destino, dos caminos",
+      "body": "<p>Entra en R1 con <code>ssh 10.0.1.1</code>. Mira sus reglas y su tabla 100, y pregunta por el camino hasta T (10.0.3.30) de un paquete de A y de otro de B.</p><p>¿A qué router entrega cada uno?</p>"
+    }
+  ]
+}

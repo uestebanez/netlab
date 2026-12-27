@@ -40,6 +40,10 @@
         {
           "id": "0-7-traceroute",
           "title": "Seguir el camino: traceroute"
+        },
+        {
+          "id": "0-10-several-tables",
+          "title": "Más de una tabla: ip rule"
         }
       ]
     },
@@ -153,8 +157,21 @@
     {
       "id": "6",
       "tab": "Nivel 6",
-      "title": "Nivel 6",
-      "levels": []
+      "title": "Nivel 6: Enrutar por origen",
+      "levels": [
+        {
+          "id": "6-1-who-asks",
+          "title": "Según quién pregunta"
+        },
+        {
+          "id": "6-2-blind-table",
+          "title": "La tabla que no lo sabe todo"
+        },
+        {
+          "id": "6-3-first-rule-wins",
+          "title": "Gana la primera"
+        }
+      ]
     },
     {
       "id": "7",

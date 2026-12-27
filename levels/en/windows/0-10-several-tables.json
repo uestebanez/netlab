@@ -1,0 +1,24 @@
+{
+  "intro": [
+    {
+      "title": "Choosing by source",
+      "body": "<p>A routing table only looks at where a packet is going. Sometimes it also matters <b>who it comes from</b>: that A and B reach the same machine by different paths.</p><p>For that, a Linux router can have several routing tables and a list of <b>rules</b> that say which one to use for each packet.</p><p>In the drawing, R1 receives the packets of A and of B. To reach T it can hand them to R2 or to R3.</p><p>Windows has no command for this: <code>route</code> chooses by destination only. That is why in this step <b>R1 runs Linux</b> and the other machines, Windows. You get into it with <code>ssh</code>, as usual, and inside you type the Linux commands you will see here.</p>"
+    },
+    {
+      "title": "Reading the rules",
+      "body": "<p>A <b>rule</b> says: “if the packet comes from here, look up its route in this table”. It does not choose the path, only the table to look in.</p><p><code>ip rule</code> shows the rules, in the order they are read. On R1 you will see this:</p><p><code>0:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;from all lookup local</code><br><code>100:&nbsp;&nbsp;&nbsp;from 10.0.1.10 lookup 100</code><br><code>32766: from all lookup main</code><br><code>32767: from all lookup default</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>100:</code></td><td>Its place in the order. They are read from lowest to highest</td></tr><tr><td><code>from 10.0.1.10</code></td><td>It applies to what comes from that address. <b>all</b> is anyone</td></tr><tr><td><code>lookup 100</code></td><td>The route is looked up in table 100</td></tr></table><p>The other three are on every Linux machine. <b>local</b> holds the addresses of the machine itself, <b>main</b> is the usual table and <b>default</b> is empty.</p>"
+    },
+    {
+      "title": "Reading another table",
+      "body": "<p><code>ip route</code> only shows the main table. To see another one you have to name it:</p><p><code>ip route show table 100</code></p><p>The output reads the same. If a rule leads to no route, because its table has none for that destination, Linux moves on to the next rule.</p>"
+    },
+    {
+      "title": "Asking about someone else’s packet",
+      "body": "<p><code>ip route get</code> tells what R1 would do with a packet of <b>its own</b>. To ask about one from A you have to say who it comes from and which interface it comes in through:</p><p><code>ip route get 10.0.3.30 from 10.0.1.10 iif eth0</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>from 10.0.1.10</code></td><td>Who the packet comes from</td></tr><tr><td><code>iif eth0</code></td><td>Which interface it comes in through (<i>input interface</i>)</td></tr></table><p>If the route does not come from main, the answer says which table it comes from: <code>table 100</code>.</p>"
+    },
+    {
+      "title": "One destination, two paths",
+      "body": "<p>Get into R1 with <code>ssh 10.0.1.1</code>. Look at its rules and its table 100, and ask about the path to T (10.0.3.30) of a packet from A and of another from B.</p><p>Which router does each one go to?</p>"
+    }
+  ]
+}

@@ -6,7 +6,7 @@
     "3": { "tab": "Level 3", "title": "Level 3: Acting as a router" },
     "4": { "tab": "Level 4", "title": "Level 4: Exploring the network" },
     "5": { "tab": "Level 5", "title": "Level 5: Masks and addresses" },
-    "6": { "tab": "Level 6", "title": "Level 6" },
+    "6": { "tab": "Level 6", "title": "Level 6: Routing by source" },
     "7": { "tab": "Level 7", "title": "Level 7" }
   },
   "levels": {
@@ -19,6 +19,7 @@
     "0-4-ping": "Can I reach it? ping",
     "0-5-ssh": "Getting into another machine: ssh",
     "0-7-traceroute": "Following the path: traceroute",
+    "0-10-several-tables": "More than one table: ip rule",
     "1-1-first-route": "Your first route",
     "1-2-default-gateway": "The default gateway",
     "1-3-direct-or-router": "Direct or through a router?",
@@ -36,6 +37,9 @@
     "4-3-trapped-reply": "The trapped reply",
     "5-1-shelter-heating": "The heating does not answer",
     "5-2-split-network": "One network for two",
-    "5-3-one-route": "One route for four networks"
+    "5-3-one-route": "One route for four networks",
+    "6-1-who-asks": "Depending on who asks",
+    "6-2-blind-table": "The table that does not know everything",
+    "6-3-first-rule-wins": "The first one wins"
   }
 }

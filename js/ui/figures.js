@@ -48,6 +48,7 @@ const MACHINES = {
   'aire-srv': { emblem: 'wind' },
   'radio-srv': { emblem: 'radio' },
   'salida-srv': { emblem: 'exit' },
+  'hospital-srv': { emblem: 'tent' },
 };
 
 /** Line drawing of each emblem, inside x -15..15 and y -37..-6 of the server outline. */
@@ -73,6 +74,7 @@ const EMBLEMS = {
   wind: 'M-14 -27H4A5 5 0 1 0 -1 -32M-14 -20H9A5 5 0 1 1 4 -15M-14 -13H-4A4 4 0 1 1 -8 -9',
   radio: 'M-13 -24H13V-8H-13ZM-8 -24L7 -37M-2 -16A4 4 0 1 1 -10 -16A4 4 0 1 1 -2 -16M3 -19H9M3 -13H9',
   exit: 'M1 -35H-12V-8H1M-5 -21.500H13M7 -28L13 -21.500L7 -15',
+  tent: 'M0 -36L12 -25L15 -8H-15L-12 -25ZM0 -25V-13M-6 -19H6',
   door: 'M-12 -36H12V-8H-12ZM0 -36V-8M-5 -23V-20M5 -23V-20',
 };
 
