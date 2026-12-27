@@ -39,6 +39,12 @@ const FAILURE_KEYS = {
   host_unreachable: 'topology.noArp',
   ttl_exceeded: 'topology.ttlExpired',
   dropped: 'topology.dropped',
+  blackhole: 'topology.dropped',
+  blackhole_local: 'topology.dropped',
+  prohibited: 'topology.prohibited',
+  prohibited_local: 'topology.prohibited',
+  route_unreachable: 'topology.unreachable',
+  route_unreachable_local: 'topology.unreachable',
 };
 
 /**
@@ -688,7 +694,7 @@ export function createTopology(root) {
   function drawLookup(effect) {
     lookupShown = true;
     if (effect.dev === null && !effect.local) {
-      showFailure(effect.host, 'net_unreachable_local');
+      showFailure(effect.host, effect.failure ?? 'net_unreachable_local');
       return;
     }
     let text = t('topology.lookupLocal');

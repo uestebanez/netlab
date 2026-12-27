@@ -13,11 +13,13 @@ import { INITIAL_TTL, getHost, errorSource, sourceFor, findHostByIp, interfaceIp
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
  * @property {string} type - "clear" (empty the console), "mutate" (routes, rules, addresses or forwarding changed), "animate" (draw a packet path), "trace" (draw what a tool that follows a path found out), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
- * @property {string} [command] - For "mutate": "add", "del", "replace", "rule", "address" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit".
+ * @property {string} [command] - For "mutate": "add", "del", "replace", "rule", "address" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "ip-route-add", "ip-route-del", "ip-route-replace", "tracert", "traceroute", "ping", "ssh" or "exit".
  * @property {number[]} [lines] - For "dim": positions of those lines in the output, from 0.
- * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "traceroute", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
+ * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "traceroute", "ping" and "ssh", prefix changed for "ip-route-add", "ip-route-del" and "ip-route-replace", otherwise null. The game adds the `host` that ran the command when it stores it.
  * @property {string} [table] - For "ran" with "ip-route-show" in Linux: name of the table shown.
  * @property {string|null} [src] - For "ran" with "ip-route-get": source address asked about, or null when it was the machine's own packet.
+ * @property {string|null} [drop] - For "ran" with "ip-route-add", "ip-route-del" and "ip-route-replace": type written by the player when it throws packets away ("blackhole"...), or null.
+ * @property {string|null} [failure] - For "lookup": trace outcome a packet would end with, or null when it would go out.
  * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
  * @property {string} [host] - For "session" with action "push": name of the host entered. For "lookup": host whose table was read.
  * @property {boolean} [local] - For "lookup": true when the destination is an address of that same host.
@@ -29,7 +31,7 @@ import { INITIAL_TTL, getHost, errorSource, sourceFor, findHostByIp, interfaceIp
  * @property {TraceAnswer[]} [answers] - For "trace": who answered, in order.
  * @property {number|null} [silentTtl] - For "trace": first hop of the silence it ended with, or null when it did not end in silence.
  * @property {boolean} [reached] - For "trace": true when the destination answered.
- * @property {boolean} [ok] - For "animate": true when the whole exchange succeeded.
+ * @property {boolean} [ok] - For "animate", and for "ran" with "ping": true when the whole exchange succeeded.
  * @property {boolean} [silent] - For "animate": true when the command only says that nobody answered, not where the packet was lost.
  * @property {number} [initialTtl] - For "animate" of a `ping`: TTL the system gives the packet, shown counting down when it loops.
  */
@@ -54,8 +56,23 @@ import { INITIAL_TTL, getHost, errorSource, sourceFor, findHostByIp, interfaceIp
 export const PING_COUNT_LIMIT = 20;
 /** Silent hops in a row after which a trace is cut, as if the player pressed Ctrl+C. */
 export const SILENT_HOPS_LIMIT = 3;
+/** Trace outcomes a router reports straight away, instead of answering first as one more hop. */
+const INSTANT_ERRORS = ['net_unreachable', 'prohibited', 'route_unreachable'];
 /** Trace outcomes whose ICMP error the tools that follow a path report. */
-const PATH_ERRORS = ['net_unreachable', 'host_unreachable'];
+const PATH_ERRORS = [...INSTANT_ERRORS, 'host_unreachable'];
+/** Trace outcomes of a packet that disappears without a word. */
+const SILENT_DROPS = ['dropped', 'blackhole'];
+
+/**
+ * What the system says when the machine itself cannot send a packet, by trace outcome.
+ * Each one is the text of the error the kernel gives to the program.
+ */
+export const LOCAL_ERRORS = {
+  net_unreachable_local: 'Network is unreachable',
+  blackhole_local: 'Invalid argument',
+  prohibited_local: 'Permission denied',
+  route_unreachable_local: 'No route to host',
+};
 
 const SSH_USAGE = 'usage: ssh [-l login_name] destination [command]';
 
@@ -150,8 +167,8 @@ export function resolveHost(network, text) {
  * @param {number} dstIp - Destination address.
  * @param {{request: import('../engine/network.js').TraceResult, answers: boolean[]}} probe - Result of probePath.
  * @returns {({ip: string, error: (string|undefined)}|null)[]} One entry per TTL: the address that
- *   answers, with the trace outcome of its ICMP error ("net_unreachable" or "host_unreachable") if it
- *   sends one, or null when nothing comes back.
+ *   answers, with the trace outcome of its ICMP error ("net_unreachable", "prohibited", "route_unreachable" or
+ *   "host_unreachable") if it sends one, or null when nothing comes back.
  */
 export function hopAnswers(network, dstIp, { request, answers }) {
   const last = request.hops.length - 1;
@@ -160,12 +177,12 @@ export function hopAnswers(network, dstIp, { request, answers }) {
   const heard = [];
   for (let i = 1; i <= last; i += 1) {
     const hop = request.hops[i];
-    // A router without a route answers with its error straight away, not with a normal line first.
-    if (i === last && request.outcome === 'net_unreachable') {
+    // A router without a route, or with one that forbids the way, answers with its error straight away, not with a normal line first.
+    if (i === last && INSTANT_ERRORS.includes(request.outcome)) {
       break;
     }
-    // A machine that does not forward drops the packet without a word.
-    if (i === last && request.outcome === 'dropped') {
+    // A machine that does not forward, or has a blackhole route, drops the packet without a word.
+    if (i === last && SILENT_DROPS.includes(request.outcome)) {
       heard.push(null);
       break;
     }
@@ -212,7 +229,7 @@ export function replyTtl(ctx, outcome, ownTtl) {
  * @returns {Effect} The "trace" effect.
  */
 export function traceEffect({ request, replies }, heard, maxHops) {
-  if (request.outcome === 'net_unreachable_local') {
+  if (Object.hasOwn(LOCAL_ERRORS, request.outcome)) {
     return { type: 'trace', request, answers: [{ ttl: 0, hop: 0, error: request.outcome, reply: null }], silentTtl: null, reached: false };
   }
   const last = request.hops.length - 1;
@@ -263,9 +280,10 @@ function parseSshArgs(args) {
  * Handles `ssh [user@]<host|ip>`: enters another machine when a ping to it would succeed.
  * @param {string[]} args - Arguments after "ssh".
  * @param {ShellContext} ctx - Shell context.
+ * @param {boolean} [knowsProhibited] - True when the system gives up as soon as a router says the way is prohibited, as Linux does.
  * @returns {ShellResult} Output and effects.
  */
-export function runSsh(args, ctx) {
+export function runSsh(args, ctx, knowsProhibited = false) {
   const parsed = parseSshArgs(args);
   if ('error' in parsed) {
     return result(parsed.error);
@@ -277,10 +295,13 @@ export function runSsh(args, ctx) {
   const dstText = formatIp(dstIp);
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
   // ssh only says that it got no answer, whatever the reason, so the drawing says no more than that.
-  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local';
+  const silent = !outcome.ok && !Object.hasOwn(LOCAL_ERRORS, outcome.request.outcome);
   const effects = [{ type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent }];
-  if (outcome.request.outcome === 'net_unreachable_local') {
-    return result(`ssh: connect to host ${dstText} port 22: Network is unreachable`, effects);
+  if (Object.hasOwn(LOCAL_ERRORS, outcome.request.outcome)) {
+    return result(`ssh: connect to host ${dstText} port 22: ${LOCAL_ERRORS[outcome.request.outcome]}`, effects);
+  }
+  if (knowsProhibited && outcome.errorHeard && outcome.request.outcome === 'prohibited') {
+    return result(`ssh: connect to host ${dstText} port 22: No route to host`, effects);
   }
   if (!outcome.ok) {
     return result(`ssh: connect to host ${dstText} port 22: Connection timed out`, effects);

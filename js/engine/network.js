@@ -22,6 +22,15 @@ export const INITIAL_TTL = 64;
 /** Name of the table every machine uses unless a rule says otherwise. */
 export const MAIN_TABLE = 'main';
 
+/**
+ * How a packet ends when its route throws it away on purpose, by route type. Only "blackhole" says nothing: the machine
+ * reports the other two to whoever sent the packet.
+ */
+const DROP_OUTCOMES = { blackhole: 'blackhole', prohibit: 'prohibited', unreachable: 'route_unreachable' };
+
+/** Types of the routes that throw packets away instead of sending them anywhere. */
+export const DROP_TYPES = Object.keys(DROP_OUTCOMES);
+
 /** Priorities of the two rules every machine starts with, besides the one for its own addresses. */
 const MAIN_RULE_PRIORITY = 32766;
 const DEFAULT_RULE_PRIORITY = 32767;
@@ -52,7 +61,8 @@ const MAX_TRACE_STEPS = 80;
  * @property {number} dst - Network address of the destination prefix (0 for default).
  * @property {number} prefixLen - Prefix length 0..32 (0 is the default route).
  * @property {number|null} via - Gateway address, or null for a direct (on-link) route.
- * @property {string} dev - Egress device name.
+ * @property {string|null} dev - Egress device name, or null when the route throws the packet away.
+ * @property {string|null} drop - "blackhole", "prohibit" or "unreachable" when the route throws the packet away, or null.
  * @property {string} proto - "kernel" for connected routes, "boot" for routes added by hand.
  * @property {string} scope - "link" for on-link routes, "global" for routes with a gateway.
  * @property {number|null} src - Preferred source address, or null.
@@ -111,7 +121,9 @@ const MAX_TRACE_STEPS = 80;
 /**
  * Outcome of a packet trace.
  * @typedef {Object} TraceResult
- * @property {string} outcome - "delivered" | "net_unreachable_local" | "net_unreachable" | "host_unreachable" | "ttl_exceeded" | "dropped".
+ * @property {string} outcome - "delivered" | "net_unreachable_local" | "net_unreachable" | "host_unreachable" | "ttl_exceeded" | "dropped",
+ *   or, when a route throws the packet away, "blackhole" | "prohibited" | "route_unreachable". These three end in "_local" when the
+ *   machine that sends the packet is the one with that route.
  * @property {Hop[]} hops - Hosts visited, origin first. The last hop is where the packet stopped.
  * @property {{host: string, ip: string}|null} reporter - Who sends the ICMP error and from which IP (null when none).
  * @property {number} ttlLeft - TTL when the trace ended.
@@ -131,7 +143,7 @@ const MAX_TRACE_STEPS = 80;
  * Result of a route table change.
  * @typedef {Object} RouteChangeResult
  * @property {boolean} ok - True when the table was changed.
- * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "INVALID_GATEWAY" | "NO_DEVICE" | "UNKNOWN_DEVICE" | "NO_TABLE" when not ok.
+ * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "INVALID_GATEWAY" | "NO_DEVICE" | "UNKNOWN_DEVICE" | "NO_TABLE" | "DROP_WITH_NEXTHOP" when not ok.
  */
 
 /**
@@ -155,6 +167,7 @@ const MAX_TRACE_STEPS = 80;
  * @property {number} prefixLen - Prefix length 0..32.
  * @property {number|null} [via] - Gateway address, if any.
  * @property {string|null} [dev] - Device name, if any.
+ * @property {string|null} [drop] - "blackhole", "prohibit" or "unreachable" for a route that throws the packets away. It takes neither gateway nor device.
  * @property {string} [table] - Table the route belongs to ("main" by default).
  */
 
@@ -162,8 +175,10 @@ const MAX_TRACE_STEPS = 80;
  * A goal of a level.
  * @typedef {Object} Goal
  * @property {string} type - "ping", "noPing", "noLoop", "routeExists", "routeAbsent", "addressExists", "addressAbsent", "maxStaticRoutes", "forwardingOff", "ruleExists", "commandRun", "all" (every one of its `goals` holds) or "maskTried" (a mask between `min` and `max` was chosen in the mask control).
- * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
- * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
+ * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "ip-route-add", "ip-route-del", "ip-route-replace", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
+ * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted, or the prefix it must have changed (optional).
+ * @property {boolean} [ok] - True when the ping must have been answered (commandRun).
+ * @property {string} [drop] - Type the route must have been written with, "blackhole", "prohibit" or "unreachable" (commandRun).
  * @property {string} [table] - Table the command must have read (commandRun), or the rule must send to (ruleExists).
  * @property {string} [src] - Source address the command must have asked about (commandRun).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
@@ -205,17 +220,18 @@ const MAX_TRACE_STEPS = 80;
 
 /**
  * Parses a static route written like the arguments of `ip route add`.
- * @param {string} text - Text such as "default via 10.0.1.1" or "10.0.2.0/24 dev eth0".
+ * @param {string} text - Text such as "default via 10.0.1.1", "10.0.2.0/24 dev eth0" or "blackhole 10.0.2.0/24".
  * @returns {RouteSpec} Parsed specification.
  * @throws {Error} When the text is not a valid route.
  */
 function parseRouteText(text) {
   const tokens = text.trim().split(/\s+/);
-  const prefix = parsePrefix(tokens[0]);
+  const drop = DROP_TYPES.includes(tokens[0]) ? tokens.shift() : null;
+  const prefix = parsePrefix(tokens[0] ?? '');
   if (!prefix.ok) {
     throw new Error(`invalid route "${text}"`);
   }
-  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, table: MAIN_TABLE };
+  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, drop, table: MAIN_TABLE };
   for (let i = 1; i < tokens.length; i += 2) {
     const key = tokens[i];
     const value = tokens[i + 1];
@@ -408,6 +424,7 @@ function assignAddress(host, iface, address) {
       prefixLen: address.prefixLen,
       via: null,
       dev: iface.name,
+      drop: null,
       proto: 'kernel',
       scope: 'link',
       src: address.ip,
@@ -586,14 +603,14 @@ export function sortedRoutes(routes) {
  * Chooses the source address a host uses to reach a destination.
  * @param {Host} host - The sending host.
  * @param {number} dstIp - Destination address.
- * @returns {number|null} Source address, or null when there is no route or the machine has no address.
+ * @returns {number|null} Source address, or null when no route takes the packet out or the machine has no address.
  */
 export function sourceFor(host, dstIp) {
   if (isLocalAddress(host, dstIp)) {
     return dstIp;
   }
   const selected = selectRoute(host, dstIp);
-  if (selected === null) {
+  if (selected === null || selected.route.drop !== null) {
     return null;
   }
   const { route } = selected;
@@ -632,7 +649,7 @@ function resolveGateway(host, via, dev) {
   }
   let best = null;
   for (const route of host.routes) {
-    if (route.via !== null) {
+    if (route.via !== null || route.drop !== null) {
       continue;
     }
     if (dev !== null && route.dev !== dev) {
@@ -672,10 +689,14 @@ export function addRoute(network, hostName, spec, mode) {
   const host = getHost(network, hostName);
   const via = spec.via === undefined ? null : spec.via;
   let dev = spec.dev === undefined ? null : spec.dev;
+  const drop = spec.drop ?? null;
   if (dev !== null && findInterface(host, dev) === null) {
     return { ok: false, error: 'UNKNOWN_DEVICE' };
   }
-  if (via === null && dev === null) {
+  if (drop !== null && (via !== null || dev !== null)) {
+    return { ok: false, error: 'DROP_WITH_NEXTHOP' };
+  }
+  if (drop === null && via === null && dev === null) {
     return { ok: false, error: 'NO_DEVICE' };
   }
   let scope = 'link';
@@ -704,6 +725,7 @@ export function addRoute(network, hostName, spec, mode) {
     prefixLen: spec.prefixLen,
     via,
     dev,
+    drop,
     proto: 'boot',
     scope,
     src: null,
@@ -712,7 +734,7 @@ export function addRoute(network, hostName, spec, mode) {
 }
 
 /**
- * Deletes a route from one of the tables of a host. If spec carries a gateway or a device,
+ * Deletes a route from one of the tables of a host. If spec carries a gateway, a device or a drop type,
  * they must match the stored route.
  * @param {Network} network - The network (modified in place).
  * @param {string} hostName - Host whose table changes.
@@ -735,7 +757,8 @@ export function delRoute(network, hostName, spec) {
     return { ok: false, error: 'NOT_FOUND' };
   }
   const route = routes[index];
-  if ((via !== null && route.via !== via) || (dev !== null && route.dev !== dev)) {
+  const drop = spec.drop ?? null;
+  if ((via !== null && route.via !== via) || (dev !== null && route.dev !== dev) || (drop !== null && route.drop !== drop)) {
     return { ok: false, error: 'NOT_FOUND' };
   }
   routes.splice(index, 1);
@@ -926,6 +949,14 @@ export function trace(network, fromName, dstIp, source = null) {
     }
 
     const selected = selectRoute(current, dstIp, srcIp);
+    if (selected !== null && selected.route.drop !== null) {
+      const outcome = DROP_OUTCOMES[selected.route.drop];
+      if (isFirstHop) {
+        return finish(`${outcome}_local`, null);
+      }
+      const reports = selected.route.drop !== 'blackhole';
+      return finish(outcome, reports ? { host: current.name, ip: formatIp(errorSource(current, srcIp, inIface)) } : null);
+    }
     // A machine without any address has nothing to sign the packet with.
     if (selected === null || (isFirstHop && srcIp === null)) {
       if (isFirstHop) {

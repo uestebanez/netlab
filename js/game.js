@@ -105,7 +105,7 @@ async function defaultFetchJson(url) {
  * Evaluates one goal against a network (and, for the goals about what the player did, the commands run and the masks chosen so far).
  * @param {import('./engine/network.js').Network} network - Current network.
  * @param {import('./engine/network.js').Goal} goal - Goal definition.
- * @param {{command: string, dst: (string|null), src: (string|null|undefined), table: (string|undefined), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
+ * @param {{command: string, dst: (string|null), src: (string|null|undefined), table: (string|undefined), ok: (boolean|undefined), drop: (string|null|undefined), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
  * @param {number[]} [triedMasks] - Prefix lengths chosen in the mask control of this level.
  * @returns {boolean} True when the goal holds now.
  */
@@ -123,6 +123,8 @@ export function evaluateGoal(network, goal, ranCommands = [], triedMasks = []) {
       && (goal.dst === undefined || entry.dst === goal.dst)
       && (goal.src === undefined || entry.src === goal.src)
       && (goal.table === undefined || entry.table === goal.table)
+      && (goal.ok === undefined || entry.ok === goal.ok)
+      && (goal.drop === undefined || entry.drop === goal.drop)
       && (goal.host === undefined || entry.host === goal.host));
   }
   if (goal.type === 'ping') {
@@ -473,8 +475,8 @@ export function createGame(options = {}) {
       let { output } = outcome;
       for (const effect of outcome.effects) {
         if (effect.type === 'ran') {
-          const { command, dst, src, table } = effect;
-          ranCommands.push({ command, dst, src, table, host: runHost });
+          const { command, dst, src, table, ok, drop } = effect;
+          ranCommands.push({ command, dst, src, table, ok, drop, host: runHost });
         } else if (effect.type === 'session') {
           if (effect.action === 'push') {
             sessions.push({ host: effect.host, ip: effect.ip });

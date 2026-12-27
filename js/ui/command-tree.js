@@ -6,6 +6,7 @@
  */
 
 import { parseIp } from '../engine/ip.js';
+import { DROP_TYPES } from '../engine/network.js';
 
 /** First words, always all of them: leaving one out would give away what a challenge needs. */
 const COMMANDS = ['ip', 'ping', 'traceroute', 'sysctl', 'ssh', 'exit', 'help'];
@@ -34,7 +35,16 @@ const FORWARD_KEY = 'net.ipv4.ip_forward';
  */
 function nextRouteWords(rest, context) {
   if (rest.length === 0) {
-    return ['default', ...context.addresses];
+    return ['default', ...DROP_TYPES, ...context.addresses];
+  }
+  if (DROP_TYPES.includes(rest[0])) {
+    // These routes lead nowhere, so they take neither a gateway nor an interface.
+    const [, ...prefix] = rest;
+    if (prefix.length === 0) {
+      return ['default', ...context.addresses];
+    }
+    const words = nextRouteWords(prefix, context);
+    return words.filter((word) => word !== 'via' && word !== 'dev');
   }
   const isDefault = rest[0] === 'default';
   if (!isDefault && rest.length === 1) {

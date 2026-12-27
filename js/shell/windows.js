@@ -74,12 +74,17 @@ const PING_ERROR_KEYS = {
   net_unreachable: 'win.ping.netUnreachable',
   host_unreachable: 'win.ping.hostUnreachable',
   ttl_exceeded: 'win.ping.ttlExpired',
+  // Checked on Windows 11: it uses the same text for "prohibited" as for a router without a route.
+  prohibited: 'win.ping.netUnreachable',
+  route_unreachable: 'win.ping.hostUnreachable',
 };
 
 /** String keys of the ICMP errors as `tracert` reports them, by trace outcome. */
 const TRACERT_ERROR_KEYS = {
   net_unreachable: 'win.tracert.netUnreachable',
   host_unreachable: 'win.tracert.hostUnreachable',
+  prohibited: 'win.tracert.netUnreachable',
+  route_unreachable: 'win.tracert.hostUnreachable',
 };
 
 /**
@@ -752,7 +757,7 @@ function runPing(args, ctx) {
   const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local' && !outcome.errorHeard;
   const effects = [
     { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: PACKET_TTL },
-    { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
+    { type: 'ran', command: 'ping', dst: formatIp(dstIp), ok: outcome.ok },
   ];
   const lines = ['', t('win.ping.header', { target })];
   /** Round trip times in ms of the echo replies that came back. */

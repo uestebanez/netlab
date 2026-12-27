@@ -16,6 +16,7 @@ import {
   broadcastAddress,
 } from '../engine/ip.js';
 import {
+  DROP_TYPES,
   getHost,
   findInterface,
   findHostByIp,
@@ -41,6 +42,7 @@ import { t } from '../i18n.js';
 import {
   PING_COUNT_LIMIT,
   SILENT_HOPS_LIMIT,
+  LOCAL_ERRORS,
   result,
   splitWords,
   createRandom,
@@ -78,6 +80,7 @@ const ROUTE_USAGE = [
   'Usage: ip route show [ table TABLE_ID ]',
   '       ip route get ADDRESS [ from ADDRESS iif IFNAME ]',
   '       ip route { add | del | replace } PREFIX [ via ADDRESS ] [ dev IFNAME ] [ table TABLE_ID ]',
+  '       ip route { add | del | replace } { blackhole | prohibit | unreachable } PREFIX [ table TABLE_ID ]',
   'PREFIX := { ADDRESS[/LEN] | default }',
   'TABLE_ID := [ main | default | NUMBER ]',
 ].join('\n');
@@ -109,6 +112,8 @@ const SYSCTL_USAGE = [
 
 const UNSUPPORTED_ADDRESS = ['flush', 'change', 'replace', 'save', 'restore'];
 const UNSUPPORTED_ROUTE = ['flush', 'change', 'append', 'prepend', 'test', 'save', 'restore'];
+/** Route types that exist in the real one and are left out of this lab. */
+const UNSUPPORTED_ROUTE_TYPES = ['unicast', 'local', 'broadcast', 'anycast', 'multicast', 'throw', 'nat', 'xresolve'];
 const UNSUPPORTED_RULE = ['flush', 'save', 'restore'];
 /** Words of `ip rule` that exist in the real one and are left out of this lab. */
 const UNSUPPORTED_SELECTORS = ['not', 'iif', 'oif', 'dev', 'tos', 'fwmark', 'ipproto', 'sport', 'dport', 'uidrange', 'goto', 'type',
@@ -133,6 +138,8 @@ const MAX_TTL_LIMIT = 255;
 const TRACEROUTE_ERROR_FLAGS = {
   net_unreachable: ' !N',
   host_unreachable: ' !H',
+  prohibited: ' !X',
+  route_unreachable: ' !H',
 };
 
 /**
@@ -170,7 +177,7 @@ export function execute(line, ctx) {
     case 'sysctl':
       return runSysctl(args, ctx);
     case 'ssh':
-      return runSsh(args, ctx);
+      return runSsh(args, ctx, true);
     case 'exit':
       return runExit(ctx, (ip) => `logout\nConnection to ${ip} closed.`);
     case 'clear':
@@ -374,6 +381,9 @@ function parseTable(text) {
  * @returns {string} One line of output.
  */
 function formatRoute(route) {
+  if (route.drop !== null) {
+    return `${route.drop} ${formatPrefix(route.dst, route.prefixLen)}`;
+  }
   const parts = [formatPrefix(route.dst, route.prefixLen)];
   if (route.via !== null) {
     parts.push('via', formatIp(route.via));
@@ -464,6 +474,13 @@ function routeShow(args, ctx) {
  * @returns {{error: string}|{spec: import('../engine/network.js').RouteSpec}} Error text or the parsed specification.
  */
 function parseRouteArgs(args, host) {
+  if (UNSUPPORTED_ROUTE_TYPES.includes(args[0])) {
+    return { error: `ip: route type "${args[0]}" is not available in this lab.` };
+  }
+  const drop = DROP_TYPES.includes(args[0]) ? args[0] : null;
+  if (drop !== null) {
+    args = args.slice(1);
+  }
   if (args.length === 0) {
     return { error: INCOMPLETE };
   }
@@ -475,7 +492,7 @@ function parseRouteArgs(args, host) {
     }
     return { error: `Error: any valid prefix is expected rather than "${prefixText}".` };
   }
-  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, table: MAIN_TABLE };
+  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, drop, table: MAIN_TABLE };
   let i = 1;
   while (i < args.length) {
     const key = args[i];
@@ -535,7 +552,11 @@ function routeChange(verb, args, ctx) {
     ? delRoute(ctx.network, ctx.hostName, parsed.spec)
     : addRoute(ctx.network, ctx.hostName, parsed.spec, verb);
   if (outcome.ok) {
-    return result('', [{ type: 'mutate', command: verb }]);
+    const { dst, prefixLen, drop } = parsed.spec;
+    return result('', [
+      { type: 'mutate', command: verb },
+      { type: 'ran', command: `ip-route-${verb}`, dst: formatPrefix(dst, prefixLen), drop },
+    ]);
   }
   switch (outcome.error) {
     case 'EXISTS':
@@ -546,6 +567,8 @@ function routeChange(verb, args, ctx) {
       return result('Error: FIB table does not exist.');
     case 'INVALID_GATEWAY':
       return result('Error: Nexthop has invalid gateway.');
+    case 'DROP_WITH_NEXTHOP':
+      return result('Error: Gateway, device and multipath can not be specified for this route type.');
     case 'NO_DEVICE':
       return result('RTNETLINK answers: No such device');
     default:
@@ -743,6 +766,12 @@ function routeGet(args, ctx) {
   const ownSource = sourceFor(host, dstIp);
   const selected = local || isImpossible ? null : selectRoute(host, dstIp, srcIp ?? ownSource);
   const route = selected === null ? null : selected.route;
+  let failure = null;
+  if (route === null) {
+    failure = 'net_unreachable_local';
+  } else if (route.drop !== null) {
+    failure = DROP_FAILURES[route.drop];
+  }
   const from = srcIp === null ? '' : ` from ${formatIp(srcIp)}`;
   const uid = iif === null ? ' uid 0' : '';
   const cache = iif === null ? '' : ` iif ${iif}`;
@@ -753,6 +782,7 @@ function routeGet(args, ctx) {
       local,
       dev: route === null ? null : route.dev,
       via: route === null || route.via === null ? null : formatIp(route.via),
+      failure,
     },
     { type: 'ran', command: 'ip-route-get', dst: dstText, src: srcIp === null ? null : formatIp(srcIp) },
   ];
@@ -760,8 +790,8 @@ function routeGet(args, ctx) {
     const source = srcIp === null ? ` src ${dstText}` : ' table local';
     return result(`local ${dstText}${from} dev lo${source}${uid}\n    cache <local>${cache}`, effects);
   }
-  if (route === null) {
-    return result('RTNETLINK answers: Network is unreachable', effects);
+  if (route === null || route.drop !== null) {
+    return result(`RTNETLINK answers: ${LOCAL_ERRORS[failure]}`, effects);
   }
   const via = route.via !== null ? ` via ${formatIp(route.via)}` : '';
   const table = selected.table === MAIN_TABLE ? '' : ` table ${selected.table}`;
@@ -814,11 +844,23 @@ function parsePingArgs(args) {
   return { count, target };
 }
 
+/** Trace outcome that tells the same as the answer of `ip route get`, by type of the route that throws the packet away. */
+const DROP_FAILURES = {
+  blackhole: 'blackhole_local',
+  prohibit: 'prohibited_local',
+  unreachable: 'route_unreachable_local',
+};
+
 const ICMP_MESSAGES = {
   host_unreachable: 'Destination Host Unreachable',
   net_unreachable: 'Destination Net Unreachable',
   ttl_exceeded: 'Time to live exceeded',
+  prohibited: 'Packet filtered',
+  route_unreachable: 'Destination Host Unreachable',
 };
+
+/** What `ping` makes of a "Permission denied": it takes it for a broadcast address. */
+const PING_DENIED = 'ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules';
 
 /**
  * Handles `ping [-c N] <ip>`.
@@ -839,13 +881,14 @@ function runPing(args, ctx) {
 
   const outcome = ping(ctx.network, ctx.hostName, dstIp);
   // Lost without any error: the text does not say where, so the drawing must not either.
-  const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local' && !outcome.errorHeard;
+  const silent = !outcome.ok && !Object.hasOwn(LOCAL_ERRORS, outcome.request.outcome) && !outcome.errorHeard;
   const effects = [
     { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: INITIAL_TTL },
-    { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
+    { type: 'ran', command: 'ping', dst: formatIp(dstIp), ok: outcome.ok },
   ];
-  if (outcome.request.outcome === 'net_unreachable_local') {
-    return result('ping: connect: Network is unreachable', effects);
+  if (Object.hasOwn(LOCAL_ERRORS, outcome.request.outcome)) {
+    const isDenied = outcome.request.outcome === 'prohibited_local';
+    return result(isDenied ? PING_DENIED : `ping: connect: ${LOCAL_ERRORS[outcome.request.outcome]}`, effects);
   }
 
   const sent = parsed.count === null ? 4 : parsed.count;
@@ -981,8 +1024,8 @@ function runTraceroute(args, ctx) {
     { type: 'ran', command: 'traceroute', dst: dstText },
   ];
   const lines = [`traceroute to ${target} (${dstText}), ${maxTtl} hops max, 60 byte packets`];
-  if (request.outcome === 'net_unreachable_local') {
-    lines.push('connect: Network is unreachable');
+  if (Object.hasOwn(LOCAL_ERRORS, request.outcome)) {
+    lines.push(`connect: ${LOCAL_ERRORS[request.outcome]}`);
     return result(lines.join('\n'), effects);
   }
 
