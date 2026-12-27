@@ -20,7 +20,11 @@ import {
   findInterface,
   findHostByIp,
   isLocalAddress,
-  lookupRoute,
+  MAIN_TABLE,
+  selectRoute,
+  getTable,
+  addRule,
+  delRule,
   sourceFor,
   addAddress,
   delAddress,
@@ -44,6 +48,7 @@ import {
   macAddress,
   resolveHost,
   hopAnswers,
+  replyTtl,
   traceEffect,
   runSsh,
   runExit,
@@ -56,7 +61,7 @@ const INCOMPLETE = 'Command line is not complete. Try option "help"';
 
 const IP_USAGE = [
   'Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }',
-  'where  OBJECT := { address | route }',
+  'where  OBJECT := { address | route | rule }',
 ].join('\n');
 
 const ADDRESS_USAGE = [
@@ -66,12 +71,31 @@ const ADDRESS_USAGE = [
 
 /** What ssh prints when the machine at the other end loses the address used to enter it. */
 export const CONNECTION_LOST = 'client_loop: send disconnect: Broken pipe';
+/** TTL Linux puts in the packets it sends. */
+export const PACKET_TTL = INITIAL_TTL;
 
 const ROUTE_USAGE = [
-  'Usage: ip route { show | get ADDRESS }',
-  '       ip route { add | del | replace } PREFIX [ via ADDRESS ] [ dev IFNAME ]',
+  'Usage: ip route show [ table TABLE_ID ]',
+  '       ip route get ADDRESS [ from ADDRESS iif IFNAME ]',
+  '       ip route { add | del | replace } PREFIX [ via ADDRESS ] [ dev IFNAME ] [ table TABLE_ID ]',
   'PREFIX := { ADDRESS[/LEN] | default }',
+  'TABLE_ID := [ main | default | NUMBER ]',
 ].join('\n');
+
+const RULE_USAGE = [
+  'Usage: ip rule { add | del } SELECTOR ACTION',
+  '       ip rule [ list ]',
+  'SELECTOR := [ from PREFIX ] [ to PREFIX ] [ pref NUMBER ]',
+  'ACTION := [ table TABLE_ID ]',
+  'TABLE_ID := [ main | default | NUMBER ]',
+].join('\n');
+
+/** Table with the addresses of the machine itself. Its rule is always the first one, and this lab does not let it be changed. */
+const LOCAL_TABLE = 'local';
+/** Numbers of the tables that have a name. */
+const TABLE_NAMES = { 253: 'default', 254: MAIN_TABLE, 255: LOCAL_TABLE };
+/** Highest number of a table and of a priority. */
+const MAX_NUMBER = 4294967295;
 
 /** The only kernel setting of this lab: whether the host forwards packets. */
 const FORWARD_KEY = 'net.ipv4.ip_forward';
@@ -85,6 +109,10 @@ const SYSCTL_USAGE = [
 
 const UNSUPPORTED_ADDRESS = ['flush', 'change', 'replace', 'save', 'restore'];
 const UNSUPPORTED_ROUTE = ['flush', 'change', 'append', 'prepend', 'test', 'save', 'restore'];
+const UNSUPPORTED_RULE = ['flush', 'save', 'restore'];
+/** Words of `ip rule` that exist in the real one and are left out of this lab. */
+const UNSUPPORTED_SELECTORS = ['not', 'iif', 'oif', 'dev', 'tos', 'fwmark', 'ipproto', 'sport', 'dport', 'uidrange', 'goto', 'type',
+  'blackhole', 'prohibit', 'unreachable', 'protocol', 'suppress_prefixlength'];
 
 /**
  * Tells whether a word is an abbreviation of a keyword, like iproute2 accepts them.
@@ -179,6 +207,9 @@ function runIp(args, ctx) {
   }
   if (abbrev(object, 'route', 1)) {
     return ipRoute(tail, ctx);
+  }
+  if (abbrev(object, 'rule', 2)) {
+    return ipRule(tail, ctx);
   }
   return result(`Object "${object}" is unknown, try "ip help".`);
 }
@@ -323,6 +354,21 @@ function ipAddress(args, ctx) {
 }
 
 /**
+ * Reads the name or the number of a routing table.
+ * @param {string} text - Text such as "100", "main" or "254".
+ * @returns {string|null} Name of the table (its number when it has none), or null when it is not valid.
+ */
+function parseTable(text) {
+  if (Object.values(TABLE_NAMES).includes(text)) {
+    return text;
+  }
+  if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > MAX_NUMBER) {
+    return null;
+  }
+  return TABLE_NAMES[Number(text)] ?? String(Number(text));
+}
+
+/**
  * Formats a route like `ip route show`.
  * @param {import('../engine/network.js').Route} route - Route to format.
  * @returns {string} One line of output.
@@ -353,7 +399,7 @@ function formatRoute(route) {
  */
 function ipRoute(args, ctx) {
   if (args.length === 0) {
-    return routeShow(ctx);
+    return routeShow([], ctx);
   }
   const sub = args[0];
   const tail = args.slice(1);
@@ -361,7 +407,7 @@ function ipRoute(args, ctx) {
     return result(ROUTE_USAGE);
   }
   if (abbrev(sub, 'show', 1) || abbrev(sub, 'list', 1) || sub === 'lst') {
-    return routeShow(ctx);
+    return routeShow(tail, ctx);
   }
   if (abbrev(sub, 'add', 1)) {
     return routeChange('add', tail, ctx);
@@ -382,16 +428,33 @@ function ipRoute(args, ctx) {
 }
 
 /**
- * Prints the routing table.
+ * Handles `ip route [show [table TABLE_ID]]`: prints a routing table, the main one by default.
+ * @param {string[]} args - Arguments after "show".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
  */
-function routeShow(ctx) {
-  const host = getHost(ctx.network, ctx.hostName);
-  return result(
-    sortedRoutes(host).map(formatRoute).join('\n'),
-    [{ type: 'ran', command: 'ip-route-show', dst: null }],
-  );
+function routeShow(args, ctx) {
+  let table = MAIN_TABLE;
+  if (args.length > 0) {
+    if (!['table', 'lookup'].includes(args[0]) || args.length > 2) {
+      return result('ip: "ip route show" only accepts "table TABLE_ID" in this lab.');
+    }
+    if (args.length === 1) {
+      return result(INCOMPLETE);
+    }
+    if (['all', LOCAL_TABLE, '255'].includes(args[1])) {
+      return result(`ip: table "${args[1]}" is not available in this lab.`);
+    }
+    table = parseTable(args[1]);
+    if (table === null) {
+      return result(`Error: argument "${args[1]}" is wrong: table id value is invalid`);
+    }
+  }
+  const routes = getTable(getHost(ctx.network, ctx.hostName), table);
+  if (routes === null) {
+    return result('Error: ipv4: FIB table does not exist.\nDump terminated');
+  }
+  return result(sortedRoutes(routes).map(formatRoute).join('\n'), [{ type: 'ran', command: 'ip-route-show', dst: null, table }]);
 }
 
 /**
@@ -412,12 +475,12 @@ function parseRouteArgs(args, host) {
     }
     return { error: `Error: any valid prefix is expected rather than "${prefixText}".` };
   }
-  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null };
+  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, table: MAIN_TABLE };
   let i = 1;
   while (i < args.length) {
     const key = args[i];
     i += 1;
-    if (key !== 'via' && key !== 'dev') {
+    if (!['via', 'dev', 'table'].includes(key)) {
       return { error: `Error: either "to" is duplicate, or "${key}" is a garbage.` };
     }
     if (i >= args.length) {
@@ -425,7 +488,15 @@ function parseRouteArgs(args, host) {
     }
     const value = args[i];
     i += 1;
-    if (key === 'via') {
+    if (key === 'table') {
+      if (value === LOCAL_TABLE || value === '255') {
+        return { error: `ip: table "${value}" is not available in this lab.` };
+      }
+      spec.table = parseTable(value);
+      if (spec.table === null) {
+        return { error: `Error: argument "${value}" is wrong: "table" value is invalid` };
+      }
+    } else if (key === 'via') {
       if (spec.via !== null) {
         return { error: `Error: duplicate "via": "${value}" is the second value.` };
       }
@@ -471,6 +542,8 @@ function routeChange(verb, args, ctx) {
       return result('RTNETLINK answers: File exists');
     case 'NOT_FOUND':
       return result('RTNETLINK answers: No such process');
+    case 'NO_TABLE':
+      return result('Error: FIB table does not exist.');
     case 'INVALID_GATEWAY':
       return result('Error: Nexthop has invalid gateway.');
     case 'NO_DEVICE':
@@ -481,25 +554,198 @@ function routeChange(verb, args, ctx) {
 }
 
 /**
- * Handles `ip route get <ip>`. It only reads the table of this machine: nothing is sent, so the drawing gets a "lookup"
- * with what the command knows and not the path of a packet.
+ * Handles `ip rule ...`.
+ * @param {string[]} args - Arguments after "rule".
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function ipRule(args, ctx) {
+  const [sub, ...tail] = args;
+  if (sub === undefined || abbrev(sub, 'show', 1) || abbrev(sub, 'list', 1) || sub === 'lst') {
+    return tail.length === 0 ? ruleShow(ctx) : result('ip: "ip rule show" takes no filters in this lab.');
+  }
+  if (sub === 'help') {
+    return result(RULE_USAGE);
+  }
+  if (abbrev(sub, 'add', 1)) {
+    return ruleChange('add', tail, ctx);
+  }
+  if (abbrev(sub, 'delete', 1)) {
+    return ruleChange('del', tail, ctx);
+  }
+  if (UNSUPPORTED_RULE.includes(sub)) {
+    return result(`ip: "${sub}" is not available in this lab.`);
+  }
+  return result(`Command "${sub}" is unknown, try "ip rule help".`);
+}
+
+/**
+ * Prints the rules in the order they are read.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function ruleShow(ctx) {
+  const local = { priority: 0, from: null, to: null, table: LOCAL_TABLE };
+  // Unlike a route, a rule keeps the host bits it was written with.
+  const selectorText = ({ ip, prefixLen }) => (prefixLen === 32 ? formatIp(ip) : formatCidr(ip, prefixLen));
+  const lines = [local, ...getHost(ctx.network, ctx.hostName).rules].map(({ priority, from, to, table }) => {
+    const source = from === null ? 'all' : selectorText(from);
+    const target = to === null ? '' : ` to ${selectorText(to)}`;
+    return `${priority}:\tfrom ${source}${target} lookup ${table}`;
+  });
+  return result(lines.join('\n'), [{ type: 'ran', command: 'ip-rule-show', dst: null }]);
+}
+
+/**
+ * Reads the addresses a rule applies to.
+ * @param {string} text - Text such as "10.40.2.0/24", "10.40.2.20" or "all".
+ * @returns {{error: string}|{selector: (import('../engine/network.js').RuleSelector|null)}} Error text or the addresses (null for all).
+ */
+function parseSelector(text) {
+  if (['all', 'any', 'default', '0/0'].includes(text)) {
+    return { selector: null };
+  }
+  const selector = parseCidr(text.includes('/') ? text : `${text}/32`);
+  if (selector === null) {
+    return { error: `Error: any valid prefix is expected rather than "${text}".` };
+  }
+  return { selector: selector.prefixLen === 0 ? null : selector };
+}
+
+/**
+ * Parses the arguments of `ip rule add|del`.
+ * @param {string[]} args - Arguments after the subcommand.
+ * @returns {{error: string}|{spec: {priority: (number|null), from: (import('../engine/network.js').RuleSelector|null), to: (import('../engine/network.js').RuleSelector|null), table: (string|null)}}}
+ *   Error text or what was said of the rule, null for the rest.
+ */
+function parseRuleArgs(args) {
+  const spec = { priority: null, from: null, to: null, table: null };
+  for (let i = 0; i < args.length; i += 2) {
+    const key = args[i];
+    const value = args[i + 1];
+    const isPriority = ['priority', 'preference', 'order'].some((word) => abbrev(key, word, word === 'order' ? 5 : 4));
+    if (UNSUPPORTED_SELECTORS.includes(key)) {
+      return { error: `ip: "${key}" is not available in this lab.` };
+    }
+    if (!isPriority && !['from', 'to', 'table', 'lookup'].includes(key)) {
+      return { error: `Error: argument "${key}" is wrong: Failed to parse rule type` };
+    }
+    if (value === undefined) {
+      return { error: INCOMPLETE };
+    }
+    if (isPriority) {
+      if (!/^\d+$/.test(value) || Number(value) > MAX_NUMBER) {
+        return { error: `Error: argument "${value}" is wrong: preference value is invalid` };
+      }
+      spec.priority = Number(value);
+    } else if (key === 'from' || key === 'to') {
+      const parsed = parseSelector(value);
+      if ('error' in parsed) {
+        return parsed;
+      }
+      spec[key] = parsed.selector;
+    } else {
+      spec.table = parseTable(value);
+      if (spec.table === null) {
+        return { error: `Error: argument "${value}" is wrong: invalid table ID` };
+      }
+    }
+  }
+  if (spec.table === LOCAL_TABLE || spec.priority === 0) {
+    return { error: 'ip: the rule of the "local" table cannot be changed in this lab.' };
+  }
+  return { spec };
+}
+
+/**
+ * Handles `ip rule add|del`.
+ * @param {string} verb - "add" or "del".
+ * @param {string[]} args - Arguments after the subcommand.
+ * @param {ShellContext} ctx - Shell context.
+ * @returns {ShellResult} Output and effects.
+ */
+function ruleChange(verb, args, ctx) {
+  if (args.length === 0) {
+    return result(`"ip rule ${verb}" requires arguments.`);
+  }
+  const parsed = parseRuleArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
+  }
+  const host = getHost(ctx.network, ctx.hostName);
+  const { spec } = parsed;
+  const outcome = verb === 'add' ? addRule(host, { ...spec, table: spec.table ?? MAIN_TABLE }) : delRule(host, spec);
+  if (outcome.ok) {
+    return result('', [{ type: 'mutate', command: 'rule' }]);
+  }
+  return result(`RTNETLINK answers: ${outcome.error === 'EXISTS' ? 'File exists' : 'No such file or directory'}`);
+}
+
+/**
+ * Parses the arguments of `ip route get`.
+ * @param {string[]} args - Arguments after "get".
+ * @returns {{error: string}|{dstIp: number, srcIp: (number|null), iif: (string|null)}} Error text, or the addresses of the packet and
+ *   the interface it would come in through (null for what was not said).
+ */
+function parseGetArgs(args) {
+  const parsed = { dstIp: null, srcIp: null, iif: null };
+  for (let i = 0; i < args.length; i += 1) {
+    const key = ['to', 'from', 'iif'].includes(args[i]) ? args[i] : null;
+    if (key !== null) {
+      i += 1;
+      if (i >= args.length) {
+        return { error: INCOMPLETE };
+      }
+    }
+    if (key === 'iif') {
+      parsed.iif = args[i];
+    } else {
+      const ip = parseIp(args[i]);
+      if (ip === null) {
+        return { error: `Error: inet address is expected rather than "${args[i]}".` };
+      }
+      parsed[key === 'from' ? 'srcIp' : 'dstIp'] = ip;
+    }
+  }
+  return parsed.dstIp === null ? { error: 'need at least a destination address' } : parsed;
+}
+
+/**
+ * Handles `ip route get <ip> [from <ip> iif <interface>]`. It only reads the tables of this machine: nothing is sent, so the
+ * drawing gets a "lookup" with what the command knows and not the path of a packet. With `from` and `iif` it answers for a
+ * packet of another machine that comes in through that interface.
  * @param {string[]} args - Arguments after "get".
  * @param {ShellContext} ctx - Shell context.
  * @returns {ShellResult} Output and effects.
  */
 function routeGet(args, ctx) {
-  const rest = args[0] === 'to' ? args.slice(1) : args;
-  if (rest.length === 0) {
-    return result('need at least a destination address');
+  const parsed = parseGetArgs(args);
+  if ('error' in parsed) {
+    return result(parsed.error);
   }
-  const dstIp = parseIp(rest[0]);
-  if (dstIp === null) {
-    return result(`Error: inet address is expected rather than "${rest[0]}".`);
-  }
+  const { dstIp, srcIp, iif } = parsed;
   const host = getHost(ctx.network, ctx.hostName);
+  if (iif !== null && findInterface(host, iif) === null) {
+    return result(`Cannot find device "${iif}"`);
+  }
+  const isOwnSource = srcIp !== null && isLocalAddress(host, srcIp);
+  // The kernel refuses a packet that comes in without a source, or with one of the addresses of the machine.
+  if (iif !== null && (srcIp === null || isOwnSource)) {
+    return result('RTNETLINK answers: Invalid argument');
+  }
   const dstText = formatIp(dstIp);
   const local = isLocalAddress(host, dstIp);
-  const route = local ? null : lookupRoute(host, dstIp);
+  // It cannot send with an address that is not its own.
+  const isImpossible = iif === null && srcIp !== null && !isOwnSource;
+  if (iif !== null && !local && !findInterface(host, iif).forward) {
+    return result('RTNETLINK answers: No route to host');
+  }
+  const ownSource = sourceFor(host, dstIp);
+  const selected = local || isImpossible ? null : selectRoute(host, dstIp, srcIp ?? ownSource);
+  const route = selected === null ? null : selected.route;
+  const from = srcIp === null ? '' : ` from ${formatIp(srcIp)}`;
+  const uid = iif === null ? ' uid 0' : '';
+  const cache = iif === null ? '' : ` iif ${iif}`;
   const effects = [
     {
       type: 'lookup',
@@ -508,19 +754,19 @@ function routeGet(args, ctx) {
       dev: route === null ? null : route.dev,
       via: route === null || route.via === null ? null : formatIp(route.via),
     },
-    { type: 'ran', command: 'ip-route-get', dst: dstText },
+    { type: 'ran', command: 'ip-route-get', dst: dstText, src: srcIp === null ? null : formatIp(srcIp) },
   ];
   if (local) {
-    const lines = [`local ${dstText} dev lo src ${dstText} uid 0`, '    cache <local>'];
-    return result(lines.join('\n'), effects);
+    const source = srcIp === null ? ` src ${dstText}` : ' table local';
+    return result(`local ${dstText}${from} dev lo${source}${uid}\n    cache <local>${cache}`, effects);
   }
   if (route === null) {
     return result('RTNETLINK answers: Network is unreachable', effects);
   }
-  const src = sourceFor(host, dstIp);
   const via = route.via !== null ? ` via ${formatIp(route.via)}` : '';
-  const lines = [`${dstText}${via} dev ${route.dev} src ${formatIp(src)} uid 0`, '    cache'];
-  return result(lines.join('\n'), effects);
+  const table = selected.table === MAIN_TABLE ? '' : ` table ${selected.table}`;
+  const src = srcIp === null ? ` src ${formatIp(ownSource)}` : '';
+  return result(`${dstText}${from}${via} dev ${route.dev}${table}${src}${uid}\n    cache${cache}`, effects);
 }
 
 /**
@@ -608,7 +854,7 @@ function runPing(args, ctx) {
 
   if (outcome.ok) {
     const links = (outcome.request.hops.length - 1) + (outcome.reply.hops.length - 1);
-    const ttl = outcome.reply.ttlLeft;
+    const ttl = replyTtl(ctx, outcome, PACKET_TTL);
     const times = [];
     for (let seq = 1; seq <= sent; seq += 1) {
       const time = 0.12 + links * 0.07 + random() * 0.25 + (seq === 1 ? 0.35 : 0);

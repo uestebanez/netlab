@@ -19,6 +19,13 @@ import {
 /** Initial TTL of every simulated packet. */
 export const INITIAL_TTL = 64;
 
+/** Name of the table every machine uses unless a rule says otherwise. */
+export const MAIN_TABLE = 'main';
+
+/** Priorities of the two rules every machine starts with, besides the one for its own addresses. */
+const MAIN_RULE_PRIORITY = 32766;
+const DEFAULT_RULE_PRIORITY = 32767;
+
 /** Safety bound on the number of hops walked by a single trace. */
 const MAX_TRACE_STEPS = 80;
 
@@ -52,11 +59,29 @@ const MAX_TRACE_STEPS = 80;
  */
 
 /**
+ * Addresses a rule applies to. The address is kept as it was written, host bits included.
+ * @typedef {Object} RuleSelector
+ * @property {number} ip - Address, as an unsigned 32-bit integer.
+ * @property {number} prefixLen - How many of its bits must match.
+ */
+
+/**
+ * A rule that says which routing table a packet is looked up in.
+ * @typedef {Object} Rule
+ * @property {number} priority - Rules are read from the lowest number to the highest.
+ * @property {RuleSelector|null} from - Source addresses it applies to, or null for all.
+ * @property {RuleSelector|null} to - Destination addresses it applies to, or null for all.
+ * @property {string} table - Table it sends the packet to ("main", "100").
+ */
+
+/**
  * A machine of the lab: an end host or a router.
  * @typedef {Object} Host
  * @property {string} name - Host name ("A", "R1").
  * @property {Interface[]} interfaces - Network interfaces, without the loopback.
- * @property {Route[]} routes - Routing table, connected routes included.
+ * @property {Route[]} routes - Main routing table, connected routes included.
+ * @property {Object<string, Route[]>} tables - The other routing tables, by name. One exists once a route was added to it.
+ * @property {Rule[]} rules - Rules in the order they are read. The one for the machine's own addresses is not listed: it always goes first.
  */
 
 /**
@@ -106,7 +131,14 @@ const MAX_TRACE_STEPS = 80;
  * Result of a route table change.
  * @typedef {Object} RouteChangeResult
  * @property {boolean} ok - True when the table was changed.
- * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "INVALID_GATEWAY" | "NO_DEVICE" | "UNKNOWN_DEVICE" when not ok.
+ * @property {string} [error] - "EXISTS" | "NOT_FOUND" | "INVALID_GATEWAY" | "NO_DEVICE" | "UNKNOWN_DEVICE" | "NO_TABLE" when not ok.
+ */
+
+/**
+ * Result of a rule change.
+ * @typedef {Object} RuleChangeResult
+ * @property {boolean} ok - True when the rules were changed.
+ * @property {string} [error] - "EXISTS" | "NOT_FOUND" when not ok.
  */
 
 /**
@@ -123,23 +155,26 @@ const MAX_TRACE_STEPS = 80;
  * @property {number} prefixLen - Prefix length 0..32.
  * @property {number|null} [via] - Gateway address, if any.
  * @property {string|null} [dev] - Device name, if any.
+ * @property {string} [table] - Table the route belongs to ("main" by default).
  */
 
 /**
  * A goal of a level.
  * @typedef {Object} Goal
- * @property {string} type - "ping", "noPing", "noLoop", "routeExists", "routeAbsent", "addressExists", "addressAbsent", "maxStaticRoutes", "forwardingOff", "commandRun", "all" (every one of its `goals` holds) or "maskTried" (a mask between `min` and `max` was chosen in the mask control).
- * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
+ * @property {string} type - "ping", "noPing", "noLoop", "routeExists", "routeAbsent", "addressExists", "addressAbsent", "maxStaticRoutes", "forwardingOff", "ruleExists", "commandRun", "all" (every one of its `goals` holds) or "maskTried" (a mask between `min` and `max` was chosen in the mask control).
+ * @property {string|string[]} [command] - Command that must have run successfully in this level: "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit", or a list of which any one is enough (commandRun). Unlike the other goals it looks at what the player typed, not at the network state.
  * @property {string} [dst] - Prefix text, "default" or CIDR (routeExists, routeAbsent); for commandRun, the destination IP the command must have targeted (optional).
+ * @property {string} [table] - Table the command must have read (commandRun), or the rule must send to (ruleExists).
+ * @property {string} [src] - Source address the command must have asked about (commandRun).
  * @property {boolean} [constraint] - True when the goal is a condition that must stay true (shown apart, ticked from the start).
  * @property {number} [max] - Maximum number of non-kernel routes on `host` (maxStaticRoutes); longest prefix that counts (maskTried).
  * @property {Goal[]} [goals] - Goals that share one line of text (all).
  * @property {number} [min] - Shortest prefix that counts (maskTried).
- * @property {string} [from] - Origin host (ping, noPing, noLoop).
+ * @property {string} [from] - Origin host (ping, noPing, noLoop); for ruleExists, the source prefix of the rule.
  * @property {string|string[]} [to] - Destination IP text (ping, noPing); for noLoop it may also be a list, and a packet to none of them may end in a routing loop.
  * @property {string[]} [via] - Hosts that must be on the request path (ping).
  * @property {string[]} [notVia] - Hosts that must not be on the request path (ping).
- * @property {string} [host] - Host the goal looks at (routeExists, routeAbsent, addressExists, addressAbsent, maxStaticRoutes, forwardingOff).
+ * @property {string} [host] - Host the goal looks at (routeExists, routeAbsent, addressExists, addressAbsent, maxStaticRoutes, forwardingOff, ruleExists).
  * @property {string} [address] - Address with its mask, "10.0.1.10/24" (addressExists, addressAbsent). With another mask it is another address.
  * @property {boolean} [only] - True when it must be the only address of the host (addressExists).
  * @property {string} [gateway] - Gateway IP text: the route must go through it (routeExists), or only a route to `dst` through this gateway counts as present, so correcting it is as good as deleting it (routeAbsent).
@@ -152,8 +187,9 @@ const MAX_TRACE_STEPS = 80;
  * @property {string} title - Level title (Spanish).
  * @property {string} console - Name of the host whose console the player uses.
  * @property {{id: string, label: string, from: number[], to: number[]}[]} segments - Segments with drawing coordinates.
- * @property {{name: string, pos: number[], forward: boolean, hidden?: boolean, connectedRoutes?: boolean, interfaces: {name: string, address?: string, segment: string}[], routes: string[]}[]} hosts - Hosts. `connectedRoutes: false` starts the host without the routes of its own networks, as if someone had deleted them. A `hidden` host is drawn as "???" until it is discovered.
- *   An interface without `address` starts without one.
+ * @property {{name: string, pos: number[], forward: boolean, hidden?: boolean, connectedRoutes?: boolean, system?: string, interfaces: {name: string, address?: string, segment: string}[], routes: string[], rules?: string[]}[]} hosts - Hosts. `connectedRoutes: false` starts the host without the routes of its own networks, as if someone had deleted them. A `hidden` host is drawn as "???" until it is discovered.
+ *   An interface without `address` starts without one. A route may end in "table 100"; `rules` are written like the arguments of
+ *   `ip rule add`, with their priority. `system` fixes the operating system of a host whatever the player chose.
  * @property {{title: string, body: string}[]} intro - Intro cards (basic HTML bodies).
  * @property {Goal[]} goals - Goals; all must hold.
  * @property {string[]} goalText - Spanish text of each goal.
@@ -179,7 +215,7 @@ function parseRouteText(text) {
   if (!prefix.ok) {
     throw new Error(`invalid route "${text}"`);
   }
-  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null };
+  const spec = { dst: prefix.dst, prefixLen: prefix.prefixLen, via: null, dev: null, table: MAIN_TABLE };
   for (let i = 1; i < tokens.length; i += 2) {
     const key = tokens[i];
     const value = tokens[i + 1];
@@ -194,11 +230,43 @@ function parseRouteText(text) {
       spec.via = ip;
     } else if (key === 'dev') {
       spec.dev = value;
+    } else if (key === 'table') {
+      spec.table = value;
     } else {
       throw new Error(`unknown keyword "${key}" in route "${text}"`);
     }
   }
   return spec;
+}
+
+/**
+ * Parses a rule written like the arguments of `ip rule add`.
+ * @param {string} text - Text such as "from 10.40.2.0/24 table 100 priority 200".
+ * @returns {Rule} The rule.
+ * @throws {Error} When the text is not a valid rule or lacks its priority.
+ */
+function parseRuleText(text) {
+  const tokens = text.trim().split(/\s+/);
+  const rule = { priority: NaN, from: null, to: null, table: MAIN_TABLE };
+  for (let i = 0; i < tokens.length; i += 2) {
+    const value = tokens[i + 1];
+    if (tokens[i] === 'from' || tokens[i] === 'to') {
+      rule[tokens[i]] = parseCidr(value ?? '');
+      if (rule[tokens[i]] === null) {
+        throw new Error(`invalid prefix in rule "${text}"`);
+      }
+    } else if (tokens[i] === 'table') {
+      rule.table = value;
+    } else if (tokens[i] === 'priority') {
+      rule.priority = Number(value);
+    } else {
+      throw new Error(`unknown keyword "${tokens[i]}" in rule "${text}"`);
+    }
+  }
+  if (!Number.isInteger(rule.priority)) {
+    throw new Error(`rule without priority "${text}"`);
+  }
+  return rule;
 }
 
 /**
@@ -215,7 +283,16 @@ export function createNetwork(level) {
 
   for (const def of level.hosts) {
     /** @type {Host} */
-    const host = { name: def.name, interfaces: [], routes: [] };
+    const host = {
+      name: def.name,
+      interfaces: [],
+      routes: [],
+      tables: {},
+      rules: [
+        { priority: MAIN_RULE_PRIORITY, from: null, to: null, table: MAIN_TABLE },
+        { priority: DEFAULT_RULE_PRIORITY, from: null, to: null, table: 'default' },
+      ],
+    };
     for (const ifDef of def.interfaces) {
       const parsed = ifDef.address === undefined ? null : parseCidr(ifDef.address);
       if (parsed === null && ifDef.address !== undefined) {
@@ -242,6 +319,9 @@ export function createNetwork(level) {
       if (!result.ok) {
         throw new Error(`level ${level.id}: host ${def.name}: cannot add route "${text}" (${result.error})`);
       }
+    }
+    for (const text of def.rules || []) {
+      addRule(getHost(network, def.name), parseRuleText(text));
     }
   }
   return network;
@@ -376,6 +456,9 @@ export function delAddress(host, dev, ip, prefixLen) {
   const [removed] = iface.addresses.splice(index, 1);
   if (iface.addresses.length === 0) {
     host.routes = host.routes.filter((route) => route.dev !== dev);
+    for (const [name, routes] of Object.entries(host.tables)) {
+      host.tables[name] = routes.filter((route) => route.dev !== dev);
+    }
     return { ok: true };
   }
   const route = host.routes.findIndex((r) => r.proto === 'kernel' && r.dev === dev
@@ -431,14 +514,24 @@ export function findHostByIp(network, ip) {
 }
 
 /**
- * Longest prefix match over the host's routes.
- * @param {Host} host - The host whose table is searched.
+ * Returns one of the routing tables of a host.
+ * @param {Host} host - The host.
+ * @param {string} name - Table name.
+ * @returns {Route[]|null} Its routes (the stored list, not a copy), or null when no route was ever added to that table.
+ */
+export function getTable(host, name) {
+  return name === MAIN_TABLE ? host.routes : host.tables[name] ?? null;
+}
+
+/**
+ * Longest prefix match over the routes of one table.
+ * @param {Route[]} routes - Routes of the table.
  * @param {number} dstIp - Destination address.
  * @returns {Route|null} The winning route, or null when nothing matches.
  */
-export function lookupRoute(host, dstIp) {
+function longestMatch(routes, dstIp) {
   let best = null;
-  for (const route of host.routes) {
+  for (const route of routes) {
     if (!contains(route.dst, route.prefixLen, dstIp)) {
       continue;
     }
@@ -450,12 +543,43 @@ export function lookupRoute(host, dstIp) {
 }
 
 /**
- * Returns the routes of a host in display order: default first, then by address ascending.
- * @param {Host} host - The host.
+ * Tells whether an address is one of those a rule applies to.
+ * @param {RuleSelector|null} selector - Addresses of the rule, or null for all.
+ * @param {number|null} ip - Address of the packet, or null when it has none yet.
+ * @returns {boolean} True when it matches.
+ */
+function selects(selector, ip) {
+  return selector === null
+    || (ip !== null && contains(networkAddress(selector.ip, selector.prefixLen), selector.prefixLen, ip));
+}
+
+/**
+ * Chooses the route of a packet as the kernel does: the rules are read in order, and the first one that applies and whose
+ * table has a route for the destination decides. The longest prefix only counts inside that table.
+ * @param {Host} host - The host that sends or forwards the packet.
+ * @param {number} dstIp - Destination address.
+ * @param {number|null} [srcIp] - Source address, or null while the machine has not chosen one.
+ * @returns {{route: Route, table: string}|null} The route and the table it comes from, or null when there is none.
+ */
+export function selectRoute(host, dstIp, srcIp = null) {
+  for (const rule of host.rules) {
+    if (selects(rule.from, srcIp) && selects(rule.to, dstIp)) {
+      const route = longestMatch(getTable(host, rule.table) ?? [], dstIp);
+      if (route !== null) {
+        return { route, table: rule.table };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns the routes of a table in display order: default first, then by address ascending.
+ * @param {Route[]} routes - Routes of the table.
  * @returns {Route[]} A sorted copy of the table.
  */
-export function sortedRoutes(host) {
-  return host.routes.slice().sort((a, b) => comparePrefix(a.dst, a.prefixLen, b.dst, b.prefixLen));
+export function sortedRoutes(routes) {
+  return routes.slice().sort((a, b) => comparePrefix(a.dst, a.prefixLen, b.dst, b.prefixLen));
 }
 
 /**
@@ -468,10 +592,11 @@ export function sourceFor(host, dstIp) {
   if (isLocalAddress(host, dstIp)) {
     return dstIp;
   }
-  const route = lookupRoute(host, dstIp);
-  if (route === null) {
+  const selected = selectRoute(host, dstIp);
+  if (selected === null) {
     return null;
   }
+  const { route } = selected;
   if (route.src !== null) {
     return route.src;
   }
@@ -525,17 +650,18 @@ function resolveGateway(host, via, dev) {
 
 /**
  * Finds the index of the route with the given prefix.
- * @param {Host} host - The host.
+ * @param {Route[]} routes - Routes of the table.
  * @param {number} dst - Network address.
  * @param {number} prefixLen - Prefix length.
- * @returns {number} Index into host.routes, or -1.
+ * @returns {number} Index into the table, or -1.
  */
-function findRouteIndex(host, dst, prefixLen) {
-  return host.routes.findIndex((r) => r.dst === dst && r.prefixLen === prefixLen);
+function findRouteIndex(routes, dst, prefixLen) {
+  return routes.findIndex((r) => r.dst === dst && r.prefixLen === prefixLen);
 }
 
 /**
- * Adds (or replaces) a route in a host's table, applying the kernel's validation.
+ * Adds (or replaces) a route in one of the tables of a host, applying the kernel's validation. The table is created when it
+ * does not exist yet.
  * @param {Network} network - The network (modified in place).
  * @param {string} hostName - Host whose table changes.
  * @param {RouteSpec} spec - Route to add.
@@ -561,14 +687,19 @@ export function addRoute(network, hostName, spec, mode) {
     dev = gatewayDev;
     scope = 'global';
   }
-  const index = findRouteIndex(host, spec.dst, spec.prefixLen);
+  const table = spec.table ?? MAIN_TABLE;
+  const routes = getTable(host, table) ?? [];
+  const index = findRouteIndex(routes, spec.dst, spec.prefixLen);
   if (index !== -1) {
     if (mode !== 'replace') {
       return { ok: false, error: 'EXISTS' };
     }
-    host.routes.splice(index, 1);
+    routes.splice(index, 1);
   }
-  host.routes.push({
+  if (table !== MAIN_TABLE) {
+    host.tables[table] = routes;
+  }
+  routes.push({
     dst: spec.dst,
     prefixLen: spec.prefixLen,
     via,
@@ -581,7 +712,7 @@ export function addRoute(network, hostName, spec, mode) {
 }
 
 /**
- * Deletes a route from a host's table. If spec carries a gateway or a device,
+ * Deletes a route from one of the tables of a host. If spec carries a gateway or a device,
  * they must match the stored route.
  * @param {Network} network - The network (modified in place).
  * @param {string} hostName - Host whose table changes.
@@ -595,20 +726,86 @@ export function delRoute(network, hostName, spec) {
   if (dev !== null && findInterface(host, dev) === null) {
     return { ok: false, error: 'UNKNOWN_DEVICE' };
   }
-  const index = findRouteIndex(host, spec.dst, spec.prefixLen);
+  const routes = getTable(host, spec.table ?? MAIN_TABLE);
+  if (routes === null) {
+    return { ok: false, error: 'NO_TABLE' };
+  }
+  const index = findRouteIndex(routes, spec.dst, spec.prefixLen);
   if (index === -1) {
     return { ok: false, error: 'NOT_FOUND' };
   }
-  const route = host.routes[index];
+  const route = routes[index];
   if ((via !== null && route.via !== via) || (dev !== null && route.dev !== dev)) {
     return { ok: false, error: 'NOT_FOUND' };
   }
-  host.routes.splice(index, 1);
+  routes.splice(index, 1);
   return { ok: true };
 }
 
 /**
- * Tells whether a host has a route with exactly the given destination prefix.
+ * Tells whether two rules, or two selectors of a rule, say the same.
+ * @param {RuleSelector|null} a - One selector.
+ * @param {RuleSelector|null} b - The other one.
+ * @returns {boolean} True when they apply to the same addresses.
+ */
+function sameSelector(a, b) {
+  return a === b || (a !== null && b !== null && sameNetwork(a, b));
+}
+
+/**
+ * Adds a rule to a host. Without a priority it goes before every rule but the one for its own addresses, as in the kernel.
+ * @param {Host} host - Host to change (modified in place).
+ * @param {{priority: (number|null), from: (RuleSelector|null), to: (RuleSelector|null), table: string}} spec - Rule to add.
+ * @returns {RuleChangeResult} Success, or the error code.
+ */
+export function addRule(host, spec) {
+  const first = host.rules.length === 0 ? DEFAULT_RULE_PRIORITY : host.rules[0].priority;
+  const priority = spec.priority ?? Math.max(0, first - 1);
+  const isSame = (rule) => rule.priority === priority && rule.table === spec.table
+    && sameSelector(rule.from, spec.from) && sameSelector(rule.to, spec.to);
+  if (host.rules.some(isSame)) {
+    return { ok: false, error: 'EXISTS' };
+  }
+  const next = host.rules.findIndex((rule) => rule.priority > priority);
+  host.rules.splice(next === -1 ? host.rules.length : next, 0, { ...spec, priority });
+  return { ok: true };
+}
+
+/**
+ * Deletes the first rule that has everything the description says.
+ * @param {Host} host - Host to change (modified in place).
+ * @param {{priority: (number|null), from: (RuleSelector|null), to: (RuleSelector|null), table: (string|null)}} spec - What is known of the
+ *   rule; null for what was not said.
+ * @returns {RuleChangeResult} Success, or the error code.
+ */
+export function delRule(host, spec) {
+  const index = host.rules.findIndex((rule) => (spec.priority === null || rule.priority === spec.priority)
+    && (spec.table === null || rule.table === spec.table)
+    && (spec.from === null || sameSelector(rule.from, spec.from))
+    && (spec.to === null || sameSelector(rule.to, spec.to)));
+  if (index === -1) {
+    return { ok: false, error: 'NOT_FOUND' };
+  }
+  host.rules.splice(index, 1);
+  return { ok: true };
+}
+
+/**
+ * Tells whether a host has a rule that sends the packets of exactly one source prefix to a table, whatever its priority.
+ * @param {Network} network - The network.
+ * @param {string} hostName - Host to inspect.
+ * @param {string} fromText - Source prefix, such as "10.40.0.0/16".
+ * @param {string} table - Table name.
+ * @returns {boolean} True when such a rule exists.
+ */
+export function hasRule(network, hostName, fromText, table) {
+  const from = parseCidr(fromText);
+  return from !== null && getHost(network, hostName).rules.some((rule) => (
+    rule.table === table && rule.to === null && sameSelector(rule.from, from)));
+}
+
+/**
+ * Tells whether a host has a route with exactly the given destination prefix in its main table.
  * @param {Network} network - The network.
  * @param {string} hostName - Host to inspect.
  * @param {string} prefixText - "default" or a prefix such as "10.0.2.0/24".
@@ -620,12 +817,12 @@ export function hasRoute(network, hostName, prefixText, gatewayText) {
   if (!prefix.ok) {
     return false;
   }
-  const host = getHost(network, hostName);
-  const index = findRouteIndex(host, prefix.dst, prefix.prefixLen);
+  const { routes } = getHost(network, hostName);
+  const index = findRouteIndex(routes, prefix.dst, prefix.prefixLen);
   if (index === -1) {
     return false;
   }
-  return gatewayText === undefined || host.routes[index].via === parseIp(gatewayText);
+  return gatewayText === undefined || routes[index].via === parseIp(gatewayText);
 }
 
 /**
@@ -679,11 +876,13 @@ function findNeighbour(network, sender, egress, ip) {
  * @param {Network} network - The network.
  * @param {string} fromName - Name of the sending host.
  * @param {number} dstIp - Destination address.
+ * @param {number|null} [source] - Source address of the packet: a reply carries the address that was asked. By default the
+ *   sender chooses it.
  * @returns {TraceResult} Hops visited and how the trace ended.
  */
-export function trace(network, fromName, dstIp) {
+export function trace(network, fromName, dstIp, source = null) {
   const origin = getHost(network, fromName);
-  const srcIp = sourceFor(origin, dstIp);
+  const srcIp = source ?? sourceFor(origin, dstIp);
   /** @type {Hop[]} */
   const hops = [];
   let current = origin;
@@ -726,15 +925,16 @@ export function trace(network, fromName, dstIp) {
       }
     }
 
-    const route = lookupRoute(current, dstIp);
+    const selected = selectRoute(current, dstIp, srcIp);
     // A machine without any address has nothing to sign the packet with.
-    if (route === null || (isFirstHop && srcIp === null)) {
+    if (selected === null || (isFirstHop && srcIp === null)) {
       if (isFirstHop) {
         return finish('net_unreachable_local', null);
       }
       return finish('net_unreachable', { host: current.name, ip: formatIp(errorSource(current, srcIp, inIface)) });
     }
 
+    const { route } = selected;
     const nextHopIp = route.via !== null ? route.via : dstIp;
     const egress = findInterface(current, route.dev);
     hop.outIface = egress.name;
@@ -774,7 +974,7 @@ export function ping(network, fromName, dstIp) {
     return { ok: false, srcIp: srcText, request, reply: null, errorHeard };
   }
   const destinationHost = request.hops[request.hops.length - 1].host;
-  const reply = trace(network, destinationHost, src);
+  const reply = trace(network, destinationHost, src, dstIp);
   return { ok: reply.outcome === 'delivered', srcIp: srcText, request, reply, errorHeard: false };
 }
 
@@ -793,7 +993,8 @@ export function ping(network, fromName, dstIp) {
 export function probePath(network, fromName, dstIp) {
   const src = sourceFor(getHost(network, fromName), dstIp);
   const request = trace(network, fromName, dstIp);
-  const replies = request.hops.map((hop, i) => (i === 0 ? null : trace(network, hop.host, src)));
+  const last = request.outcome === 'delivered' ? request.hops.length - 1 : -1;
+  const replies = request.hops.map((hop, i) => (i === 0 ? null : trace(network, hop.host, src, i === last ? dstIp : null)));
   const answers = replies.map((reply) => reply === null || reply.outcome === 'delivered');
   return { request, answers, replies };
 }

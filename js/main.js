@@ -30,7 +30,7 @@ import {
 } from './i18n.js';
 
 /** What sounds after a command that only reads the machine it runs on, by the name the shells report in both systems. */
-const READING_SOUNDS = { 'ip-addr': 'listed', 'ip-route-show': 'listed', 'ip-route-get': 'queried' };
+const READING_SOUNDS = { 'ip-addr': 'listed', 'ip-route-show': 'listed', 'ip-rule-show': 'listed', 'ip-route-get': 'queried' };
 /** What sounds when something happens to the packet of a ping, of a trace and of an ssh. */
 const PING_SOUNDS = { sent: 'sent', returned: 'returned', lost: 'failed' };
 const TRACE_SOUNDS = { hop: 'scanned', returned: 'located', lost: 'failed' };

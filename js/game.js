@@ -6,7 +6,7 @@
  */
 
 import { parseIp } from './engine/ip.js';
-import { createNetwork, cloneNetwork, getHost, isLocalAddress, ping, trace, hasRoute, hasAddress } from './engine/network.js';
+import { createNetwork, cloneNetwork, getHost, isLocalAddress, ping, trace, hasRoute, hasRule, hasAddress } from './engine/network.js';
 import * as linux from './shell/linux.js';
 import * as windows from './shell/windows.js';
 
@@ -15,11 +15,11 @@ const PROGRESS_KEYS = { linux: 'netlab.progress.v1', windows: 'netlab.progress.w
 const LAST_LEVEL_KEY = 'netlab.lastLevel.v1';
 const SYSTEM_KEY = 'netlab.system.v1';
 const DEFAULT_SYSTEM = 'linux';
-/** Console dialect of each system: every module offers execute(), prompt() and CONNECTION_LOST. */
+/** Console dialect of each system: every module offers execute(), prompt(), CONNECTION_LOST and PACKET_TTL. */
 const SHELLS = { linux, windows };
 
 /**
- * Operating system every machine of the lab runs.
+ * Operating system the machines of the lab run, except those whose level file fixes another one.
  * @typedef {'linux'|'windows'} System
  */
 
@@ -105,7 +105,7 @@ async function defaultFetchJson(url) {
  * Evaluates one goal against a network (and, for the goals about what the player did, the commands run and the masks chosen so far).
  * @param {import('./engine/network.js').Network} network - Current network.
  * @param {import('./engine/network.js').Goal} goal - Goal definition.
- * @param {{command: string, dst: (string|null), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
+ * @param {{command: string, dst: (string|null), src: (string|null|undefined), table: (string|undefined), host: string}[]} [ranCommands] - "ran" effects collected in this level, with the host whose console ran each command.
  * @param {number[]} [triedMasks] - Prefix lengths chosen in the mask control of this level.
  * @returns {boolean} True when the goal holds now.
  */
@@ -121,6 +121,8 @@ export function evaluateGoal(network, goal, ranCommands = [], triedMasks = []) {
     const commands = [goal.command].flat();
     return ranCommands.some((entry) => commands.includes(entry.command)
       && (goal.dst === undefined || entry.dst === goal.dst)
+      && (goal.src === undefined || entry.src === goal.src)
+      && (goal.table === undefined || entry.table === goal.table)
       && (goal.host === undefined || entry.host === goal.host));
   }
   if (goal.type === 'ping') {
@@ -155,6 +157,9 @@ export function evaluateGoal(network, goal, ranCommands = [], triedMasks = []) {
   if (goal.type === 'forwardingOff') {
     const host = network.hosts.find((h) => h.name === goal.host);
     return host !== undefined && host.interfaces.every((iface) => !iface.forward);
+  }
+  if (goal.type === 'ruleExists') {
+    return hasRule(network, goal.host, goal.from, goal.table);
   }
   if (goal.type === 'routeExists') {
     return hasRoute(network, goal.host, goal.dst, goal.gateway);
@@ -227,6 +232,15 @@ export function createGame(options = {}) {
   let sessions = [];
   /** Names of the hosts discovered in the current level; cleared on load/reset, untouched by undo. */
   let discovered = new Set();
+
+  /**
+   * Finds the console dialect of a host: the one of the system being played, unless the level gives that host another one.
+   * @param {string} hostName - Host name.
+   * @returns {Object} Its shell module.
+   */
+  function shellOf(hostName) {
+    return SHELLS[level?.hosts.find((host) => host.name === hostName)?.system ?? system];
+  }
 
   /**
    * Reads the saved progress of a system: solving a level in one does not mark it in the other.
@@ -446,7 +460,12 @@ export function createGame(options = {}) {
     run(line) {
       const snapshot = cloneNetwork(network);
       const runHost = sessions[sessions.length - 1].host;
-      const outcome = SHELLS[system].execute(line, { network, hostName: runHost, sessions: sessions.slice() });
+      const outcome = shellOf(runHost).execute(line, {
+        network,
+        hostName: runHost,
+        sessions: sessions.slice(),
+        ttlOf: (name) => shellOf(name).PACKET_TTL,
+      });
       if (outcome.effects.some((effect) => effect.type === 'mutate')) {
         undoStack.push(snapshot);
         commandCount += 1;
@@ -454,7 +473,8 @@ export function createGame(options = {}) {
       let { output } = outcome;
       for (const effect of outcome.effects) {
         if (effect.type === 'ran') {
-          ranCommands.push({ command: effect.command, dst: effect.dst, host: runHost });
+          const { command, dst, src, table } = effect;
+          ranCommands.push({ command, dst, src, table, host: runHost });
         } else if (effect.type === 'session') {
           if (effect.action === 'push') {
             sessions.push({ host: effect.host, ip: effect.ip });
@@ -464,7 +484,8 @@ export function createGame(options = {}) {
         }
       }
       if (dropLostSessions()) {
-        output = [output, SHELLS[system].CONNECTION_LOST].filter((text) => text !== '').join('\n');
+        // The message comes from the machine the ssh was started on, where the console is back.
+        output = [output, shellOf(sessions[sessions.length - 1].host).CONNECTION_LOST].filter((text) => text !== '').join('\n');
       }
       for (const name of answeringHosts(outcome.effects)) {
         discovered.add(name);
@@ -524,13 +545,13 @@ export function createGame(options = {}) {
     },
 
     /**
-     * Returns the prompt of the host the console is on now, as the current system writes it.
+     * Returns the prompt of the host the console is on now, as its system writes it.
      * @returns {string} Prompt text.
      */
     getPrompt() {
       // Before the first level is loaded there is no session yet.
       const hostName = sessions.length === 0 ? 'A' : sessions[sessions.length - 1].host;
-      return SHELLS[system].prompt(hostName, sessions.length > 1);
+      return shellOf(hostName).prompt(hostName, sessions.length > 1);
     },
 
     getProgress,

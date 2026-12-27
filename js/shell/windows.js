@@ -15,7 +15,6 @@ import {
   hasHostBits,
 } from '../engine/ip.js';
 import {
-  INITIAL_TTL,
   getHost,
   findInterface,
   findInterfaceByIp,
@@ -40,6 +39,7 @@ import {
   runExit,
   SILENT_HOPS_LIMIT,
   hopAnswers,
+  replyTtl,
   traceEffect,
 } from './common.js';
 
@@ -63,7 +63,7 @@ const NETSH_USEFUL_LINES = [1, 14];
 /** What ssh prints when the machine at the other end loses the address used to enter it. */
 export const CONNECTION_LOST = 'client_loop: send disconnect: Connection reset';
 /** TTL Windows puts in the packets it sends. */
-const WINDOWS_TTL = 128;
+export const PACKET_TTL = 128;
 const DEFAULT_PING_COUNT = 4;
 const DEFAULT_MAX_HOPS = 30;
 /** Highest value accepted by `tracert -h`. */
@@ -751,7 +751,7 @@ function runPing(args, ctx) {
   // Lost without any error: the text does not say where, so the drawing must not either.
   const silent = !outcome.ok && outcome.request.outcome !== 'net_unreachable_local' && !outcome.errorHeard;
   const effects = [
-    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: WINDOWS_TTL },
+    { type: 'animate', request: outcome.request, reply: outcome.reply, ok: outcome.ok, silent, initialTtl: PACKET_TTL },
     { type: 'ran', command: 'ping', dst: formatIp(dstIp) },
   ];
   const lines = ['', t('win.ping.header', { target })];
@@ -761,7 +761,7 @@ function runPing(args, ctx) {
   let received = 0;
 
   if (outcome.ok) {
-    const ttl = WINDOWS_TTL - (INITIAL_TTL - outcome.reply.ttlLeft);
+    const ttl = replyTtl(ctx, outcome, PACKET_TTL);
     const random = createRandom(dstIp ^ hashString(ctx.hostName) ^ (count << 8));
     for (let i = 0; i < count; i += 1) {
       const ms = random() < 0.2 ? 1 : 0;

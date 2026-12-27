@@ -9,7 +9,10 @@ import { parseIp } from '../engine/ip.js';
 
 /** First words, always all of them: leaving one out would give away what a challenge needs. */
 const COMMANDS = ['ip', 'ping', 'traceroute', 'sysctl', 'ssh', 'exit', 'help'];
-const ROUTE_VERBS = ['add', 'del', 'replace', 'get'];
+const ROUTE_VERBS = ['show', 'add', 'del', 'replace', 'get'];
+/** Always the same tables and priorities, needed or not, so they give nothing away. */
+const TABLES = ['main', '100', '200', '300'];
+const PRIORITIES = ['50', '100', '150', '200', '250', '300'];
 /** Masks start with "/", which joins them to the address before them (see joinWords). */
 const MASKS = ['/8', '/16', '/20', '/21', '/22', '/23', '/24', '/32'];
 /** An address can be given any mask that leaves room for some machines. */
@@ -45,7 +48,43 @@ function nextRouteWords(rest, context) {
   if (last === 'dev') {
     return context.devices;
   }
-  return ['via', 'dev'].filter((key) => !options.includes(key));
+  if (last === 'table') {
+    return TABLES;
+  }
+  return ['via', 'dev', 'table'].filter((key) => !options.includes(key));
+}
+
+/**
+ * Lists the words that may follow in `ip route get ...`.
+ * @param {string[]} rest - Words after "get".
+ * @param {CommandContext} context - Addresses and interfaces on offer.
+ * @returns {string[]} The next words.
+ */
+function nextGetWords(rest, context) {
+  const steps = [context.addresses, ['from'], context.addresses, ['iif'], context.devices];
+  return steps[rest.length] ?? [];
+}
+
+/**
+ * Lists the words that may follow in `ip rule ...`.
+ * @param {string[]} rest - Words after "rule".
+ * @param {CommandContext} context - Addresses and interfaces on offer.
+ * @returns {string[]} The next words.
+ */
+function nextRuleWords(rest, context) {
+  if (rest.length === 0) {
+    return ['add', 'del'];
+  }
+  const last = rest[rest.length - 1];
+  const values = { from: context.addresses, to: context.addresses, table: TABLES, priority: PRIORITIES };
+  if (Object.hasOwn(values, last)) {
+    return values[last];
+  }
+  const previous = rest[rest.length - 2];
+  if (previous === 'from' || previous === 'to') {
+    return MASKS;
+  }
+  return Object.keys(values).filter((key) => !rest.includes(key));
 }
 
 /**
@@ -72,16 +111,22 @@ export function nextWords(words, context) {
       return COMMANDS;
     case 'ip':
       if (second === undefined) {
-        return ['addr', 'route'];
+        return ['addr', 'route', 'rule'];
       }
       if (second === 'addr') {
         return nextAddressWords(words.slice(2), context);
+      }
+      if (second === 'rule') {
+        return nextRuleWords(words.slice(2), context);
       }
       if (third === undefined) {
         return ROUTE_VERBS;
       }
       if (third === 'get') {
-        return words.length === 3 ? context.addresses : [];
+        return nextGetWords(words.slice(3), context);
+      }
+      if (third === 'show') {
+        return [['table'], TABLES][words.length - 3] ?? [];
       }
       return nextRouteWords(words.slice(3), context);
     case 'ping':

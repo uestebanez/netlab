@@ -7,15 +7,17 @@
  */
 
 import { parseIp, formatIp } from '../engine/ip.js';
-import { getHost, errorSource, sourceFor, findHostByIp, interfaceIp, ping } from '../engine/network.js';
+import { INITIAL_TTL, getHost, errorSource, sourceFor, findHostByIp, interfaceIp, ping } from '../engine/network.js';
 
 /**
  * Side effect requested by a command, interpreted by the game and the UI.
  * @typedef {Object} Effect
- * @property {string} type - "clear" (empty the console), "mutate" (routes, addresses or forwarding changed), "animate" (draw a packet path), "trace" (draw what a tool that follows a path found out), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
- * @property {string} [command] - For "mutate": "add", "del", "replace", "address" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit".
+ * @property {string} type - "clear" (empty the console), "mutate" (routes, rules, addresses or forwarding changed), "animate" (draw a packet path), "trace" (draw what a tool that follows a path found out), "lookup" (draw which way a machine would send a packet, without sending it), "ran" (a command ran successfully, used by commandRun goals) "session" (the console moves to another host) or "dim" (some lines of the output matter less and are shown greyed out).
+ * @property {string} [command] - For "mutate": "add", "del", "replace", "rule", "address" or "forward". For "ran": "ip-addr", "ip-route-show", "ip-rule-show", "ip-route-get", "tracert", "traceroute", "ping", "ssh" or "exit".
  * @property {number[]} [lines] - For "dim": positions of those lines in the output, from 0.
  * @property {string|null} [dst] - For "ran": destination IP text (normalised) for "ip-route-get", "tracert", "traceroute", "ping" and "ssh", otherwise null. The game adds the `host` that ran the command when it stores it.
+ * @property {string} [table] - For "ran" with "ip-route-show" in Linux: name of the table shown.
+ * @property {string|null} [src] - For "ran" with "ip-route-get": source address asked about, or null when it was the machine's own packet.
  * @property {string} [action] - For "session": "push" (enter a host, as `ssh` does) or "pop" (leave the current one, as `exit` does).
  * @property {string} [host] - For "session" with action "push": name of the host entered. For "lookup": host whose table was read.
  * @property {boolean} [local] - For "lookup": true when the destination is an address of that same host.
@@ -42,9 +44,10 @@ import { getHost, errorSource, sourceFor, findHostByIp, interfaceIp, ping } from
 /**
  * Context given to the shell by the game.
  * @typedef {Object} ShellContext
- * @property {import('../engine/network.js').Network} network - The network (mutated by the commands that change routes, addresses or forwarding).
+ * @property {import('../engine/network.js').Network} network - The network (mutated by the commands that change routes, rules, addresses or forwarding).
  * @property {string} hostName - Host whose console is used (the top of the session stack).
  * @property {{host: string, ip: (string|null)}[]} [sessions] - Session stack, oldest first; the last entry is the current console. `ip` is the address used to enter that session (null for the level's starting host). When omitted, the console is a single session.
+ * @property {function(string): number} [ttlOf] - TTL that the system of a host, given by name, puts in its packets. When omitted, every host runs the system of the console.
  */
 
 /** Maximum number of packets a single `ping` sends in this lab. */
@@ -177,6 +180,19 @@ export function hopAnswers(network, dstIp, { request, answers }) {
     heard.push({ ip: formatIp(dstIp) });
   }
   return heard;
+}
+
+/**
+ * TTL a reply arrives with. It depends on the system of the machine that answers, which may not be the one of the console.
+ * @param {ShellContext} ctx - Shell context.
+ * @param {import('../engine/network.js').PingResult} outcome - A ping that got its reply.
+ * @param {number} ownTtl - TTL the system of the console puts in its packets.
+ * @returns {number} The TTL that `ping` prints.
+ */
+export function replyTtl(ctx, outcome, ownTtl) {
+  const { host } = outcome.reply.hops[0];
+  const initial = ctx.ttlOf === undefined ? ownTtl : ctx.ttlOf(host);
+  return initial - (INITIAL_TTL - outcome.reply.ttlLeft);
 }
 
 /**
