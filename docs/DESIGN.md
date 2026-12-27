@@ -33,7 +33,7 @@ js/i18n.js                 current language, UI strings, overlay of the English 
 js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
 js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
-js/ui/story.js             opening story overlay (text from levels/story.json)
+js/ui/story.js             story overlay: opening and final transmissions (levels/story.json, levels/ending.json)
 js/ui/keypad.js            phones: buttons that build a command word by word
 js/ui/command-tree.js      which words may come next in a Linux command (no DOM)
 js/ui/drawing-view.js      phones: folds, crops and enlarges the drawing
@@ -63,7 +63,8 @@ Rules:
   the wrong segment.
 - **Route**: `dst` (prefix, `default` = `0.0.0.0/0`), optional `via` (gateway IP), `dev`, `proto`
   (`kernel` for connected routes, `boot`/static otherwise), `scope` (`link` for connected), optional
-  `src`. Connected routes are generated automatically from interface addresses
+  `src`. A **drop route** has `drop` (`blackhole`, `prohibit` or `unreachable`) and neither `via` nor `dev`: it competes by
+  prefix like any other and throws the packet away. Connected routes are generated automatically from interface addresses
   (`10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10`).
 
 - **Table**: a host has the `main` table and, if needed, others with a number. Everything above goes to `main` unless it says otherwise.
@@ -86,13 +87,17 @@ Hop by hop, TTL starts at 64:
    shows the same address to the same sender, also in a loop. Not checked on a Windows router.
    A host drops in silence a packet that comes back with one of its own addresses as source (Linux default,
    `accept_local` = 0).
+   A drop route → `blackhole`: the packet disappears, before the TTL is looked at, so `traceroute` does not show that router.
+   `prohibit` and `unreachable`: the router answers with an ICMP error (codes 13 and 1) to whoever sent **that** packet. If it was a
+   reply, the notice goes to the machine that answers and the one that ran the `ping` only sees silence.
 3. Next hop = `via` if present, else `dstIp` itself (direct delivery). Egress = route `dev`.
 4. Find a host interface on the egress interface's segment whose address IP equals the next hop. None →
    ARP fails → *Destination Host Unreachable*, reported `From <sending host's egress IP>`.
 5. Move to that host. If it is not the destination and the interface it arrived on has `forward` false → dropped silently.
    Decrement TTL at each forwarding router; TTL 0 → *Time to live exceeded* from that router.
 The result is a structured list of hops (host, in-iface, out-iface, next-hop IP) plus an outcome:
-`delivered | net_unreachable_local | net_unreachable | host_unreachable | ttl_exceeded | dropped`.
+`delivered | net_unreachable_local | net_unreachable | host_unreachable | ttl_exceeded | dropped |
+blackhole | prohibited | route_unreachable`. The last three end in `_local` when the origin itself holds the route.
 
 ### Ping
 Ping succeeds only if the request path is delivered **and** the reply path (`trace(dstHost, srcIp)`,
@@ -109,6 +114,7 @@ Prompt: `root@A:~# ` (host name from the level's `console` field).
 | `ip route add <prefix> [via <ip>] [dev <if>]` | No mask → `/32`. `dev` inferred from the gateway's connected route. |
 | `ip route del <prefix> [via …] [dev …]` | |
 | `ip route replace <prefix> …` | Add or overwrite. |
+| `ip route add\|del\|replace <type> <prefix> [table <t>]` | Drop routes: `blackhole`, `prohibit`, `unreachable`. Shown as `blackhole 10.50.1.20`. `del` without a type deletes any; with another type it does not match. The other real types (`throw`…) are not available in the lab. |
 | `ip route get <ip>` (`ip r g`) | `10.0.2.20 via 10.0.1.1 dev eth0 src 10.0.1.10 uid 0` + newline + `    cache`. |
 | `ip route get <ip> from <ip> iif <if>` | The same for a packet of another host that comes in there: `10.50.1.20 from 10.40.2.20 via 10.0.1.2 dev eth0 table 100` + newline + `    cache iif eth1`. `table` only when it is not `main`. |
 | `ip route show table <t>`; `table <t>` in `add`, `del`, `replace` | Works on another table. `table all` and `table local` are not available in the lab. |
@@ -137,6 +143,18 @@ Linux error messages to reproduce (exact text):
 - Table that does not exist: `Error: ipv4: FIB table does not exist.` + newline + `Dump terminated` (show), `Error: FIB table does not exist.` (del)
 - Same rule twice with the same priority: `RTNETLINK answers: File exists`; deleting a missing one: `RTNETLINK answers: No such file or directory`
 - `ping` with no route: `ping: connect: Network is unreachable`
+- Drop route with `via` or `dev`: `Error: Gateway, device and multipath can not be specified for this route type.`
+- Drop routes, checked on a real Linux (iproute2, iputils):
+
+| | `blackhole` | `prohibit` | `unreachable` |
+|---|---|---|---|
+| `ping` through a router that has it | silence | `From <router> icmp_seq=1 Packet filtered` | `From <router> icmp_seq=1 Destination Host Unreachable` |
+| `ping` from the machine that has it | `ping: connect: Invalid argument` | `ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules` | `ping: connect: No route to host` |
+| `ip route get` | `RTNETLINK answers: Invalid argument` | `RTNETLINK answers: Permission denied` | `RTNETLINK answers: No route to host` |
+| `ssh` through a router that has it | `Connection timed out` | `No route to host` | `Connection timed out` |
+| `traceroute` (from its manual) | asterisks | `!X` | `!H` |
+
+- `traceroute` from the machine that has it: `connect:` and the text of the same error. Not checked: it was not installed there.
 - Unknown command: `bash: <cmd>: command not found`
 - Bad `ip` object: `Object "<x>" is unknown, try "ip help".`
 - `ssh` with no route: `ssh: connect to host <ip> port 22: Network is unreachable`
@@ -261,6 +279,11 @@ another command in Windows.
 So the router that needs it runs Linux in both modes (`"system": "linux"` in the level file) and a card explains it: rt-habitat in
 level 6 and R1 in 0-10. The prompt, the commands and the TTL of its replies (64) are those of Linux; the console keeps the look of the mode.
 
+**Level 7 and Academia 0-11 (approved 2026-12-27).** `route` and `New-NetRoute` cannot write a drop route, so the routers that hold one run
+Linux in both modes: R1 in 0-11, and rt-tunel, rt-habitat and rt-principal in level 7. In the story, `hk-protocolo-7` installs its own system
+on the routers it controls. Checked on Windows 11: a `prohibit` on the way gives `Red de destino inaccesible`, in `ping` and in `tracert`, the
+same text as a router without the route. The cards say so and send the player to the router's table.
+
 ### Implementation
 
 - `js/shell/windows.js`: same contract as `linux.js` (`execute(line, ctx) -> { output, effects }`). `game.js` picks
@@ -286,6 +309,7 @@ No route was added or changed. Still to check while implementing:
 - 1-6: whether a real Windows rejects a route through a router when the on-link route of its own network has been
   deleted. The game rejects it; the check cuts the network of the computer, so use a virtual machine.
 - `tracert` when the origin has no route, and the exact English messages (this computer only has the Spanish ones).
+- `ssh` when a router on the way has a `prohibit`: the game prints `Connection timed out`.
 - The `cmd` prompt inside an `ssh` session.
 - Forwarding on a real Windows: whether its firewall also blocks the forwarded packets, and the English messages of `netsh`.
 
@@ -336,6 +360,8 @@ No route was added or changed. Still to check while implementing:
 ```
 ```json
 { "type": "commandRun", "command": "ip-route-get", "dst": "10.0.2.20" }
+{ "type": "commandRun", "command": "ping", "dst": "10.0.2.20", "ok": true }
+{ "type": "commandRun", "command": "ip-route-add", "dst": "10.0.2.20", "drop": "blackhole" }
 ```
 ```json
 { "type": "maskTried", "min": 26, "max": 26 }
@@ -353,7 +379,8 @@ optional `gateway`, only a route to `dst` through that gateway counts, so correc
 `via`/`notVia` refer to hosts on the **request** path. `maxStaticRoutes` counts routes that are not
 `proto kernel`. `commandRun` is the only goal that looks at what the player typed instead of the network
 state (accepted exception: in the "Academia" tutorial the thing to learn is the command itself).
-`command` is one of `ip-addr`, `ip-route-show`, `ip-rule-show`, `ip-route-get`, `ping`, `ssh`, `exit`; `dst` (optional) is the destination
+`command` is one of `ip-addr`, `ip-route-show`, `ip-rule-show`, `ip-route-get`, `ip-route-add`, `ip-route-del`, `ip-route-replace`,
+`tracert`, `traceroute`, `ping`, `ssh`, `exit`; `ok` (optional) asks for a `ping` that was answered; `drop` (optional) is the type of drop route written; `dst` (optional) is the destination
 IP of `ip-route-get` / `ping` / `ssh`; `src` (optional) is the `from` of `ip-route-get`; `table` (optional) is the table of `ip-route-show`; `host` (optional) is the host whose console ran it (e.g. `ip route` inside R1). It holds once a matching command has run **successfully** (no usage or parse
 error; a ping that fails to reach still counts) since the level was loaded or reset. The shell reports it
 with an effect `{ type: 'ran', command, dst, host }`; the game keeps them per level (cleared on load and reset,
@@ -410,7 +437,7 @@ broken, so it can be true from the start without looking like progress.
 - Figures (`js/ui/figures.js`): the outline of a machine says what it is, so it is readable without colour or text.
   Terminal: a monitor with keyboard (green). Router: a low, wide box with lights and two antennas (cyan). Server: a tall rack (amber) with
   the emblem of its colony module. A server that forwards packets keeps its rack, turns cyan and grows side arrows.
-  `hk-nodo` has its own red outline. White corner brackets and "estás aquí" mark the machine the console is on. In every text the player reads, the word is "terminal", never "consola". A new terminal or a new
+  `hk-nodo` and `hk-nodo-2` have their own red outline. White corner brackets and "estás aquí" mark the machine the console is on. In every text the player reads, the word is "terminal", never "consola". A new terminal or a new
   emblem is added to the `MACHINES` table; any other new host is drawn as a router (`forward`) or a plain server.
 - The name goes under the figure. `"nameSide": "top"` on a host puts it above (when a link leaves downwards) and
   `"labelSide": "bottom"` on a vertical segment puts the subnet under the bar.
@@ -513,7 +540,7 @@ The top-bar button switches between Spanish and English. It shows the flag and c
   - `<level id>.json`: `title`, `intro` (`title`, `body`), `goalText`, `hint`, `task`, `logTitle`, `log`, `outro`
   - `index.json`: `groups.<id>` (`tab`, `title`) and `levels.<level id>`
   - `map.json`: `title`, `nodes.<host name>` (only for details that need translating) and `about.<host name>`
-  - `story.json`: `header`, `paragraphs`, `signature`
+  - `story.json` and `ending.json`: `header`, `paragraphs`, `signature`
 - A missing file or text shows the Spanish one, and so does a list whose length differs from the Spanish list.
 - Host names and command output are never translated, except `help`.
 - Workflow: write and approve the Spanish text first, then translate it.
@@ -536,7 +563,9 @@ The campaign has an original backdrop (atmosphere inspired by isolated-colony sc
 colony Thule-9, a terraforming base on a stormy moon, has been silent for nine days. The player is a
 network technician sent by its owner, the Halvorsen-Kade corporation, to rebuild the network and recover
 the colony logs. Ending (level 7): a corporate quarantine protocol (`hk-protocolo-7`) cut the colony off
-to hide what the prospecting team found; the player was sent to recover the data, not the colonists.
+to hide what the prospecting team found; the player was sent to recover the data, not the colonists. There is something
+alive under the ice. Two prospectors touched it, had a fever and no longer feel the cold. It is not contagious and HQ knew: it
+wants the two of them and means to leave everyone else. All 158 survive: 155 in the shelter, Dr Reyes and the two prospectors.
 
 - The training group ("Academia de entrenamiento", group 0) is outside the story: no `log`, and its wording is
   "Paso N de M" / "Paso completado" / "Siguiente paso" instead of "Reto". The UI detects it via `"optional": true`.
@@ -545,6 +574,8 @@ to hide what the prospecting team found; the player was sent to recover the data
   (`netlab.storyHidden.v1`). The "Historia" button reopens it.
   It is written by HQ before the player lands: it only tells what HQ would know and admit, and says that the logs are
   the priority, which HQ repeats in 1-5.
+- The final transmission (`levels/ending.json`, same format) is the colony speaking, signed by Okafor. The result card of 7-3 opens it, and
+  so does a button in the "Historia" overlay once 7-3 is solved in either system. Whether anyone answers is left open.
 - Each challenge level adds one short `log` fragment (1-3 lines) in its outro card. Level 1 ends with the hint that the
   detour route was created by `hk-protocolo-7`; the full truth is kept for level 7.
 - Every challenge has a `task` (format in the level file section): want something → the network prevents it → fix it → it
@@ -564,7 +595,7 @@ Concepts may still be retouched when each level is designed in detail.
 | 4 ✓ | Exploring the network: follow a path nobody has drawn (`traceroute`, reading routers' tables); routing loops and the TTL. Part of the topology starts hidden and appears as it is discovered. | Traffic circling without arriving; someone did it on purpose. |
 | 5 | Masks and address plan: correcting a mask, splitting a network, summarising routes. | The shelter learns to depend on nobody: heating, water and air, radio. |
 | 6 ✓ | Routing by source (`ip rule`): same destination, different path depending on who sends. Advanced. | Dr. Reyes' clue: medical traffic went through the emergency router. |
-| 7 | Routes that drop on purpose (`blackhole`, `prohibit`): find and remove them. | The quarantine was built with those routes; opening them reveals the final truth. |
+| 7 ✓ | Routes that drop on purpose (`blackhole`, `prohibit`): find them, remove them and use them. | The quarantine was built with those routes. The player opens them, and then uses one against HQ. |
 
 Notes: `nmap` and `ip neigh` were dropped: no challenge needs them. Optional idea, not decided:
 let the colony map fill in as machines are discovered, not only when levels are solved.
@@ -597,6 +628,9 @@ A starts with `default via 10.0.1.1`. R1 forwards and has only its connected rou
 8. **Más de una tabla: ip rule** (`0-10-several-tables`) — reading rules and another table, and asking about a packet of
    another host. A and B reach T through R1, which sends A's packets to R3 (table 100) and B's to R2. Goals, all inside R1:
    `ip-rule-show`, `ip-route-show` of table 100, and `ip-route-get` to T from A and from B. Nothing is changed.
+9. **Rutas que descartan: blackhole** (`0-11-drop-routes`) — R1 has a `blackhole` for B, a `prohibit` for C and an `unreachable` for D.
+   Goals: `ping` the three and compare; `ip-route-show` inside R1; an answered `ping` to B (its route must go); `ip-route-add` of the
+   `blackhole` again.
 
 ## Level group 1 — "La tabla de rutas"
 
@@ -895,3 +929,20 @@ rt-tunel .1 and rt-emergencia .2. hospital-srv answers the shelter (10.40.2.0/24
 - Logs: hospital-srv, day 52 (she found them); rt-emergencia, day 51 (HQ reads what crosses the main router); hospital-srv, day 60 (HQ has
   called and asked how many they are): group 7 must follow this up.
 - Colony map: hospital-srv hangs from rt-tunel and, with an emergency cable, from rt-emergencia. rt-principal is still down (`downIn` group 6); rt-emergencia is not.
+
+## Level group 7 — routes that drop (approved 2026-12-27)
+
+| | 7-1 | 7-2 | 7-3 |
+|---|---|---|---|
+| Task | Turn on the heating of the field hospital | Open the dock gate from the habitat | Broadcast over the long-range antenna |
+| Fault | rt-tunel has `blackhole 10.50.1.20` | rt-habitat has `prohibit 10.0.2.0/24` and rt-principal `prohibit 10.0.3.20`, which drops the replies | hk-nodo-2 reaches antena-srv and cancels every broadcast |
+| Symptom | No reply and no error; `traceroute` stops at rt-habitat | First a notice; after the first fix, only silence. The second notice is seen from muelle-ctl | None: the network works |
+| Fix | `ip route del 10.50.1.20` | Delete both | `ip route add blackhole 10.30.1.0/24` on rt-principal |
+| Also valid | A normal route in its place | The same | Only 10.30.1.66; the other two types; the same cut on another machine of the way |
+| Not valid | Changing the type; a detour | Deleting only one | Deleting or dropping 10.30.0.0/16, or dropping the antenna: they cut prosp-srv too. Touching hk-nodo-2 |
+
+- **New machine.** hk-nodo-2 (10.30.1.66), owned by HQ, is in the north store on the cable of muestras-srv. hk-nodo (level 3) stays behind the airlock.
+- The north has one way to the antenna, through rt-norte and rt-principal, so the general route cannot be removed: the player has to cut a piece out of it.
+- Logs: rt-tunel, day 51 (the order to cut every reply and record it as a fault); rt-principal, day 60 (the asset is 2 people, the witnesses 156);
+  antena-srv (the return of the player is not planned).
+- Colony map: rt-principal is up again, except its direct cable to the habitat. rt-emergencia has run out of battery and is down, with its cables.
