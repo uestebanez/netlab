@@ -15,7 +15,7 @@
     }
   ],
   "goalText": [
-    "refugio-srv reaches the heating, clima-srv (10.40.1.20), through rt-habitat and without going out to rt-emergencia.",
+    "Make refugio-srv reach the heating, clima-srv (10.40.1.20), through rt-habitat. Right now the packet goes off to rt-emergencia and does not arrive.",
     "refugio-srv still reaches the hospital (10.50.1.20) and the infirmary (10.0.9.5) through rt-emergencia.",
     "clima-srv still reaches the hospital through rt-tunel."
   ],

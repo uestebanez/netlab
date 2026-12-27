@@ -15,7 +15,7 @@
     }
   ],
   "goalText": [
-    "The call from refugio-srv to hospital-srv (10.50.1.20) goes through rt-emergencia, not through rt-tunel.",
+    "Make the call from refugio-srv to hospital-srv (10.50.1.20) go through rt-emergencia. Right now it goes through rt-tunel.",
     "The rule for the whole habitat (10.40.0.0/16, table 200) is still in place on rt-habitat.",
     "clima-srv still reaches hospital-srv through rt-tunel."
   ],

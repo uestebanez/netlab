@@ -309,7 +309,7 @@
     }
   ],
   "goalText": [
-    "La llamada de refugio-srv a hospital-srv (10.50.1.20) va por rt-emergencia, no por rt-tunel.",
+    "Haz que la llamada de refugio-srv a hospital-srv (10.50.1.20) pase por rt-emergencia. Ahora pasa por rt-tunel.",
     "clima-srv sigue llegando a hospital-srv por rt-tunel."
   ],
   "hint": "La red del refugio es 10.40.2.0/24. Entra en rt-habitat (ssh 10.0.1.3) y añade una regla que mande a la tabla 100 lo que venga de esa red: ip rule add from 10.40.2.0/24 table 100.",

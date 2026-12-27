@@ -362,7 +362,7 @@
     }
   ],
   "goalText": [
-    "refugio-srv llega a la calefacción, clima-srv (10.40.1.20), pasando por rt-habitat y sin salir a rt-emergencia.",
+    "Haz que refugio-srv llegue a la calefacción, clima-srv (10.40.1.20), pasando por rt-habitat. Ahora el paquete se va a rt-emergencia y no llega.",
     "refugio-srv sigue llegando por rt-emergencia al hospital (10.50.1.20) y a la enfermería (10.0.9.5).",
     "clima-srv sigue llegando al hospital por rt-tunel."
   ],

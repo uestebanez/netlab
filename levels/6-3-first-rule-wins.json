@@ -312,7 +312,7 @@
     }
   ],
   "goalText": [
-    "La llamada de refugio-srv a hospital-srv (10.50.1.20) va por rt-emergencia, no por rt-tunel.",
+    "Haz que la llamada de refugio-srv a hospital-srv (10.50.1.20) pase por rt-emergencia. Ahora pasa por rt-tunel.",
     "La regla de todo el hábitat (10.40.0.0/16, tabla 200) sigue puesta en rt-habitat.",
     "clima-srv sigue llegando a hospital-srv por rt-tunel."
   ],
