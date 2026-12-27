@@ -1,0 +1,29 @@
+{
+  "title": "Routes that drop: blackhole",
+  "intro": [
+    {
+      "title": "Routes that lead nowhere",
+      "body": "<p>So far, every route said which way to send a packet. There are others that say the opposite: “whatever goes here, <b>throw it away</b>”. They are used to cut off the way to an address.</p><p>In the drawing, R1 has one of these routes for B, another for C and another for D. The three machines are on and well configured, but no packet from A reaches them.</p>"
+    },
+    {
+      "title": "Three ways to throw a packet away",
+      "body": "<p>All three throw the packet away. What changes is what the sender is told:</p><table class=\"card-table\"><tr><th>Route on R1</th><th>What you see with <code>ping</code></th></tr><tr><td><code>blackhole</code></td><td>Nothing: nobody says anything</td></tr><tr><td><code>prohibit</code></td><td><code>Packet filtered</code></td></tr><tr><td><code>unreachable</code></td><td><code>Destination Host Unreachable</code></td></tr></table><p>The message of <code>unreachable</code> is the same one you get when the machine is off. To know what is really going on, you have to look at the table of the router that sends the message.</p><p>From A, <code>ping</code> B (10.0.2.20), C (10.0.2.30) and D (10.0.2.40) and compare.</p>"
+    },
+    {
+      "title": "Seeing them in the table",
+      "body": "<p>Get into R1 with <code>ssh 10.0.1.1</code> and type <code>ip route</code>. Among others, you will see this line:</p><p><code>blackhole 10.0.2.20</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>blackhole</code></td><td>Throw the packet away without a word</td></tr><tr><td><code>10.0.2.20</code></td><td>Which destination it applies to. Without a mask, it is a single address</td></tr></table><p>It has no <code>via</code> or <code>dev</code>, because the packet does not leave through anywhere.</p><p>It competes with the other routes as usual: the most specific one wins. That is why it beats the one for the network 10.0.2.0/24, which would lead to B.</p>"
+    },
+    {
+      "title": "Removing and adding them",
+      "body": "<p>They are deleted and added like any other route:</p><table class=\"card-table\"><tr><th>Command</th><th>What it does</th></tr><tr><td><code>ip route del 10.0.2.20</code></td><td>Deletes the route for B</td></tr><tr><td><code>ip route add blackhole 10.0.2.20</code></td><td>Puts it back</td></tr></table><p>Delete the one for B and check from A that it now answers. Then put it back.</p>"
+    }
+  ],
+  "goalText": [
+    "From A, ping B (10.0.2.20), C (10.0.2.30) and D (10.0.2.40)",
+    "On R1, look at the routing table: ip route",
+    "Make B (10.0.2.20) answer a ping from A",
+    "On R1, put back the route that throws away what goes to B: ip route add blackhole 10.0.2.20"
+  ],
+  "hint": "On R1 (ssh 10.0.1.1), delete the route with ip route del 10.0.2.20. Go back to A with exit and run ping 10.0.2.20. Then get into R1 again and put it back with ip route add blackhole 10.0.2.20.",
+  "outro": "<p>A route can also throw packets away. <code>blackhole</code> keeps quiet, and <code>prohibit</code> and <code>unreachable</code> tell whoever sent the packet. All three show up in <code>ip route</code>.</p>"
+}

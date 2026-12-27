@@ -1,0 +1,20 @@
+{
+  "intro": [
+    {
+      "title": "Routes that lead nowhere",
+      "body": "<p>So far, every route said which way to send a packet. There are others that say the opposite: “whatever goes here, <b>throw it away</b>”. They are used to cut off the way to an address.</p><p>In the drawing, R1 has one of these routes for B, another for C and another for D. The three machines are on and well configured, but no packet from A reaches them.</p><p>In Windows, <code>route</code> cannot write these routes. That is why in this step <b>R1 runs Linux</b> and the other machines, Windows. You get into it with <code>ssh</code>, as always, and inside you type the Linux commands you will see here.</p>"
+    },
+    {
+      "title": "Three ways to throw a packet away",
+      "body": "<p>All three throw the packet away. What changes is what the sender is told:</p><table class=\"card-table\"><tr><th>Route on R1</th><th>What you see with <code>ping</code> in Windows</th></tr><tr><td><code>blackhole</code></td><td>Request timed out: nobody says anything</td></tr><tr><td><code>prohibit</code></td><td><code>Destination net unreachable</code></td></tr><tr><td><code>unreachable</code></td><td><code>Destination host unreachable</code></td></tr></table><p>Both messages are the same ones you get when the router lacks the route or when the machine is off. To know what is really going on, you have to look at the table of the router that sends the message.</p><p>From A, <code>ping</code> B (10.0.2.20), C (10.0.2.30) and D (10.0.2.40) and compare.</p>"
+    },
+    {
+      "title": "Seeing them in the table",
+      "body": "<p>Get into R1 with <code>ssh 10.0.1.1</code> and type <code>ip route</code>. Among others, you will see this line:</p><p><code>blackhole 10.0.2.20</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>blackhole</code></td><td>Throw the packet away without a word</td></tr><tr><td><code>10.0.2.20</code></td><td>Which destination it applies to. Without a mask, it is a single address</td></tr></table><p>It has no <code>via</code> or <code>dev</code>, because the packet does not leave through anywhere.</p><p>It competes with the other routes as usual: the most specific one wins. That is why it beats the one for the network 10.0.2.0/24, which would lead to B.</p>"
+    },
+    {
+      "title": "Removing and adding them",
+      "body": "<p>They are deleted and added like any other route:</p><table class=\"card-table\"><tr><th>Command</th><th>What it does</th></tr><tr><td><code>ip route del 10.0.2.20</code></td><td>Deletes the route for B</td></tr><tr><td><code>ip route add blackhole 10.0.2.20</code></td><td>Puts it back</td></tr></table><p>Delete the one for B and check from A that it now answers. Then put it back.</p>"
+    }
+  ]
+}

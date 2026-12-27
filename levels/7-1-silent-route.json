@@ -1,0 +1,227 @@
+{
+  "id": "7-1-silent-route",
+  "title": "La ruta que calla",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "clima",
+      "label": "10.40.1.0/24",
+      "from": [
+        132,
+        120
+      ],
+      "to": [
+        132,
+        300
+      ]
+    },
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [
+        322,
+        40
+      ],
+      "to": [
+        322,
+        235
+      ]
+    },
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        511,
+        40
+      ],
+      "to": [
+        511,
+        355
+      ]
+    },
+    {
+      "id": "ext",
+      "label": "10.50.1.0/24",
+      "from": [
+        712,
+        40
+      ],
+      "to": [
+        712,
+        285
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "clima-srv",
+      "pos": [
+        40,
+        250
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.40.1.20/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.40.1.1"
+      ]
+    },
+    {
+      "name": "rt-servicios",
+      "pos": [
+        228,
+        175
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.3/24",
+          "segment": "hab"
+        },
+        {
+          "name": "eth1",
+          "address": "10.40.1.1/24",
+          "segment": "clima"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [
+        416,
+        100
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "10.40.1.0/24 via 10.0.3.3",
+        "10.50.1.0/24 via 10.0.1.80"
+      ]
+    },
+    {
+      "name": "muelle-term",
+      "pos": [
+        416,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.40.0.0/16 via 10.0.1.3",
+        "10.50.1.0/24 via 10.0.1.80"
+      ]
+    },
+    {
+      "name": "rt-tunel",
+      "pos": [
+        612,
+        225
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.80/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth2",
+          "address": "10.50.1.1/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "10.40.0.0/16 via 10.0.1.3",
+        "blackhole 10.50.1.20"
+      ]
+    },
+    {
+      "name": "hospital-srv",
+      "pos": [
+        612,
+        90
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.50.1.20/24",
+          "segment": "ext"
+        }
+      ],
+      "routes": [
+        "default via 10.50.1.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Frío en el hospital",
+      "body": "<p>La <b>doctora Reyes</b> cuida a dos prospectores en un hospital de campaña, fuera de la colonia, al otro lado del túnel. Su servidor es <b>hospital-srv</b> (10.50.1.20). Fuera hay 61 grados bajo cero, y la calefacción del hospital la regula <b>clima-srv</b> (10.40.1.20) desde dentro de la colonia.</p><p>La sede oyó la última llamada con el hospital. Poco después, clima-srv dejó de llegar a hospital-srv y allí la temperatura no para de bajar.</p><p>La batería de rt-emergencia se ha agotado, así que solo queda un camino: el del túnel, por <b>rt-tunel</b>.</p>"
+    },
+    {
+      "title": "Ni respuesta ni aviso",
+      "body": "<p>Entra en clima-srv con <code>ssh 10.40.1.20</code> y prueba <code>ping 10.50.1.20</code>. No contesta nadie, y tampoco sale ningún error.</p><p>Prueba <code>traceroute 10.50.1.20</code>: contestan rt-servicios y rt-habitat, y después solo hay asteriscos.</p><p>Como en «Sin plano», la última máquina que contesta te dice dónde seguir: mira en su tabla a quién le entrega el paquete.</p>"
+    },
+    {
+      "title": "Una ruta que tira paquetes",
+      "body": "<p>Una ruta no siempre dice por dónde enviar un paquete. También puede decir que <b>lo tire</b>. En <code>ip route</code> se ve así:</p><p><code>blackhole 10.30.1.20</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>blackhole</code></td><td>Tirar el paquete sin avisar a nadie</td></tr><tr><td><code>10.30.1.20</code></td><td>A qué destino se aplica. Sin máscara, es una sola dirección</td></tr></table><p>No lleva <code>via</code> ni <code>dev</code>, porque el paquete no sale por ninguna parte. Por lo demás es una ruta como las otras: gana la más específica y se borra igual, con <code>ip route del 10.30.1.20</code>.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">la Academia, paso 11</button>.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "clima-srv",
+      "to": "10.50.1.20",
+      "via": [
+        "rt-tunel"
+      ]
+    }
+  ],
+  "goalText": [
+    "Haz que clima-srv llegue a hospital-srv (10.50.1.20). Ahora sus paquetes desaparecen sin ningún aviso."
+  ],
+  "hint": "rt-habitat entrega los paquetes para el hospital a rt-tunel (10.0.1.80). Entra allí con ssh 10.0.1.80, busca con ip route la ruta que empieza por blackhole y bórrala: ip route del 10.50.1.20.",
+  "task": {
+    "text": "Encendiendo la calefacción del hospital de campaña",
+    "waiting": "clima-srv no llega al hospital",
+    "done": [
+      "Calefacción del hospital encendida",
+      "La doctora Reyes y los dos prospectores están bien"
+    ]
+  },
+  "logTitle": "Orden de la sede en el router del túnel",
+  "logSource": "rt-tunel",
+  "log": "Día 51. Para <code>hk-protocolo-7</code>: Que ninguna respuesta salga de Thule-9. En los informes constará como una avería.",
+  "outro": "<p>Una ruta <code>blackhole</code> tira el paquete y no avisa. En <code>traceroute</code> ni siquiera se ve el router que la tiene: la última máquina que contesta es la anterior. Hay que mirar en la tabla del router siguiente.</p>",
+  "optimal": 1
+}

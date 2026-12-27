@@ -1,0 +1,20 @@
+{
+  "intro": [
+    {
+      "title": "The gate, shut",
+      "body": "<p>The colonists want to get out. They have left the shelter and are waiting in the common area of the habitat to go through to the dock, where your shuttle is.</p><p>But HQ has turned <b>rt-principal</b>, the colony’s main router, back on, and has shut the dock gate. The gate is run by <b>muelle-ctl</b> (10.0.2.20), which no longer takes orders from your terminal: only from the habitat server, <b>hab-srv</b> (10.0.3.20).</p><p>The order leaves hab-srv, goes through rt-habitat and rt-principal, and does not arrive. The cable that joined rt-principal directly to the habitat is still cut.</p>"
+    },
+    {
+      "title": "Routers with Linux",
+      "body": "<p>Like rt-habitat, <b>rt-principal</b> now runs <b>Linux</b>: it is the system that <code>hk-protocolo-7</code>, HQ’s bot, installs on the routers it controls. The rest of the machines still run Windows.</p><p>You get in the same way, with <code>ssh</code>. Inside, you type this:</p><table class=\"card-table\"><tr><th>Inside the router</th><th>What it does</th></tr><tr><td><code>ip route</code></td><td>Shows the routing table, like <code>route print</code>. <code>via</code> is the gateway and <code>dev</code>, the interface</td></tr><tr><td><code>ip addr</code></td><td>Shows the addresses, like <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lists the commands</td></tr></table><p>Masks are written short: <code>/24</code> is 255.255.255.0. With <code>exit</code> you go back to your Windows.</p>"
+    },
+    {
+      "title": "A route that gives notice",
+      "body": "<p>Besides <code>blackhole</code>, there is another route that throws packets away:</p><p><code>prohibit 10.30.1.0/24</code></p><p><b>prohibit</b> throws away what goes to that destination and <b>tells</b> whoever sent it.</p><p>Get into hab-srv with <code>ssh 10.0.3.20</code> and try <code>ping 10.0.2.20</code>. The notice reads like this:</p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>Reply from 10.0.3.2</code></td><td>Which router has thrown the packet away</td></tr><tr><td><code>Destination net unreachable</code></td><td>It does not let anything through to that destination</td></tr></table><p>Windows writes the same when the router lacks the route. To tell them apart, look at the table of that router.</p><p>You delete it like any other route: <code>ip route del 10.30.1.0/24</code>.</p><p>Want to see it more slowly and practise it? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">the Academy, step 11</button>.</p>"
+    },
+    {
+      "title": "The notice goes to the sender",
+      "body": "<p>The router tells the machine that <b>sent that packet</b>, which is not always the one that ran the <code>ping</code>.</p><p>A reply is a packet too, and it is sent by the machine that answers. If a router throws the reply away, the notice goes to that machine. The one that ran the <code>ping</code> gets nothing.</p><p>So when you see no notice, try from the other side as well: get into the destination machine and <code>ping</code> back.</p>"
+    }
+  ]
+}

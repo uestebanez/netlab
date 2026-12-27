@@ -1,0 +1,35 @@
+{
+  "title": "No reply for them",
+  "intro": [
+    {
+      "title": "Let everyone hear it",
+      "body": "<p>HQ means to take the two prospectors and leave everyone else here. The colony is going to tell the story over the long-range antenna, <b>antena-srv</b> (10.20.1.10), to anyone who is listening.</p><p>It starts to broadcast, and a few seconds later someone cancels it. The orders come from <b>hk-nodo-2</b> (10.30.1.66), another of HQ’s machines. It is in the north store, the room where the samples from the dig were kept, on the same cable as <b>muestras-srv</b>.</p><p>You have to cut it off without cutting off <b>prosp-srv</b> (10.30.2.20): its camera points at the shaft, and that image is the proof.</p>"
+    },
+    {
+      "title": "One path for both",
+      "body": "<p>rt-norte has no cable to the antenna. Everything that goes from the north to the antenna passes first through rt-norte and then through <b>rt-principal</b>, and the replies come back through the same two routers.</p><p>Get into rt-principal with <code>ssh 10.0.1.1</code> and look at its table. It has a single route back to the north:</p><p><code>10.30.0.0/16 via 10.0.7.2</code></p><p>It serves hk-nodo-2 and prosp-srv alike. If you remove it, you cut off both.</p>"
+    },
+    {
+      "title": "Cutting off just one part",
+      "body": "<p>You can also add the routes that throw packets away yourself:</p><p><code>ip route add blackhole 10.60.4.0/24</code></p><p>It throws away what is <b>going to</b> 10.60.4.0/24. If there is already a more general route, such as 10.60.0.0/16, the most specific one wins: only that piece is cut off and the rest stays the same.</p><p>To cancel a broadcast, hk-nodo-2 has to connect to antena-srv, and for that it needs an answer. Think about which network those replies go to.</p><p>Want to see it more slowly and practise it? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">the Academy, step 11</button>.</p>"
+    }
+  ],
+  "goalText": [
+    "Make hk-nodo-2 (10.30.1.66) stop reaching antena-srv (10.20.1.10). Right now it gets there and cancels every broadcast.",
+    "prosp-srv and your terminal still reach antena-srv.",
+    "The route to the north, 10.30.0.0/16 through 10.0.7.2, is still in place on rt-principal.",
+    "hk-nodo-2 stays as it is: if you change its settings, HQ will notice."
+  ],
+  "hint": "The antenna’s replies to hk-nodo-2 go to the network 10.30.1.0/24 and pass through rt-principal. Get in there (ssh 10.0.1.1) and throw them away: ip route add blackhole 10.30.1.0/24.",
+  "task": {
+    "text": "Broadcasting over the long-range antenna",
+    "waiting": "cancelled by hk-nodo-2",
+    "done": [
+      "The broadcast leaves the colony: the logs and the image of the shaft",
+      "Roll call: 158 out of 158"
+    ]
+  },
+  "logTitle": "Message from HQ kept on the antenna",
+  "log": "About the person sent to Thule-9: Have them recover the logs. No plans for their return.",
+  "outro": "<p>A more specific <code>blackhole</code> route cuts a piece out of a more general one. You have cut off one network and let the rest through. On day 51, HQ made sure that no reply left the colony. Now HQ is the one nobody answers.</p>"
+}

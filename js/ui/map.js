@@ -9,8 +9,8 @@ import { t } from '../i18n.js';
 import { createLogHead } from './log.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** The machine of the corporation, drawn in its own colour. */
-const CORPORATE_HOST = 'hk-nodo';
+/** Start of the names of the corporation's machines, drawn in their own colour. */
+const CORPORATE_PREFIX = 'hk-nodo';
 /** Space between a machine and its tooltip, and between the tooltip and the edge of the window, in pixels. */
 const TIP_GAP = 8;
 /** Space over the first machine drawn and under the last one, in viewBox units. */
@@ -74,7 +74,7 @@ function el(tag, className, text) {
  */
 function createLegend(map, isRevealed, isDown) {
   const working = map.nodes.filter((node) => isRevealed(node) && !isDown(node));
-  const isCorporate = (node) => node.name === CORPORATE_HOST;
+  const isCorporate = (node) => node.name.startsWith(CORPORATE_PREFIX);
   const entries = [
     ['console', 'map.legendConsole', working.some((node) => node.kind === 'console')],
     ['router', 'map.legendRouter', working.some((node) => node.kind === 'router')],
@@ -251,7 +251,9 @@ export function showMap(data) {
     if (known) {
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 - 7, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-name' }, node.name));
       const marks = [isDown(node) ? t('map.down') : '', hasLog ? t('map.logMark') : ''];
-      const detail = [node.detail, ...marks].filter(Boolean).join(' · ');
+      // The three together do not fit in the box, and nobody can reach the address of a router that is down.
+      const parts = isDown(node) && hasLog ? marks : [node.detail, ...marks];
+      const detail = parts.filter(Boolean).join(' · ');
       group.append(svgEl('text', { x: textX, y: node.y + height / 2 + 9, 'text-anchor': anchor, 'dominant-baseline': 'central', class: 'map-node-detail' }, detail));
     } else {
       group.append(svgEl('text', { x: node.x + node.w / 2, y: node.y + height / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'map-node-detail' }, '???'));

@@ -1,0 +1,21 @@
+{
+  "intro": [
+    {
+      "title": "Frío en el hospital",
+      "body": "<p>La <b>doctora Reyes</b> cuida a dos prospectores en un hospital de campaña, fuera de la colonia, al otro lado del túnel. Su servidor es <b>hospital-srv</b> (10.50.1.20). Fuera hay 61 grados bajo cero, y la calefacción del hospital la regula <b>clima-srv</b> (10.40.1.20) desde dentro de la colonia.</p><p>La sede oyó la última llamada con el hospital. Poco después, clima-srv dejó de llegar a hospital-srv y allí la temperatura no para de bajar.</p><p>La batería de rt-emergencia se ha agotado, así que solo queda un camino: el del túnel, por <b>rt-tunel</b>.</p>"
+    },
+    {
+      "title": "Ni respuesta ni aviso",
+      "body": "<p>Entra en clima-srv con <code>ssh 10.40.1.20</code> y prueba <code>ping 10.50.1.20</code>. No contesta nadie, y tampoco sale ningún error.</p><p>Prueba <code>tracert 10.50.1.20</code>: contestan rt-servicios y rt-habitat, y después solo hay asteriscos.</p><p>Como en «Sin plano», la última máquina que contesta te dice dónde seguir: mira en su tabla a quién le entrega el paquete.</p>"
+    },
+    {
+      "title": "Routers con Linux",
+      "body": "<p>rt-habitat ya funcionaba con <b>Linux</b>. Ahora rt-tunel también: <code>hk-protocolo-7</code>, el bot de la sede, ha instalado su propio sistema en los routers que controla. El resto de las máquinas siguen con Windows.</p><p>Entras igual, con <code>ssh</code>. Dentro se escribe así:</p><table class=\"card-table\"><tr><th>Dentro del router</th><th>Qué hace</th></tr><tr><td><code>ip route</code></td><td>Enseña la tabla de rutas, como <code>route print</code>. <code>via</code> es la puerta de enlace y <code>dev</code>, la interfaz</td></tr><tr><td><code>ip addr</code></td><td>Enseña las direcciones, como <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lista los comandos</td></tr></table><p>Las máscaras se escriben cortas: <code>/24</code> es 255.255.255.0. Con <code>exit</code> vuelves a tu Windows.</p>"
+    },
+    {
+      "title": "Una ruta que tira paquetes",
+      "body": "<p>Una ruta no siempre dice por dónde enviar un paquete. También puede decir que <b>lo tire</b>. En <code>ip route</code> se ve así:</p><p><code>blackhole 10.30.1.20</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>blackhole</code></td><td>Tirar el paquete sin avisar a nadie</td></tr><tr><td><code>10.30.1.20</code></td><td>A qué destino se aplica. Sin máscara, es una sola dirección</td></tr></table><p>No lleva <code>via</code> ni <code>dev</code>, porque el paquete no sale por ninguna parte. Por lo demás es una ruta como las otras: gana la más específica y se borra igual, con <code>ip route del 10.30.1.20</code>.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">la Academia, paso 11</button>.</p>"
+    }
+  ],
+  "outro": "<p>Una ruta <code>blackhole</code> tira el paquete y no avisa. En <code>tracert</code> ni siquiera se ve el router que la tiene: la última máquina que contesta es la anterior. Hay que mirar en la tabla del router siguiente.</p>"
+}

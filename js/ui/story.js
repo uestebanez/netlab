@@ -1,13 +1,13 @@
 /**
- * Story screen: the opening transmission of the campaign, shown as an overlay on top of the game.
- * The text comes from levels/story.json (with its translation applied by the caller).
+ * Story screen: the opening transmission of the campaign and the final one, shown as an overlay on top of the game.
+ * The texts come from levels/story.json and levels/ending.json (with its translation applied by the caller).
  * @module ui/story
  */
 
 import { t } from '../i18n.js';
 
 /**
- * Story text, as stored in levels/story.json.
+ * Story text, as stored in levels/story.json and levels/ending.json.
  * @typedef {Object} Story
  * @property {string} header - Transmission header line.
  * @property {string[]} paragraphs - Body paragraphs (plain text).
@@ -17,8 +17,10 @@ import { t } from '../i18n.js';
 /**
  * Shows the story overlay until the player closes it.
  * @param {Story} story - Text to show.
- * @param {{hidden: boolean, onClose: function(boolean): void}} options - hidden: initial state of the
- *   "No volver a mostrar" checkbox; onClose: called with the checkbox state when the overlay closes.
+ * @param {{hidden?: boolean, startLabel: string, onEnding?: function(): void, onClose: function(boolean): void}} options - hidden: initial
+ *   state of the "No volver a mostrar" checkbox, left out when the text does not open by itself; startLabel: text of the button that closes
+ *   the overlay; onEnding: adds a button that closes it and then calls this to show the final transmission; onClose: called
+ *   with the checkbox state when the overlay closes.
  * @returns {void}
  */
 export function showStory(story, options) {
@@ -51,13 +53,27 @@ export function showStory(story, options) {
   label.className = 'story-hide';
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
-  checkbox.checked = options.hidden;
-  label.append(checkbox, document.createTextNode(` ${t('story.hide')}`));
+  if (options.hidden !== undefined) {
+    checkbox.checked = options.hidden;
+    label.append(checkbox, document.createTextNode(` ${t('story.hide')}`));
+  }
   const start = document.createElement('button');
   start.type = 'button';
   start.className = 'btn btn-primary';
-  start.textContent = t('story.start');
-  footer.append(label, start);
+  start.textContent = options.startLabel;
+  footer.append(label);
+  if (options.onEnding !== undefined) {
+    const ending = document.createElement('button');
+    ending.type = 'button';
+    ending.className = 'btn';
+    ending.textContent = t('story.ending');
+    ending.addEventListener('click', () => {
+      close();
+      options.onEnding();
+    });
+    footer.append(ending);
+  }
+  footer.append(start);
   dialog.append(footer);
   backdrop.append(dialog);
 

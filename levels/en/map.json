@@ -24,6 +24,7 @@
     "baliza-srv": "The server of the colony's emergency radio beacon.",
     "energia-srv": "The power plant server. It shares out the electricity among the modules and controls the backup generator.",
     "hk-nodo": "A machine owned by HQ, Halvorsen-Kade, in the sealed north sector. Your orders were being overridden from it.",
+    "hk-nodo-2": "Another machine owned by HQ, in the north store. The colony's broadcasts were being cancelled from it.",
     "rt-habitat": "The habitat's backup router. It is its second entrance: it joins the dock to the habitat network without going through the main router.",
     "rt-servicios": "The router of the habitat's service area. It leads to the heating.",
     "clima-srv": "The habitat's heating server. Its panel says which rooms have the heating on.",

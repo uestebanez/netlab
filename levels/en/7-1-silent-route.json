@@ -1,0 +1,32 @@
+{
+  "title": "The silent route",
+  "intro": [
+    {
+      "title": "Cold in the hospital",
+      "body": "<p><b>Dr Reyes</b> is looking after two prospectors in a field hospital outside the colony, on the other side of the tunnel. Its server is <b>hospital-srv</b> (10.50.1.20). It is 61 degrees below zero out there, and the hospital’s heating is controlled by <b>clima-srv</b> (10.40.1.20) from inside the colony.</p><p>HQ heard the last call with the hospital. Shortly after, clima-srv stopped reaching hospital-srv, and the temperature there keeps falling.</p><p>The battery of rt-emergencia has run out, so there is only one way left: the tunnel, through <b>rt-tunel</b>.</p>"
+    },
+    {
+      "title": "No reply and no error",
+      "body": "<p>Get into clima-srv with <code>ssh 10.40.1.20</code> and try <code>ping 10.50.1.20</code>. Nobody answers, and no error comes up either.</p><p>Try <code>traceroute 10.50.1.20</code>: rt-servicios and rt-habitat answer, and after that there are only asterisks.</p><p>As in “Without a map”, the last machine that answers tells you where to go on: look in its table to see who it hands the packet to.</p>"
+    },
+    {
+      "title": "A route that throws packets away",
+      "body": "<p>A route does not always say which way to send a packet. It can also say to <b>throw it away</b>. In <code>ip route</code> it looks like this:</p><p><code>blackhole 10.30.1.20</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>blackhole</code></td><td>Throw the packet away without telling anyone</td></tr><tr><td><code>10.30.1.20</code></td><td>Which destination it applies to. Without a mask, it is a single address</td></tr></table><p>It has no <code>via</code> or <code>dev</code>, because the packet does not leave through anywhere. Otherwise it is a route like the others: the most specific one wins, and you delete it the same way, with <code>ip route del 10.30.1.20</code>.</p><p>Want to see it more slowly and practise it? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">the Academy, step 11</button>.</p>"
+    }
+  ],
+  "goalText": [
+    "Make clima-srv reach hospital-srv (10.50.1.20). Right now its packets vanish without any message."
+  ],
+  "hint": "rt-habitat hands the packets for the hospital to rt-tunel (10.0.1.80). Get in there with ssh 10.0.1.80, use ip route to find the route that starts with blackhole and delete it: ip route del 10.50.1.20.",
+  "task": {
+    "text": "Turning on the heating of the field hospital",
+    "waiting": "clima-srv cannot reach the hospital",
+    "done": [
+      "Hospital heating on",
+      "Dr Reyes and the two prospectors are fine"
+    ]
+  },
+  "logTitle": "Order from HQ on the tunnel router",
+  "log": "Day 51. To <code>hk-protocolo-7</code>: No reply is to leave Thule-9. Reports will list it as a fault.",
+  "outro": "<p>A <code>blackhole</code> route throws the packet away and says nothing. In <code>traceroute</code> you do not even see the router that has it: the last machine to answer is the one before. You have to look in the table of the next router.</p>"
+}

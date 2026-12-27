@@ -1,0 +1,20 @@
+{
+  "intro": [
+    {
+      "title": "La compuerta, cerrada",
+      "body": "<p>Los colonos quieren salir. Han dejado el refugio y esperan en la zona común del hábitat para pasar al muelle, donde está tu lanzadera.</p><p>Pero la sede ha vuelto a encender <b>rt-principal</b>, el router principal de la colonia, y ha cerrado la compuerta del muelle. La maneja <b>muelle-ctl</b> (10.0.2.20), que ya no acepta órdenes de tu terminal: solo del servidor del hábitat, <b>hab-srv</b> (10.0.3.20).</p><p>La orden sale de hab-srv, pasa por rt-habitat y por rt-principal, y no llega. El cable que unía rt-principal directamente con el hábitat sigue cortado.</p>"
+    },
+    {
+      "title": "Routers con Linux",
+      "body": "<p>Como rt-habitat, <b>rt-principal</b> funciona ahora con <b>Linux</b>: es el sistema que <code>hk-protocolo-7</code>, el bot de la sede, instala en los routers que controla. El resto de las máquinas siguen con Windows.</p><p>Entras igual, con <code>ssh</code>. Dentro se escribe así:</p><table class=\"card-table\"><tr><th>Dentro del router</th><th>Qué hace</th></tr><tr><td><code>ip route</code></td><td>Enseña la tabla de rutas, como <code>route print</code>. <code>via</code> es la puerta de enlace y <code>dev</code>, la interfaz</td></tr><tr><td><code>ip addr</code></td><td>Enseña las direcciones, como <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lista los comandos</td></tr></table><p>Las máscaras se escriben cortas: <code>/24</code> es 255.255.255.0. Con <code>exit</code> vuelves a tu Windows.</p>"
+    },
+    {
+      "title": "Una ruta que avisa",
+      "body": "<p>Además de <code>blackhole</code>, hay otra ruta que tira paquetes:</p><p><code>prohibit 10.30.1.0/24</code></p><p><b>prohibit</b> tira lo que va a ese destino y <b>avisa</b> a quien lo envió.</p><p>Entra en hab-srv con <code>ssh 10.0.3.20</code> y prueba <code>ping 10.0.2.20</code>. El aviso se lee así:</p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>Respuesta desde 10.0.3.2</code></td><td>Qué router ha tirado el paquete</td></tr><tr><td><code>Red de destino inaccesible</code></td><td>No deja pasar hacia ese destino</td></tr></table><p>Windows escribe lo mismo cuando al router le falta la ruta. Para distinguirlo, mira la tabla de ese router.</p><p>Se borra como cualquier ruta: <code>ip route del 10.30.1.0/24</code>.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">la Academia, paso 11</button>.</p>"
+    },
+    {
+      "title": "El aviso va a quien envía",
+      "body": "<p>El router avisa a la máquina que <b>envió ese paquete</b>, que no siempre es la que hizo el <code>ping</code>.</p><p>Una respuesta también es un paquete, y la envía la máquina que contesta. Si un router tira la respuesta, el aviso le llega a esa máquina. A quien hizo el <code>ping</code> no le llega nada.</p><p>Por eso, cuando no ves ningún aviso, prueba también desde el otro lado: entra en la máquina de destino y haz <code>ping</code> hacia atrás.</p>"
+    }
+  ]
+}

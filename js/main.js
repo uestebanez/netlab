@@ -40,6 +40,8 @@ const SOUND_PAUSE = 600;
 /** Time to see the answer of the last command before the result window opens on phones, in milliseconds. */
 const RESULT_PAUSE = 700;
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
+/** Level that closes the campaign: solving it opens the final transmission. */
+const ENDING_LEVEL_ID = '7-3-no-reply-for-them';
 /** Whether the story already opened by itself during this visit. */
 let storyAutoShown = false;
 
@@ -196,6 +198,9 @@ const tutor = createTutor(document.getElementById('tutor'), {
     if (target !== null) {
       startLevel(target);
     }
+  },
+  onEnding() {
+    openEnding();
   },
   onOpenLesson(id, page) {
     detour = { to: id, from: currentView.level.id, page };
@@ -581,6 +586,7 @@ function buildOutroData(index, view) {
   const next = position >= 0 ? index.groups[position + 1] : undefined;
   return {
     hasNext: game.nextLevelId() !== null,
+    hasEnding: view.level.id === ENDING_LEVEL_ID,
     groupComplete: view.firstSolve && group !== undefined && isGroupSolved(group),
     groupTab: group === undefined ? '' : group.tab,
     nextGroupTab: next === undefined ? null : next.tab,
@@ -764,24 +770,50 @@ function isStoryHidden() {
 }
 
 /**
- * Loads levels/story.json and shows the story overlay; saves the "No volver a mostrar" choice on close.
- * A missing or broken story file is ignored: the game works without it.
- * @returns {Promise<void>} Resolves once the overlay is on screen (or the story could not be loaded).
+ * Loads one of the transmissions of the story in the current language.
+ * @param {string} file - File name inside levels/.
+ * @returns {Promise<import('./ui/story.js').Story|null>} The text, or null when it is missing or broken: the game works without it.
  */
-async function openStory() {
+async function loadTransmission(file) {
   let story;
   let language;
   try {
     // Loaded again if the language changes on the way.
     do {
       language = getLanguage();
-      story = await loadLocalized('story.json', (base, [english]) => overlayStory(base, english));
+      story = await loadLocalized(file, (base, [english]) => overlayStory(base, english));
     } while (language !== getLanguage());
   } catch {
+    return null;
+  }
+  return story;
+}
+
+/**
+ * Shows the final transmission of the campaign.
+ * @returns {Promise<void>} Resolves once the overlay is on screen (or the text could not be loaded).
+ */
+async function openEnding() {
+  const ending = await loadTransmission('ending.json');
+  if (ending !== null) {
+    showStory(ending, { startLabel: t('story.close'), onClose: () => terminal.focus() });
+  }
+}
+
+/**
+ * Shows the story overlay; saves the "No volver a mostrar" choice on close. Once the campaign is finished, the final
+ * transmission can be opened from here.
+ * @returns {Promise<void>} Resolves once the overlay is on screen (or the story could not be loaded).
+ */
+async function openStory() {
+  const story = await loadTransmission('story.json');
+  if (story === null) {
     return;
   }
   showStory(story, {
     hidden: isStoryHidden(),
+    startLabel: t('story.start'),
+    onEnding: game.getSharedProgress().solved[ENDING_LEVEL_ID] === undefined ? undefined : openEnding,
     onClose(hidden) {
       try {
         if (hidden) {

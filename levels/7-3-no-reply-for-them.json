@@ -1,0 +1,305 @@
+{
+  "id": "7-3-no-reply-for-them",
+  "title": "Que nadie les conteste",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "lanM",
+      "label": "10.30.1.0/24",
+      "from": [
+        165,
+        30
+      ],
+      "to": [
+        165,
+        235
+      ]
+    },
+    {
+      "id": "lanP",
+      "label": "10.30.2.0/24",
+      "from": [
+        165,
+        270
+      ],
+      "to": [
+        165,
+        350
+      ],
+      "labelSide": "bottom"
+    },
+    {
+      "id": "lan7",
+      "label": "10.0.7.0/24",
+      "from": [
+        392,
+        130
+      ],
+      "to": [
+        392,
+        270
+      ]
+    },
+    {
+      "id": "lanS1",
+      "label": "10.20.1.0/24",
+      "from": [
+        602,
+        40
+      ],
+      "to": [
+        602,
+        180
+      ]
+    },
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        602,
+        230
+      ],
+      "to": [
+        602,
+        350
+      ],
+      "labelSide": "bottom"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "muestras-srv",
+      "pos": [
+        60,
+        75
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.30.1.20/24",
+          "segment": "lanM"
+        }
+      ],
+      "routes": [
+        "default via 10.30.1.1"
+      ]
+    },
+    {
+      "name": "hk-nodo-2",
+      "pos": [
+        60,
+        195
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.30.1.66/24",
+          "segment": "lanM"
+        }
+      ],
+      "routes": [
+        "default via 10.30.1.1"
+      ]
+    },
+    {
+      "name": "prosp-srv",
+      "pos": [
+        60,
+        315
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.30.2.20/24",
+          "segment": "lanP"
+        }
+      ],
+      "routes": [
+        "default via 10.30.2.1"
+      ]
+    },
+    {
+      "name": "rt-norte",
+      "pos": [
+        280,
+        200
+      ],
+      "forward": true,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.7.2/24",
+          "segment": "lan7"
+        },
+        {
+          "name": "eth1",
+          "address": "10.30.1.1/24",
+          "segment": "lanM"
+        },
+        {
+          "name": "eth2",
+          "address": "10.30.2.1/24",
+          "segment": "lanP"
+        }
+      ],
+      "routes": [
+        "default via 10.0.7.1"
+      ]
+    },
+    {
+      "name": "rt-principal",
+      "pos": [
+        495,
+        200
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth6",
+          "address": "10.20.1.1/24",
+          "segment": "lanS1"
+        },
+        {
+          "name": "eth8",
+          "address": "10.0.7.1/24",
+          "segment": "lan7"
+        }
+      ],
+      "routes": [
+        "10.30.0.0/16 via 10.0.7.2"
+      ]
+    },
+    {
+      "name": "antena-srv",
+      "pos": [
+        705,
+        110
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.20.1.10/24",
+          "segment": "lanS1"
+        }
+      ],
+      "routes": [
+        "default via 10.20.1.1"
+      ]
+    },
+    {
+      "name": "muelle-term",
+      "pos": [
+        705,
+        300
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Que lo oiga todo el mundo",
+      "body": "<p>La sede piensa llevarse a los dos prospectores y dejar aquí a los demás. La colonia va a contarlo por la antena de largo alcance, <b>antena-srv</b> (10.20.1.10), a cualquiera que escuche.</p><p>Emite, y a los pocos segundos alguien cancela la emisión. Las órdenes llegan de <b>hk-nodo-2</b> (10.30.1.66), otra máquina de la sede. Está en el almacén norte, la sala donde se guardaban las muestras de la excavación, en el mismo cable que <b>muestras-srv</b>.</p><p>Hay que cortarle el paso sin cortar a <b>prosp-srv</b> (10.30.2.20): su cámara apunta al pozo, y esa imagen es la prueba.</p>"
+    },
+    {
+      "title": "Un camino para los dos",
+      "body": "<p>rt-norte no tiene cable a la antena. Todo lo que va del norte a la antena pasa primero por rt-norte y después por <b>rt-principal</b>, y las respuestas vuelven por los mismos dos routers.</p><p>Entra en rt-principal con <code>ssh 10.0.1.1</code> y mira su tabla. Para volver al norte tiene una sola ruta:</p><p><code>10.30.0.0/16 via 10.0.7.2</code></p><p>Sirve para hk-nodo-2 y también para prosp-srv. Si la quitas, cortas a los dos.</p>"
+    },
+    {
+      "title": "Cortar solo una parte",
+      "body": "<p>Las rutas que tiran paquetes también las puedes poner tú:</p><p><code>ip route add blackhole 10.60.4.0/24</code></p><p>Tira lo que <b>va hacia</b> 10.60.4.0/24. Si ya hay una ruta más general, como 10.60.0.0/16, gana la más específica: se corta solo ese trozo y lo demás sigue igual.</p><p>Para cancelar una emisión, hk-nodo-2 tiene que conectarse a antena-srv, y para eso necesita que le conteste. Piensa a qué red van esas respuestas.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">la Academia, paso 11</button>.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "noPing",
+      "from": "hk-nodo-2",
+      "to": "10.20.1.10"
+    },
+    {
+      "type": "all",
+      "constraint": true,
+      "goals": [
+        {
+          "type": "ping",
+          "from": "prosp-srv",
+          "to": "10.20.1.10"
+        },
+        {
+          "type": "ping",
+          "from": "muelle-term",
+          "to": "10.20.1.10"
+        }
+      ]
+    },
+    {
+      "type": "routeExists",
+      "host": "rt-principal",
+      "dst": "10.30.0.0/16",
+      "gateway": "10.0.7.2",
+      "constraint": true
+    },
+    {
+      "type": "all",
+      "constraint": true,
+      "goals": [
+        {
+          "type": "addressExists",
+          "host": "hk-nodo-2",
+          "address": "10.30.1.66/24",
+          "only": true
+        },
+        {
+          "type": "routeExists",
+          "host": "hk-nodo-2",
+          "dst": "default",
+          "gateway": "10.30.1.1"
+        },
+        {
+          "type": "maxStaticRoutes",
+          "host": "hk-nodo-2",
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "goalText": [
+    "Haz que hk-nodo-2 (10.30.1.66) deje de llegar a antena-srv (10.20.1.10). Ahora llega y cancela cada emisión.",
+    "prosp-srv y tu terminal siguen llegando a antena-srv.",
+    "La ruta del norte, 10.30.0.0/16 por 10.0.7.2, sigue puesta en rt-principal.",
+    "hk-nodo-2 sigue como está: si cambias su configuración, la sede se entera."
+  ],
+  "hint": "Las respuestas de la antena a hk-nodo-2 van a la red 10.30.1.0/24 y pasan por rt-principal. Entra allí (ssh 10.0.1.1) y tíralas: ip route add blackhole 10.30.1.0/24.",
+  "task": {
+    "text": "Emitiendo por la antena de largo alcance",
+    "waiting": "cancelado por hk-nodo-2",
+    "done": [
+      "La emisión sale de la colonia: los registros y la imagen del pozo",
+      "Pase de lista: 158 de 158"
+    ]
+  },
+  "logTitle": "Mensaje de la sede guardado en la antena",
+  "logSource": "antena-srv",
+  "log": "Sobre la persona enviada a Thule-9: Que recupere los registros. No está previsto su regreso.",
+  "outro": "<p>Una ruta <code>blackhole</code> más específica recorta un trozo de otra más general. Has cortado una red y has dejado pasar al resto. El día 51, la sede hizo que ninguna respuesta saliera de la colonia. Ahora es a ella a quien no le contesta nadie.</p>",
+  "optimal": 1
+}

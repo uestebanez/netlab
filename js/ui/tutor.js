@@ -17,6 +17,7 @@ import { showResult } from './result.js';
  * @property {function(): void} onReset - Restart the level.
  * @property {function(): void} onNext - Start the next level (or the first level of the next group).
  * @property {function(): void} onSkipGroup - Start the first level of the next group (used to skip optional levels).
+ * @property {function(): void} onEnding - Show the final transmission of the campaign.
  * @property {function(string, number): void} onOpenLesson - Open the Academia step a card links to; gets its level id and the page of that card.
  * @property {function(): void} onReturn - Go back from that step to the challenge the player came from.
  * @property {function(number): void} onTryMask - The player chose a mask in the mask control; gets its prefix length.
@@ -27,6 +28,7 @@ import { showResult } from './result.js';
  * What the victory card needs to know about the solved level.
  * @typedef {Object} OutroData
  * @property {boolean} hasNext - True when a playable next level exists.
+ * @property {boolean} hasEnding - True when the solved level is the one that closes the campaign.
  * @property {boolean} groupComplete - True when this solve finished the last unsolved level of its group.
  * @property {string} groupTab - Tab label of the group of the solved level.
  * @property {string|null} nextGroupTab - Tab label of the next group, or null when there is none.
@@ -82,7 +84,7 @@ export function createTutor(root, handlers) {
   let goalStates = [];
   let status = { canUndo: false };
   /** @type {OutroData} */
-  let outro = { hasNext: false, groupComplete: false, groupTab: '', nextGroupTab: null, nextGroupState: null };
+  let outro = { hasNext: false, hasEnding: false, groupComplete: false, groupTab: '', nextGroupTab: null, nextGroupState: null };
   /** True on phones: the victory card opens in its own window instead of taking the place of the goal. */
   let popup = false;
   /** True while the result of the solved level can be opened in that window. */
@@ -484,6 +486,11 @@ export function createTutor(root, handlers) {
       pager.append(button(t('tutor.returnTo', { title: returnTitle }), 'btn btn-primary', () => {
         closeResult();
         run(handlers.onReturn);
+      }));
+    } else if (outro.hasEnding) {
+      pager.append(button(t('story.ending'), 'btn btn-primary', () => {
+        closeResult();
+        handlers.onEnding();
       }));
     } else if (nextOpen) {
       const nextLabel = t(training ? 'tutor.nextStep' : 'tutor.nextChallenge');

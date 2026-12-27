@@ -1746,8 +1746,8 @@ html[lang="en"] .flag-uk {
   stroke-width: 2;
 }
 
-/* The machine of the corporation. */
-.map-node[data-host="hk-nodo"]:not(.unknown) rect {
+/* The machines of the corporation. */
+.map-node[data-host^="hk-nodo"]:not(.unknown) rect {
   fill: #2b0a10;
   stroke: #ff4055;
 }

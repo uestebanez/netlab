@@ -26,6 +26,7 @@ const MACHINES = {
   B: { shape: 'terminal' },
   'muelle-term': { shape: 'terminal' },
   'hk-nodo': { shape: 'corporate' },
+  'hk-nodo-2': { shape: 'corporate' },
   'muelle-ctl': { emblem: 'dock' },
   'hab-srv': { emblem: 'habitat' },
   'lab-srv': { emblem: 'lab' },

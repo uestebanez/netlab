@@ -1,0 +1,188 @@
+{
+  "id": "7-2-who-gets-the-notice",
+  "title": "A quién se avisa",
+  "console": "muelle-term",
+  "segments": [
+    {
+      "id": "hab",
+      "label": "10.0.3.0/24",
+      "from": [
+        165,
+        40
+      ],
+      "to": [
+        165,
+        180
+      ]
+    },
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        385,
+        40
+      ],
+      "to": [
+        385,
+        350
+      ]
+    },
+    {
+      "id": "dock",
+      "label": "10.0.2.0/24",
+      "from": [
+        600,
+        130
+      ],
+      "to": [
+        600,
+        270
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "hab-srv",
+      "pos": [
+        60,
+        110
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.3.20/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "default via 10.0.3.2"
+      ]
+    },
+    {
+      "name": "rt-habitat",
+      "pos": [
+        275,
+        110
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.3/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.3.2/24",
+          "segment": "hab"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1",
+        "prohibit 10.0.2.0/24"
+      ]
+    },
+    {
+      "name": "muelle-term",
+      "pos": [
+        275,
+        290
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "10.0.2.0/24 via 10.0.1.1"
+      ]
+    },
+    {
+      "name": "rt-principal",
+      "pos": [
+        492,
+        200
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.2.1/24",
+          "segment": "dock"
+        }
+      ],
+      "routes": [
+        "10.0.3.0/24 via 10.0.1.3",
+        "prohibit 10.0.3.20"
+      ]
+    },
+    {
+      "name": "muelle-ctl",
+      "pos": [
+        700,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.20/24",
+          "segment": "dock"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "La compuerta, cerrada",
+      "body": "<p>Los colonos quieren salir. Han dejado el refugio y esperan en la zona común del hábitat para pasar al muelle, donde está tu lanzadera.</p><p>Pero la sede ha vuelto a encender <b>rt-principal</b>, el router principal de la colonia, y ha cerrado la compuerta del muelle. La maneja <b>muelle-ctl</b> (10.0.2.20), que ya no acepta órdenes de tu terminal: solo del servidor del hábitat, <b>hab-srv</b> (10.0.3.20).</p><p>La orden sale de hab-srv, pasa por rt-habitat y por rt-principal, y no llega. El cable que unía rt-principal directamente con el hábitat sigue cortado.</p>"
+    },
+    {
+      "title": "Una ruta que avisa",
+      "body": "<p>Además de <code>blackhole</code>, hay otra ruta que tira paquetes:</p><p><code>prohibit 10.30.1.0/24</code></p><p><b>prohibit</b> tira lo que va a ese destino y <b>avisa</b> a quien lo envió.</p><p>Entra en hab-srv con <code>ssh 10.0.3.20</code> y prueba <code>ping 10.0.2.20</code>. El aviso se lee así:</p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>From 10.0.3.2</code></td><td>Qué router ha tirado el paquete</td></tr><tr><td><code>Packet filtered</code></td><td>Paquete filtrado: está prohibido pasar</td></tr></table><p>Se borra como cualquier ruta: <code>ip route del 10.30.1.0/24</code>.</p><p>¿Quieres verlo con más calma y practicarlo? Está en <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">la Academia, paso 11</button>.</p>"
+    },
+    {
+      "title": "El aviso va a quien envía",
+      "body": "<p>El router avisa a la máquina que <b>envió ese paquete</b>, que no siempre es la que hizo el <code>ping</code>.</p><p>Una respuesta también es un paquete, y la envía la máquina que contesta. Si un router tira la respuesta, el aviso le llega a esa máquina. A quien hizo el <code>ping</code> no le llega nada.</p><p>Por eso, cuando no ves ningún aviso, prueba también desde el otro lado: entra en la máquina de destino y haz <code>ping</code> hacia atrás.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "ping",
+      "from": "hab-srv",
+      "to": "10.0.2.20"
+    }
+  ],
+  "goalText": [
+    "Haz que hab-srv llegue a muelle-ctl (10.0.2.20). Ahora no recibe respuesta."
+  ],
+  "hint": "Hay dos rutas prohibit. La primera está en rt-habitat (10.0.1.3): ip route del 10.0.2.0/24. La segunda tira las respuestas: entra en muelle-ctl (ssh 10.0.2.20) y haz ping 10.0.3.20 para ver quién avisa. Es rt-principal (10.0.1.1): ip route del 10.0.3.20.",
+  "task": {
+    "text": "Abriendo la compuerta del muelle desde el hábitat",
+    "waiting": "la orden no llega",
+    "done": [
+      "Compuerta abierta",
+      "Los 155 colonos del refugio salen al muelle"
+    ]
+  },
+  "logTitle": "Orden de la sede en el router principal",
+  "logSource": "rt-principal",
+  "log": "Día 60. Protocolo 7. Activo: 2 personas. Testigos: 156.<br>Recoger el activo. No está prevista la retirada de los testigos.",
+  "outro": "<p><code>prohibit</code> tira el paquete y avisa a quien lo envió. Si lo que se tira es la respuesta, el aviso le llega a la otra máquina y tú solo ves silencio. Antes de darlo por perdido, prueba desde el otro lado.</p>",
+  "optimal": 2
+}

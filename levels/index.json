@@ -44,6 +44,10 @@
         {
           "id": "0-10-several-tables",
           "title": "Más de una tabla: ip rule"
+        },
+        {
+          "id": "0-11-drop-routes",
+          "title": "Rutas que descartan: blackhole"
         }
       ]
     },
@@ -176,8 +180,21 @@
     {
       "id": "7",
       "tab": "Nivel 7",
-      "title": "Nivel 7",
-      "levels": []
+      "title": "Nivel 7: Rutas que descartan",
+      "levels": [
+        {
+          "id": "7-1-silent-route",
+          "title": "La ruta que calla"
+        },
+        {
+          "id": "7-2-who-gets-the-notice",
+          "title": "A quién se avisa"
+        },
+        {
+          "id": "7-3-no-reply-for-them",
+          "title": "Que nadie les conteste"
+        }
+      ]
     }
   ]
 }

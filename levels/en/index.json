@@ -7,7 +7,7 @@
     "4": { "tab": "Level 4", "title": "Level 4: Exploring the network" },
     "5": { "tab": "Level 5", "title": "Level 5: Masks and addresses" },
     "6": { "tab": "Level 6", "title": "Level 6: Routing by source" },
-    "7": { "tab": "Level 7", "title": "Level 7" }
+    "7": { "tab": "Level 7", "title": "Level 7: Routes that drop" }
   },
   "levels": {
     "0-1-ip-addr": "Your interfaces: ip addr",
@@ -20,6 +20,7 @@
     "0-5-ssh": "Getting into another machine: ssh",
     "0-7-traceroute": "Following the path: traceroute",
     "0-10-several-tables": "More than one table: ip rule",
+    "0-11-drop-routes": "Routes that drop: blackhole",
     "1-1-first-route": "Your first route",
     "1-2-default-gateway": "The default gateway",
     "1-3-direct-or-router": "Direct or through a router?",
@@ -40,6 +41,9 @@
     "5-3-one-route": "One route for four networks",
     "6-1-who-asks": "Depending on who asks",
     "6-2-blind-table": "The table that does not know everything",
-    "6-3-first-rule-wins": "The first one wins"
+    "6-3-first-rule-wins": "The first one wins",
+    "7-1-silent-route": "The silent route",
+    "7-2-who-gets-the-notice": "Who gets the notice",
+    "7-3-no-reply-for-them": "No reply for them"
   }
 }

@@ -1,0 +1,203 @@
+{
+  "id": "0-11-drop-routes",
+  "title": "Rutas que descartan: blackhole",
+  "console": "A",
+  "segments": [
+    {
+      "id": "lan1",
+      "label": "10.0.1.0/24",
+      "from": [
+        190,
+        130
+      ],
+      "to": [
+        190,
+        270
+      ]
+    },
+    {
+      "id": "lan2",
+      "label": "10.0.2.0/24",
+      "from": [
+        450,
+        40
+      ],
+      "to": [
+        450,
+        360
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "A",
+      "pos": [
+        70,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.10/24",
+          "segment": "lan1"
+        }
+      ],
+      "routes": [
+        "default via 10.0.1.1"
+      ]
+    },
+    {
+      "name": "R1",
+      "pos": [
+        320,
+        200
+      ],
+      "forward": true,
+      "system": "linux",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.1.1/24",
+          "segment": "lan1"
+        },
+        {
+          "name": "eth1",
+          "address": "10.0.2.1/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "blackhole 10.0.2.20",
+        "prohibit 10.0.2.30",
+        "unreachable 10.0.2.40"
+      ]
+    },
+    {
+      "name": "B",
+      "pos": [
+        610,
+        80
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.20/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
+    },
+    {
+      "name": "C",
+      "pos": [
+        610,
+        200
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.30/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
+    },
+    {
+      "name": "D",
+      "pos": [
+        610,
+        320
+      ],
+      "forward": false,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "address": "10.0.2.40/24",
+          "segment": "lan2"
+        }
+      ],
+      "routes": [
+        "default via 10.0.2.1"
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "Rutas que no llevan a ningún sitio",
+      "body": "<p>Hasta ahora, cada ruta decía por dónde enviar un paquete. Hay otras que dicen lo contrario: «lo que vaya aquí, <b>tíralo</b>». Se usan para cortar el paso hacia una dirección.</p><p>En el dibujo, R1 tiene una de estas rutas para B, otra para C y otra para D. Las tres máquinas están encendidas y bien configuradas, pero ningún paquete de A llega hasta ellas.</p>"
+    },
+    {
+      "title": "Tres formas de tirar un paquete",
+      "body": "<p>Las tres tiran el paquete. Cambia lo que se le dice a quien lo envió:</p><table class=\"card-table\"><tr><th>Ruta en R1</th><th>Qué ves con <code>ping</code></th></tr><tr><td><code>blackhole</code></td><td>Nada: nadie avisa</td></tr><tr><td><code>prohibit</code></td><td><code>Packet filtered</code> (paquete filtrado)</td></tr><tr><td><code>unreachable</code></td><td><code>Destination Host Unreachable</code> (no se puede llegar a la máquina)</td></tr></table><p>El aviso de <code>unreachable</code> es el mismo que sale cuando la máquina está apagada. Para saber qué pasa de verdad hay que mirar la tabla del router que avisa.</p><p>Desde A, haz <code>ping</code> a B (10.0.2.20), a C (10.0.2.30) y a D (10.0.2.40) y compara.</p>"
+    },
+    {
+      "title": "Verlas en la tabla",
+      "body": "<p>Entra en R1 con <code>ssh 10.0.1.1</code> y escribe <code>ip route</code>. Verás, entre otras, esta línea:</p><p><code>blackhole 10.0.2.20</code></p><table class=\"card-table\"><tr><th>Pieza</th><th>Significa</th></tr><tr><td><code>blackhole</code></td><td>Tirar el paquete sin avisar</td></tr><tr><td><code>10.0.2.20</code></td><td>A qué destino se aplica. Sin máscara, es una sola dirección</td></tr></table><p>No lleva <code>via</code> ni <code>dev</code>, porque el paquete no sale por ninguna parte.</p><p>Compite con las demás rutas como siempre: gana la más específica. Por eso gana a la de la red 10.0.2.0/24, que sí llevaría hasta B.</p>"
+    },
+    {
+      "title": "Quitarlas y ponerlas",
+      "body": "<p>Se borran y se añaden como cualquier ruta:</p><table class=\"card-table\"><tr><th>Comando</th><th>Qué hace</th></tr><tr><td><code>ip route del 10.0.2.20</code></td><td>Borra la ruta de B</td></tr><tr><td><code>ip route add blackhole 10.0.2.20</code></td><td>La vuelve a poner</td></tr></table><p>Borra la de B y comprueba desde A que ya contesta. Después vuelve a ponerla.</p>"
+    }
+  ],
+  "goals": [
+    {
+      "type": "all",
+      "goals": [
+        {
+          "type": "commandRun",
+          "command": "ping",
+          "dst": "10.0.2.20",
+          "host": "A"
+        },
+        {
+          "type": "commandRun",
+          "command": "ping",
+          "dst": "10.0.2.30",
+          "host": "A"
+        },
+        {
+          "type": "commandRun",
+          "command": "ping",
+          "dst": "10.0.2.40",
+          "host": "A"
+        }
+      ]
+    },
+    {
+      "type": "commandRun",
+      "command": "ip-route-show",
+      "host": "R1"
+    },
+    {
+      "type": "commandRun",
+      "command": "ping",
+      "dst": "10.0.2.20",
+      "host": "A",
+      "ok": true
+    },
+    {
+      "type": "commandRun",
+      "command": "ip-route-add",
+      "dst": "10.0.2.20",
+      "drop": "blackhole",
+      "host": "R1"
+    }
+  ],
+  "goalText": [
+    "Desde A, haz ping a B (10.0.2.20), a C (10.0.2.30) y a D (10.0.2.40)",
+    "En R1, mira la tabla de rutas: ip route",
+    "Haz que B (10.0.2.20) conteste a un ping de A",
+    "En R1, vuelve a poner la ruta que tira lo que va a B: ip route add blackhole 10.0.2.20"
+  ],
+  "hint": "En R1 (ssh 10.0.1.1), borra la ruta con ip route del 10.0.2.20. Vuelve a A con exit y haz ping 10.0.2.20. Después entra otra vez en R1 y ponla de nuevo con ip route add blackhole 10.0.2.20.",
+  "outro": "<p>Una ruta también sirve para tirar paquetes. <code>blackhole</code> calla, y <code>prohibit</code> y <code>unreachable</code> avisan a quien envió el paquete. Las tres se ven en <code>ip route</code>.</p>",
+  "optimal": 2,
+  "optional": true
+}

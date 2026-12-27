@@ -1,0 +1,21 @@
+{
+  "intro": [
+    {
+      "title": "Cold in the hospital",
+      "body": "<p><b>Dr Reyes</b> is looking after two prospectors in a field hospital outside the colony, on the other side of the tunnel. Its server is <b>hospital-srv</b> (10.50.1.20). It is 61 degrees below zero out there, and the hospital’s heating is controlled by <b>clima-srv</b> (10.40.1.20) from inside the colony.</p><p>HQ heard the last call with the hospital. Shortly after, clima-srv stopped reaching hospital-srv, and the temperature there keeps falling.</p><p>The battery of rt-emergencia has run out, so there is only one way left: the tunnel, through <b>rt-tunel</b>.</p>"
+    },
+    {
+      "title": "No reply and no error",
+      "body": "<p>Get into clima-srv with <code>ssh 10.40.1.20</code> and try <code>ping 10.50.1.20</code>. Nobody answers, and no error comes up either.</p><p>Try <code>tracert 10.50.1.20</code>: rt-servicios and rt-habitat answer, and after that there are only asterisks.</p><p>As in “Without a map”, the last machine that answers tells you where to go on: look in its table to see who it hands the packet to.</p>"
+    },
+    {
+      "title": "Routers with Linux",
+      "body": "<p>rt-habitat was already running <b>Linux</b>. Now rt-tunel is too: <code>hk-protocolo-7</code>, HQ’s bot, has installed its own system on the routers it controls. The rest of the machines still run Windows.</p><p>You get in the same way, with <code>ssh</code>. Inside, you type this:</p><table class=\"card-table\"><tr><th>Inside the router</th><th>What it does</th></tr><tr><td><code>ip route</code></td><td>Shows the routing table, like <code>route print</code>. <code>via</code> is the gateway and <code>dev</code>, the interface</td></tr><tr><td><code>ip addr</code></td><td>Shows the addresses, like <code>ipconfig</code></td></tr><tr><td><code>help</code></td><td>Lists the commands</td></tr></table><p>Masks are written short: <code>/24</code> is 255.255.255.0. With <code>exit</code> you go back to your Windows.</p>"
+    },
+    {
+      "title": "A route that throws packets away",
+      "body": "<p>A route does not always say which way to send a packet. It can also say to <b>throw it away</b>. In <code>ip route</code> it looks like this:</p><p><code>blackhole 10.30.1.20</code></p><table class=\"card-table\"><tr><th>Piece</th><th>Meaning</th></tr><tr><td><code>blackhole</code></td><td>Throw the packet away without telling anyone</td></tr><tr><td><code>10.30.1.20</code></td><td>Which destination it applies to. Without a mask, it is a single address</td></tr></table><p>It has no <code>via</code> or <code>dev</code>, because the packet does not leave through anywhere. Otherwise it is a route like the others: the most specific one wins, and you delete it the same way, with <code>ip route del 10.30.1.20</code>.</p><p>Want to see it more slowly and practise it? It is in <button type=\"button\" class=\"card-link\" data-level=\"0-11-drop-routes\">the Academy, step 11</button>.</p>"
+    }
+  ],
+  "outro": "<p>A <code>blackhole</code> route throws the packet away and says nothing. In <code>tracert</code> you do not even see the router that has it: the last machine to answer is the one before. You have to look in the table of the next router.</p>"
+}
