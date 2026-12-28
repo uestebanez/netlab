@@ -1,6 +1,6 @@
 /**
- * Story screen: the opening transmission of the campaign and the final one, shown as an overlay on top of the game.
- * The texts come from levels/story.json and levels/ending.json (with its translation applied by the caller).
+ * Story screen: the opening transmission of the campaign, the final one and the notice about the second part of the game, shown
+ * as an overlay on top of it. The caller gives the texts, already translated.
  * @module ui/story
  */
 
@@ -11,16 +11,16 @@ import { t } from '../i18n.js';
  * @typedef {Object} Story
  * @property {string} header - Transmission header line.
  * @property {string[]} paragraphs - Body paragraphs (plain text).
- * @property {string} signature - Closing signature line.
+ * @property {string} [signature] - Closing signature line.
  */
 
 /**
  * Shows the story overlay until the player closes it.
  * @param {Story} story - Text to show.
- * @param {{hidden?: boolean, startLabel: string, onEnding?: function(): void, onClose: function(boolean): void}} options - hidden: initial
+ * @param {{hidden?: boolean, startLabel: string, more?: {label: string, onClick: function(): void}, link?: {label: string, url: string}, onClose: function(boolean): void}} options - hidden: initial
  *   state of the "No volver a mostrar" checkbox, left out when the text does not open by itself; startLabel: text of the button that closes
- *   the overlay; onEnding: adds a button that closes it and then calls this to show the final transmission; onClose: called
- *   with the checkbox state when the overlay closes.
+ *   the overlay; more: adds a button that closes it and then calls onClick; link: adds a link to another site, as the main
+ *   action; onClose: called with the checkbox state when the overlay closes.
  * @returns {void}
  */
 export function showStory(story, options) {
@@ -42,10 +42,12 @@ export function showStory(story, options) {
     paragraph.textContent = text;
     dialog.append(paragraph);
   }
-  const signature = document.createElement('p');
-  signature.className = 'story-signature';
-  signature.textContent = story.signature;
-  dialog.append(signature);
+  if (story.signature !== undefined) {
+    const signature = document.createElement('p');
+    signature.className = 'story-signature';
+    signature.textContent = story.signature;
+    dialog.append(signature);
+  }
 
   const footer = document.createElement('div');
   footer.className = 'story-footer';
@@ -59,21 +61,31 @@ export function showStory(story, options) {
   }
   const start = document.createElement('button');
   start.type = 'button';
-  start.className = 'btn btn-primary';
+  start.className = options.link === undefined ? 'btn btn-primary' : 'btn';
   start.textContent = options.startLabel;
   footer.append(label);
-  if (options.onEnding !== undefined) {
-    const ending = document.createElement('button');
-    ending.type = 'button';
-    ending.className = 'btn';
-    ending.textContent = t('story.ending');
-    ending.addEventListener('click', () => {
+  if (options.more !== undefined) {
+    const { label: moreLabel, onClick } = options.more;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn';
+    more.textContent = moreLabel;
+    more.addEventListener('click', () => {
       close();
-      options.onEnding();
+      onClick();
     });
-    footer.append(ending);
+    footer.append(more);
   }
   footer.append(start);
+  if (options.link !== undefined) {
+    const link = document.createElement('a');
+    link.className = 'btn btn-primary';
+    link.href = options.link.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = options.link.label;
+    footer.append(link);
+  }
   dialog.append(footer);
   backdrop.append(dialog);
 

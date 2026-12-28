@@ -40,6 +40,8 @@ const SSH_SOUNDS = { sent: 'dialing', arrived: 'connected', lost: 'failed' };
 const SOUND_PAUSE = 600;
 /** Time to see the answer of the last command before the result window opens on phones, in milliseconds. */
 const RESULT_PAUSE = 700;
+/** Second part of the game. */
+const SEQUEL_URL = 'https://netpolar.estebanez.me';
 const STORY_HIDDEN_KEY = 'netlab.storyHidden.v1';
 /** Level that closes the campaign: solving it opens the final transmission. */
 const ENDING_LEVEL_ID = '7-3-no-reply-for-them';
@@ -808,8 +810,24 @@ async function loadTransmission(file) {
 async function openEnding() {
   const ending = await loadTransmission('ending.json');
   if (ending !== null) {
-    showStory(ending, { startLabel: t('story.close'), onClose: () => terminal.focus() });
+    showStory(ending, {
+      startLabel: t('story.close'),
+      more: { label: `${t('sequel.part')} netpolar`, onClick: openSequel },
+      onClose: () => terminal.focus(),
+    });
   }
+}
+
+/**
+ * Tells what the second part of the game is about, with a link to it.
+ * @returns {void}
+ */
+function openSequel() {
+  showStory({ header: t('sequel.header'), paragraphs: [t('sequel.what'), t('sequel.learn'), t('sequel.status')] }, {
+    startLabel: t('story.close'),
+    link: { label: t('sequel.go'), url: SEQUEL_URL },
+    onClose: () => terminal.focus(),
+  });
 }
 
 /**
@@ -825,7 +843,7 @@ async function openStory() {
   showStory(story, {
     hidden: isStoryHidden(),
     startLabel: t('story.start'),
-    onEnding: game.getSharedProgress().solved[ENDING_LEVEL_ID] === undefined ? undefined : openEnding,
+    more: game.getSharedProgress().solved[ENDING_LEVEL_ID] === undefined ? undefined : { label: t('story.ending'), onClick: openEnding },
     onClose(hidden) {
       try {
         if (hidden) {
@@ -893,6 +911,8 @@ mapButton.addEventListener('click', () => {
   setMenuOpen(false);
   openMap();
 });
+
+document.getElementById('sequel-button').addEventListener('click', openSequel);
 
 const storyButton = document.getElementById('story-button');
 storyButton.addEventListener('mousedown', (event) => event.preventDefault());

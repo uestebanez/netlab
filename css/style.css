@@ -1385,6 +1385,25 @@ html[data-system="windows"] .console-out:not(.note) {
   color: var(--signal);
 }
 
+/* Second part of the game. */
+.sequel-button {
+  background: var(--accent);
+  color: #04070a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sequel-button:hover {
+  background: var(--signal);
+  color: #04070a;
+}
+
+@media (min-width: 801px) and (max-width: 1400px) {
+  .sequel-part {
+    display: none;
+  }
+}
+
 /* Sound switch: a speaker with waves when it is on, crossed out when it is off. */
 .sound-button {
   display: inline-flex;
@@ -1485,13 +1504,19 @@ html[lang="en"] .flag-uk {
 
 .story-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: 22px;
 }
 
+a.btn {
+  text-decoration: none;
+}
+
 .story-hide {
+  margin-right: auto;
   color: var(--term-dim);
   font-size: 13px;
   cursor: pointer;
@@ -2024,22 +2049,22 @@ html[lang="en"] .flag-uk {
 }
 
 /* Narrow windows: tighter tabs, so they still fit in one row next to the buttons. */
-@media (min-width: 801px) and (max-width: 1100px) {
+@media (min-width: 801px) and (max-width: 1320px) {
   .topbar {
     column-gap: 10px;
   }
 
   .tabs {
-    gap: 4px;
+    gap: 3px;
   }
 
   .tab {
     font-size: 12px;
-    padding: 4px 7px;
+    padding: 4px 4px;
   }
 
   .topbar-btn {
-    padding: 4px 8px;
+    padding: 4px 6px;
   }
 }
 

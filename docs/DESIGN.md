@@ -33,7 +33,7 @@ js/i18n.js                 current language, UI strings, overlay of the English 
 js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
 js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
-js/ui/story.js             story overlay: opening and final transmissions (levels/story.json, levels/ending.json)
+js/ui/story.js             story overlay: opening and final transmissions (levels/story.json, levels/ending.json), notice about netpolar
 js/ui/address-picker.js    writes an address by pressing it on the drawing
 js/ui/keypad.js            phones: buttons that build a command word by word
 js/ui/command-tree.js      which words may come next in a Linux command (no DOM)
@@ -434,6 +434,8 @@ broken, so it can be true from the start without looking like progress.
   diary lists the recovered logs in level order and how many are missing. The logs are read from the level files
   (`log`, `logSource`), never duplicated in the map file. Addresses in the map file are written by hand and must
   match the levels. A new level adds its machines to this file.
+- Second part: a "2.ª parte: netpolar" button in the top bar, and another in the final transmission, open a window that says
+  what netpolar teaches and that it is in development, with a link to it. Update `sequel.status` in `js/i18n.js` as it grows.
 - Story: see "Story" below. A "Historia" button at the right of the top bar reopens it.
 - Figures (`js/ui/figures.js`): the outline of a machine says what it is, so it is readable without colour or text.
   Terminal: a monitor with keyboard (green). Router: a low, wide box with lights and two antennas (cyan). Server: a tall rack (amber) with
