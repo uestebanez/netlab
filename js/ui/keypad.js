@@ -22,7 +22,7 @@ const LONG_WORD = 14;
  * Creates the keypad inside a container element.
  * @param {HTMLElement} root - Container that will hold the buttons.
  * @param {KeypadOptions} options - Data source and callbacks into the app.
- * @returns {{clear: function(): void, refresh: function(): void}} Keypad controller.
+ * @returns {{clear: function(): void, refresh: function(): void, expectsAddress: function(): boolean, addAddress: function(import('./address-picker.js').AddressChoice): void}} Keypad controller.
  */
 export function createKeypad(root, options) {
   /** Words chosen so far. */
@@ -95,5 +95,30 @@ export function createKeypad(root, options) {
       setWords([]);
     },
     refresh,
+
+    /**
+     * Tells whether the next word can be an address.
+     * @returns {boolean} True when addresses are on offer.
+     */
+    expectsAddress() {
+      const context = options.getContext();
+      const offered = nextWords(words, context);
+      return context.addresses.some((address) => offered.includes(address));
+    },
+
+    /**
+     * Adds an address chosen on the drawing, with its mask when the command takes one.
+     * @param {import('./address-picker.js').AddressChoice} choice - Address chosen.
+     * @returns {void}
+     */
+    addAddress({ address, prefixLen }) {
+      const context = options.getContext();
+      if (!nextWords(words, context).includes(address)) {
+        return;
+      }
+      const longer = [...words, address];
+      const takesMask = prefixLen !== null && nextWords(longer, context).some((word) => word.startsWith('/'));
+      setWords(takesMask ? [...longer, `/${prefixLen}`] : longer);
+    },
   };
 }

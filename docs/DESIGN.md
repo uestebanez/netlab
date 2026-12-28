@@ -34,6 +34,7 @@ js/ui/topology.js          SVG drawing of the lab + packet-path animation
 js/ui/console.js           terminal widget (prompt, history with up/down, clear)
 js/ui/tutor.js             intro cards, goal, outro (with recovered log), buttons
 js/ui/story.js             story overlay: opening and final transmissions (levels/story.json, levels/ending.json)
+js/ui/address-picker.js    writes an address by pressing it on the drawing
 js/ui/keypad.js            phones: buttons that build a command word by word
 js/ui/command-tree.js      which words may come next in a Linux command (no DOM)
 js/ui/drawing-view.js      phones: folds, crops and enlarges the drawing
@@ -456,6 +457,17 @@ broken, so it can be true from the start without looking like progress.
   dark gutter; each has a frame with a cut corner in its own colour: green console (grey in Windows mode), cyan network,
   magenta explanations, and a yellow line under the top bar. Yellow marks where you are and the main action. The colours
   are variables at the top of `css/style.css`. Keyboard focus stays in the console.
+
+### Addresses from the drawing
+
+Pressing an address or a machine on the drawing writes its IP at the cursor of the terminal, without running the command
+(`js/ui/address-picker.js`, the same file in netlab and netpolar).
+
+- A machine with several addresses opens a menu: the game never decides which one is right.
+- A network takes its mask only where the command accepts one: `10.0.3.0/24`, or `10.0.3.0 mask 255.255.255.0` in the
+  `route add` of Windows.
+- It replaces an address just before the cursor, half typed or complete.
+- On phones it works only when the command expects an address, like the keypad.
 
 ### Phones
 

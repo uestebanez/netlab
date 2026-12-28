@@ -5,7 +5,7 @@
  */
 
 import { t } from '../i18n.js';
-import { formatIp } from '../engine/ip.js';
+import { formatIp, parseIp } from '../engine/ip.js';
 import { drawFigure, halfSize, shapeOf } from './figures.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -114,6 +114,34 @@ function kindKey(shape, forward) {
 }
 
 /**
+ * Reads the address written in a text of the drawing.
+ * @param {SVGElement} label - Text element.
+ * @returns {import('./address-picker.js').AddressChoice|null} The address, or null when the text is not one.
+ */
+function readAddress(label) {
+  const [address, prefixLen] = label.textContent.split('/');
+  if (parseIp(address) === null) {
+    return null;
+  }
+  return { address, prefixLen: prefixLen === undefined ? null : Number(prefixLen), iface: label.dataset.iface };
+}
+
+/**
+ * Measures how far a point of the window is from an element.
+ * @param {Element} element - Element.
+ * @param {number} x - Horizontal position.
+ * @param {number} y - Vertical position.
+ * @returns {number} Distance in pixels: 0 inside it, infinite when it is not shown.
+ */
+function distanceTo(element, x, y) {
+  const box = element.getBoundingClientRect();
+  if (box.width === 0) {
+    return Infinity;
+  }
+  return Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+}
+
+/**
  * Tells how long a packet takes to follow a polyline at the usual speed.
  * @param {number[][]} points - Polyline points [x, y].
  * @returns {number} Time in milliseconds.
@@ -158,7 +186,7 @@ function sleep(ms) {
 /**
  * Creates the topology view inside a container.
  * @param {HTMLElement} root - Container element.
- * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, showTrace: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, setAddresses: function(Object[]): void, setHidden: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void}} View controller.
+ * @returns {{render: function(Object): void, animate: function(Object): Promise<void>, showTrace: function(Object): Promise<void>, clearAnimation: function(): void, setConsoleHost: function(string): void, setRouters: function(string[]): void, setAddresses: function(Object[]): void, setHidden: function(string[]): void, showLookup: function(Object): void, clearLookup: function(): void, relabel: function(Object): void, targetAt: function(number, number, number): (import('./address-picker.js').AddressTarget|null)}} View controller.
  */
 export function createTopology(root) {
   let svg = null;
@@ -245,12 +273,12 @@ export function createTopology(root) {
       // The first address goes over the link and the rest under it.
       lines.forEach((line, i) => {
         const y = i === 0 ? midY - 4 : midY + 12 * i;
-        parent.append(svgEl('text', { x: midX, y, 'text-anchor': 'middle', class: 'link-label link-ip' }, line));
+        parent.append(svgEl('text', { x: midX, y, 'text-anchor': 'middle', class: 'link-label link-ip', 'data-iface': name }, line));
       });
     } else {
       parent.append(svgEl('text', { x: midX + 8, y: midY - 1, 'text-anchor': 'start', class: 'link-label' }, name));
       lines.forEach((line, i) => {
-        parent.append(svgEl('text', { x: midX + 8, y: midY + 11 + 12 * i, 'text-anchor': 'start', class: 'link-label link-ip' }, line));
+        parent.append(svgEl('text', { x: midX + 8, y: midY + 11 + 12 * i, 'text-anchor': 'start', class: 'link-label link-ip', 'data-iface': name }, line));
       });
     }
   }
@@ -348,6 +376,35 @@ export function createTopology(root) {
     root.append(svg);
     relabel(level);
     setConsoleHost(level.console);
+  }
+
+  /**
+   * Finds the address or the machine at a point of the window. It reads the texts of the drawing, so it only knows what the
+   * player can see. An address under the point goes first, then a machine and then the nearest address within reach.
+   * @param {number} x - Horizontal position.
+   * @param {number} y - Vertical position.
+   * @param {number} reach - How far from an address the point may be, in pixels.
+   * @returns {import('./address-picker.js').AddressTarget|null} What is there, or null when it has no address.
+   */
+  function targetAt(x, y, reach) {
+    if (svg === null) {
+      return null;
+    }
+    const [nearest] = [...svg.querySelectorAll('.link-ip, .segment-label')]
+      .map((element) => ({ element, choice: readAddress(element), distance: distanceTo(element, x, y) }))
+      .filter(({ choice, distance }) => choice !== null && distance <= reach)
+      .sort((a, b) => a.distance - b.distance);
+    if (nearest === undefined || nearest.distance > 0) {
+      const view = Object.values(hostViews).find(({ group }) => distanceTo(group, x, y) === 0);
+      // The name of a machine nobody has identified may be its address, the only thing known about it.
+      const texts = view === undefined ? [] : [...view.labels.querySelectorAll('.link-ip'), ...view.group.querySelectorAll('.host-name')];
+      const choices = texts.map(readAddress)
+        .filter((choice, i, all) => choice !== null && all.findIndex((other) => other?.address === choice.address) === i);
+      if (choices.length > 0) {
+        return { element: view.group, title: view.host.name, choices };
+      }
+    }
+    return nearest === undefined ? null : { element: nearest.element, title: '', choices: [nearest.choice] };
   }
 
   /**
@@ -1029,5 +1086,5 @@ export function createTopology(root) {
     await sleep(600);
   }
 
-  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, setAddresses, setHidden, showLookup, clearLookup, relabel };
+  return { render, animate, showTrace, clearAnimation, setConsoleHost, setRouters, setAddresses, setHidden, showLookup, clearLookup, relabel, targetAt };
 }

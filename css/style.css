@@ -838,6 +838,64 @@ html[data-system="windows"] .console-out:not(.note) {
   height: 100%;
 }
 
+/* What writes an address in the terminal when pressed (see js/ui/address-picker.js). */
+.topo-drawing.picking {
+  cursor: pointer;
+}
+
+.link-label.pickable,
+.segment-label.pickable,
+.host.pickable .host-name {
+  fill: var(--signal);
+}
+
+.address-menu {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  min-width: 170px;
+  background: var(--paper);
+  border: 1px solid var(--accent);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.address-menu p {
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--paper-edge);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.address-menu button {
+  display: flex;
+  gap: 12px;
+  padding: 7px 12px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.address-menu button:hover,
+.address-menu button:focus-visible {
+  background: var(--accent-soft);
+}
+
+.address-menu span {
+  color: var(--ink-soft);
+}
+
+@media (pointer: coarse) {
+  .address-menu button {
+    padding: 13px 14px;
+  }
+}
+
 /* ---------- tutor ---------- */
 
 .tutor-head {

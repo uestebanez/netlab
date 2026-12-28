@@ -230,7 +230,31 @@ export function createConsole(root, options) {
     }
   });
 
+  /**
+   * Writes an address at the cursor, separated from the other words. It replaces the text selected, or the address just
+   * before the cursor: one half typed, or one chosen by mistake.
+   * @param {function(string): string} textFor - Returns the text to write, given what the line has before it.
+   * @returns {void}
+   */
+  function insertAddress(textFor) {
+    let before = input.value.slice(0, input.selectionStart);
+    let after = input.value.slice(input.selectionEnd);
+    const typed = /(?:^|[\s=])(\d{1,3}\.[\d./]*)$/.exec(before);
+    // In "route add 10.0.2.0 mask 255.255.255.0" the last word is a mask: what comes next is another address.
+    if (typed !== null && !/\bmask\s+\S+$/i.test(before)) {
+      before = before.slice(0, -typed[1].length);
+      after = after.replace(/^[\d./]+/, '');
+    }
+    if (before !== '' && !/[\s=]$/.test(before)) {
+      before += ' ';
+    }
+    before += textFor(before);
+    input.value = after === '' || after.startsWith(' ') ? before + after : `${before} ${after}`;
+    input.setSelectionRange(before.length, before.length);
+    input.focus();
+  }
+
   relabel();
   refreshPrompt();
-  return { print, clear, reset, focus, refreshPrompt, relabel, setTouchInput, setDraft, submit };
+  return { print, clear, reset, focus, refreshPrompt, relabel, setTouchInput, setDraft, insertAddress, submit };
 }

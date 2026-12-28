@@ -7,6 +7,7 @@ import { createGame } from './game.js';
 import { formatIp } from './engine/ip.js';
 import { isForwarding } from './engine/network.js';
 import { createConsole } from './ui/console.js';
+import { addressText, createAddressPicker } from './ui/address-picker.js';
 import { createKeypad } from './ui/keypad.js';
 import { findAddresses } from './ui/command-tree.js';
 import { createTopology } from './ui/topology.js';
@@ -163,6 +164,17 @@ const keypad = createKeypad(keypadRoot, {
   getContext: keypadContext,
   onChange: (line) => terminal.setDraft(line),
   onRun: () => terminal.submit(),
+});
+createAddressPicker(document.getElementById('topology-drawing'), {
+  targetAt: topology.targetAt,
+  isReady: () => keypadRoot.hidden || keypad.expectsAddress(),
+  onPick(choice) {
+    if (keypadRoot.hidden) {
+      terminal.insertAddress((before) => addressText(before, choice, game.getSystem()));
+    } else {
+      keypad.addAddress(choice);
+    }
+  },
 });
 phoneScreen.addEventListener('change', applyInputMode);
 // The style shows the notice on a phone held sideways; once dismissed it stays away until the page is loaded again.
